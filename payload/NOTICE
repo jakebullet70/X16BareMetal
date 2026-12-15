@@ -1,0 +1,87 @@
+6502DOS is under the MIT licence in LICENSE.
+
+Programs built with UXCBASIC include its runtime, which is under the MIT licence,
+Copyright (c) 2026 Steven De George SR.
+
+Third-party code in the ROM, from x16-rom, github.com/X16Community/x16-rom, under the
+2-clause BSD licence below:
+
+- src/asm/font.s, the CP437 font, from charset/ascii-cp437.s.
+  Copyright (c) 2024 Tom Wilson.
+- src/asm/i2c.s, the I2C bus, from kernal/drivers/x16/i2c.s.
+  Copyright (c) 2015, Dieter Hauer. (C)2015-2022 Dieter Hauer, Michael Steil, Joe Burks.
+- src/asm/sdcard.s, the SD card over SPI, from fat32/sdcard.s.
+  Copyright (C) 2020 Frank van den Hoef. Copyright 2020 Frank van den Hoef, Michael Steil.
+- src/asm/fat32.s, fat32_match.s, fat32_lib.inc and fat32_regs.inc, the FAT32 library, from
+  fat32/fat32.s, match.s, lib.inc and regs.inc at master fbe32a6. They are changed; each
+  file's header lists the changes.
+  Copyright (C) 2020 Frank van den Hoef. Copyright (C) 2020 Michael Steil.
+
+  Redistribution and use in source and binary forms, with or without
+  modification, are permitted provided that the following conditions are met:
+
+  1. Redistributions of source code must retain the above copyright notice, this
+     list of conditions and the following disclaimer.
+  2. Redistributions in binary form must reproduce the above copyright notice,
+     this list of conditions and the following disclaimer in the documentation
+     and/or other materials provided with the distribution.
+
+  THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+  ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+  WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+  DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS BE LIABLE FOR
+  ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+  (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+  LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
+  ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+  (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+  SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+ROM bank 2 and MSBASIC.COM hold Microsoft BASIC for the 6502, built from MSBASIC/src:
+
+- Microsoft BASIC for the 6502, under the MIT licence below.
+  Copyright (c) Microsoft Corporation.
+- msbasic, github.com/mist64/msbasic, its ca65 source, under the 2-clause BSD licence
+  above. Copyright (c) 2008-2019 Michael Steil and the msbasic contributors.
+- The changes in MSBASIC are public domain under the Unlicense, in MSBASIC/LICENSE.
+
+  Permission is hereby granted, free of charge, to any person obtaining a copy
+  of this software and associated documentation files (the "Software"), to deal
+  in the Software without restriction, including without limitation the rights
+  to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+  copies of the Software, and to permit persons to whom the Software is
+  furnished to do so, subject to the following conditions:
+
+  The above copyright notice and this permission notice shall be included in all
+  copies or substantial portions of the Software.
+
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+  FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+  OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+  SOFTWARE.
+
+The release folder's x16emu holds x16emu R49, the Commander X16 emulator, from
+github.com/X16Community/x16-emulator, and the DLLs it loads, unaltered. Each one's licence is
+beside it:
+
+- x16emu.exe, the 2-clause BSD licence, in LICENSE-x16emu.txt.
+- SDL2.dll, SDL 2, the zlib licence, in LICENSE-SDL2.txt.
+- zlib1.dll, zlib, the zlib licence, in LICENSE-zlib.txt.
+- libwinpthread-1.dll, mingw-w64 winpthreads, the MIT licence and a 3-clause BSD licence, in
+  LICENSE-winpthreads.txt.
+
+The licences are in tools/release/x16emu in this repository.
+
+Build tools in this repository:
+
+- tools/cc65/bin/ca65.exe and tools/cc65/bin/ld65.exe are unaltered binaries of
+  cc65 V2.19, Git e11fb5c, from github.com/cc65/cc65. They are under the zlib
+  licence in tools/cc65/LICENSE. They are not part of the ROM.
+- tools/64tass/64tass.exe is a binary of 64tass V1.60.3243, from
+  sourceforge.net/projects/tass64. It is under the GNU GPL version 2, with parts under
+  the LGPL 2.0 and 2.1 and the my_getopt licence, in the files tools/64tass/LICENSE-*.
+  tools/64tass/SOURCE.md says where its source is. It assembles the UXCBASIC templates
+  and is not part of the ROM.
