@@ -31,7 +31,6 @@ The result ships under GPL-3.0. Every file taken from x16-emulator keeps its cop
   and say so.
 - Run no test unless asked.
 - Kill an emulator by its PID only, never by image name.
-- No `git init` until the user says so.
 - Commit locally only on the word "commit". The user does every push.
 - Make no release until the user says to.
 - Bash heredocs with complex quoting fail. Use Write/Edit, or a Python script in the scratchpad.

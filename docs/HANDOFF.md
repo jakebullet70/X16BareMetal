@@ -5,13 +5,15 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
 ## State
 
 - The folder is set up. No project code is written.
-- The folder is a git repo with one commit, `34b9fb0`. `.gitignore` names `upstream/`.
+- The folder is a git repo with one commit, `34b9fb0`. `.gitignore` names `upstream/` and `build/`.
 - `upstream/Maverick-Shark_bmc64` is a shallow clone, read for PLAN section 7. It is 151 MB,
   checked out at branch `3.6`, commit `9820e93`.
 - `payload/` holds 6502DOS 0.1.3 Beta 3: `6502DOS.ROM`, `SD.IMG`, `LICENSE` and `NOTICE`, copied
   from `C:\dev\6502DOS\build\release`.
 - `tools/mksd.py` is a copy from `C:\dev\6502DOS\tools`.
-- `REF.BAT` runs the payload in the PC's x16emu R49 on a copy of the card.
+- `REF.BAT` runs the payload in the PC's x16emu R49 on a copy of the card, `build\REF.IMG`.
+- `NEW.BAT` runs the payload the same way in `upstream\x16-emulator\build\x16emu.exe`, on
+  `build\NEW.IMG`. It puts `C:\8bitProgramming\msys64\mingw64\bin` first on PATH for the DLLs.
 - `upstream/circle` is Circle at `Step51.1.1-1-g20bc3101`, commit
   `20bc3101116de089a9a6deb6d5d909725cbf26be`. Its `Config.mk` comes from
   `./configure -r 3 -p aarch64-none-elf- --qemu`. The libraries and `sample/08-usbkeyboard` are
@@ -37,12 +39,24 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
 - `upstream/circle-stdlib` is at tag `v21`, commit `4fbab627a86f2bfba1697c1b4d3f310c48be27aa`,
   2026-09-25. Its submodules are not initialized. It pins `libs/circle` at `7a81e1b`, the tag
   `Step51.1.1`. `upstream/circle` is one commit past that tag.
+- `upstream/x16-emulator/build` holds a Release build from MSYS2 MINGW64 with Ninja:
+  `x16emu.exe`, 909,353 bytes, and `makecart.exe`, 104,118 bytes. The build script is
+  `cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release`, then `cmake --build build -j 16`.
+  FluidSynth and trace are disabled. CMake found the Windows Python 3.13, not the MSYS2 Python. GCC
+  gives one warning, `-Wstringop-overflow` in `ymfm_fm.ipp`. The clone's tree is clean.
+- `x16emu.exe` needs `SDL2.dll`, `libz-1.dll` and `libwinpthread-1.dll` from
+  `C:\8bitProgramming\msys64\mingw64\bin`. `SDL2.dll` is `sdl2-compat` and loads `SDL3.dll`. Run it
+  from the MINGW64 shell, or with that folder on PATH.
+- `REF.BAT` and `NEW.BAT` run the payload the same way, side by side.
+- With `-warp`, x16emu shows its speed as a percentage in the window title. The title updates
+  every 5 s.
 
 ## Build baselines
 
-| Build                                                          | Command, from `upstream/circle`                  | Time |
-|----------------------------------------------------------------|--------------------------------------------------|------|
-| Circle libraries and `sample/08-usbkeyboard`, clean, Pi 3 QEMU | `./makeall -j8`, then `make -j8` in the sample   | 26 s |
+| Build | Command | Time |
+| --- | --- | --- |
+| Circle libraries and `sample/08-usbkeyboard`, clean, Pi 3 QEMU | In `upstream/circle`, `./makeall -j8`, then `make -j8` in the sample | 26 s |
+| x16emu, clean, Release, PC, MSYS2 MINGW64 | In `upstream/x16-emulator`, the two `cmake` commands above | 19 s |
 
 ## Open questions
 
@@ -51,5 +65,5 @@ The user has no serial adapter.
 
 ## Resume here
 
-PLAN phase 0, step 4: build upstream x16emu on the PC as it stands, with MSYS2 MinGW and SDL2.
-Record the build time.
+PLAN phase 0, step 6: run `NEW.BAT -warp` and read the percentage in the window title. That
+number is the first benchmark.
