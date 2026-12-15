@@ -26,6 +26,8 @@ cartridges, the host file system, the serial port, the test bench, a network.
 | x16-emulator | `15ebcbb` | 2026-11-22 |
 | Circle | `20bc310`, Release 51.1.1 | 2026-11-21 |
 | BMC64 | README, CHANGELOG and `make_all.sh` only | v5.6.0 |
+| `Maverick-Shark/bmc64`, branch `3.6` | `9820e93` | 2020-04-04 |
+| `CommanderCoder/raspberry-pi-sdl` | `e7079f4` | 2014-12-22 |
 
 ### x16-emulator
 
@@ -146,9 +148,8 @@ Each phase ends at a thing the user can see or measure. Each step is one small c
 
 ### Phase 0: tools and baseline
 
-1. The target is the Pi 4. Read the two SDL-on-Circle repos and the BMC64 Pi 4 fork (section 7).
-2. Install the Arm GNU toolchain `aarch64-none-elf`, the one BMC64's `make_all.sh` uses for the
-   Pi 4. It is not on this PC.
+1. The target is the Pi 4. Read the two SDL-on-Circle repos and the BMC64 fork (section 7).
+2. Install the Arm GNU toolchain `aarch64-none-elf`.
 3. Clone x16-emulator and circle-stdlib into `upstream/`. Record both commits in HANDOFF.
 4. Build upstream x16emu on the PC as it stands, with MSYS2 MinGW and SDL2. Record the build
    time.
@@ -204,8 +205,8 @@ means a faster Pi, a second core for sound, or a leaner renderer, before any mor
 ### Phase 4: video
 
 1. Read Circle's `02-screenpixel` and `41-screenanimations` for the frame buffer and the vsync
-   wait. BMC64's Pi 4 build uses its own KMS and V3D code in place of DispmanX; read it if
-   Circle's frame buffer tears on the Pi 4.
+   wait. `CBcmFrameBuffer::WaitForVerticalSync` sends the firmware mailbox tag
+   `PROPTAG_WAIT_FOR_VSYNC` and has no Pi model test.
 2. Write `host_frame`: scale the 640 by 480 frame by 2 into a 1920 by 1080 display at 60 Hz, with
    borders. The user's TV shows black for 640 by 480 (section 7).
 3. Lock the frame to the vertical sync, with two buffers.
@@ -305,7 +306,7 @@ Answered:
 |---|---|---|
 | The Pi is too slow. No speed is measured yet. | Phase 3 | A second core for sound; a faster Pi; skip frames. |
 | Circle's USB stack does not take the user's keyboard or pad. | Phases 5, 9 | Try another device; read Circle's device list. |
-| Pi 4 and Pi 5 video needs more than Circle's frame buffer for a tear-free frame. | Phases 4, 11 | Start on a Pi 3; read BMC64's code. |
+| Pi 4 and Pi 5 video needs more than Circle's frame buffer for a tear-free frame. | Phases 4, 11 | Start on a Pi 3. BMC64's display code does not build for a 64-bit Pi 4 (section 7). |
 | A kept file drifts from upstream. | Each upstream release | Small marked changes; all host code outside `core/`. |
 | A power cut corrupts the X16's card. | Phase 6 | Flush each write. |
 | A fault shows nothing on screen and there is no serial port. | Phases 2 to 4 | A serial adapter; the activity LED; a log file on the card. |
@@ -357,12 +358,26 @@ bare metal has a serial port and an LED.
 | The ROM redistribution answer | Its commit "Close out the country code and the redistribution question" | Phase 12 reads it. |
 | The card and display knowledge | `DOC/07`, `DOC/08` | Phases 4 and 6. |
 
-### Leads it names, not yet read
+### The leads it names
 
-- **Check.** `Maverick-Shark/bmc64`, which it names as the BMC64 fork for the Pi 4 and Pi 5.
-- **Check.** SDL on Circle: `CommanderCoder/raspberry-pi-sdl` and `paulwratt/raspberry-pi-sdl2`.
-  Linking one would keep x16emu's SDL code. This plan does not take that path; the host layer of
-  section 3 replaces SDL. Phase 0 reads both before phase 1 starts, to confirm the choice.
+It names `Maverick-Shark/bmc64` as the BMC64 fork for the Pi 4 and Pi 5. It names
+`CommanderCoder/raspberry-pi-sdl` and `paulwratt/raspberry-pi-sdl2` as SDL on Circle.
+
+- **Read.** `CommanderCoder/raspberry-pi-sdl` and `paulwratt/raspberry-pi-sdl2` are the same repo
+  at commit `e7079f4`. It holds SDL 2.0.3 on its own kernel with the USPi USB library. It does not
+  use Circle. It builds with `arm-none-eabi`. Its kernel and SDL source name no BCM2836, BCM2837
+  or BCM2711. The host layer of section 3 replaces SDL.
+- **Read.** `Maverick-Shark/bmc64` branch `3.6` is commit `9820e93`, the same commit as
+  `randyrossi/bmc64` branch `3.6`. The fork adds no Pi 4 code.
+- **Read.** BMC64 3.6 builds every board, the Pi 4 included, as 32-bit code with `arm-none-eabi`
+  GCC 7.3.1. `make_all.sh pi4` runs circle-stdlib's `./configure --raspberrypi=4` and compiles
+  with `-march=armv8-a -mtune=cortex-a72 -marm`.
+- **Read.** BMC64 draws in `fbl.cpp` through DispmanX layers from Circle's `addon/vc4`. Its CRT
+  shader uses EGL and OpenGL ES 2 from the same addon. Its own sources hold no test of
+  `RASPPI`.
+- **Read.** Circle 51.1.1 builds `addon/vc4/interface` with `AARCH = 32` only. Its README lists
+  OpenGL ES, OpenVG and EGL as not on the Raspberry Pi 4. BMC64's display code does not build for
+  this project's 64-bit Pi 4 kernel.
 
 ### The serial adapter
 

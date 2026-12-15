@@ -4,7 +4,10 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
 
 ## State
 
-- The folder is set up. No project code is written. There is no git repo.
+- The folder is set up. No project code is written.
+- The folder is a git repo with one commit, `34b9fb0`. `.gitignore` names `upstream/`.
+- `upstream/Maverick-Shark_bmc64` is a shallow clone, read for PLAN section 7. It is 151 MB,
+  checked out at branch `3.6`, commit `9820e93`.
 - `payload/` holds 6502DOS 0.1.3 Beta 3: `6502DOS.ROM`, `SD.IMG`, `LICENSE` and `NOTICE`, copied
   from `C:\dev\6502DOS\build\release`.
 - `tools/mksd.py` is a copy from `C:\dev\6502DOS\tools`.
@@ -22,6 +25,18 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
   Circle 51.1.1 is tested with this version.
 - QEMU 11.0.91 is in `C:\Program Files\qemu`. It has the machines `raspi3b` and `raspi4b`.
   `raspi4b` has no working USB.
+- MSYS2 base 2026-11-20 is in `C:\8bitProgramming\msys64`. It is not on PATH. It holds 870 MB
+  before cmake, ninja and python. Its MINGW64 packages are gcc 16.2.0, `sdl2-compat` 2.32.76 over
+  `sdl3` 3.4.22, zlib 1.4, cmake 4.5.1, ninja, python 3.14.11 and pkgconf. Its MSYS package `make`
+  is 4.4.1. A shell command runs with `MSYSTEM=MINGW64` and
+  `C:\8bitProgramming\msys64\usr\bin\bash.exe -lc "..."`.
+- `upstream/x16-emulator` builds with CMake. Its `Makefile` calls `cmake`. It needs SDL2, zlib and
+  Python 3. FluidSynth is optional and is not installed.
+- `upstream/x16-emulator` is at `r49-15-g15ebcbb`, commit
+  `15ebcbbf4529117a1101a783e6146b5b0dca7995`, 2026-11-22. This is the commit PLAN section 2 read.
+- `upstream/circle-stdlib` is at tag `v21`, commit `4fbab627a86f2bfba1697c1b4d3f310c48be27aa`,
+  2026-09-25. Its submodules are not initialized. It pins `libs/circle` at `7a81e1b`, the tag
+  `Step51.1.1`. `upstream/circle` is one commit past that tag.
 
 ## Build baselines
 
@@ -36,5 +51,5 @@ The user has no serial adapter.
 
 ## Resume here
 
-PLAN phase 0, step 1: read the two SDL-on-Circle repos and the BMC64 Pi 4 fork named in PLAN
-section 7.
+PLAN phase 0, step 4: build upstream x16emu on the PC as it stands, with MSYS2 MinGW and SDL2.
+Record the build time.
