@@ -4,8 +4,9 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
 
 ## State
 
-- The folder is set up. No project code is written.
-- The folder is a git repo. The last commit is `b9a50eb`. `.gitignore` names `upstream/` and `build/`.
+- The folder is set up. `core/` holds the copied x16-emulator files. `Makefile` is the only project
+  code.
+- The folder is a git repo. The last commit is `6488a8a`. `.gitignore` names `upstream/` and `build/`.
 - `upstream/Maverick-Shark_bmc64` is a shallow clone, read for PLAN section 7. It is 151 MB,
   checked out at branch `3.6`, commit `9820e93`.
 - `payload/` holds 6502DOS 0.1.3 Beta 3: `6502DOS.ROM`, `SD.IMG`, `LICENSE` and `NOTICE`, copied
@@ -53,6 +54,29 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
 - The first benchmark: `NEW.BAT -warp` on the PC runs the payload at 269% to 367% of the X16's
   speed. The figure moves between title updates.
 - Phase 0 is done.
+- `core/` holds 79 files copied unchanged from `upstream/x16-emulator` at `15ebcbb`: 18 source
+  files, the 32 headers they include, `cpu/` whole, `extern/ymfm/` whole, and the upstream
+  `LICENSE`.
+- The source files in `core/` are `audio.c`, `files.c`, `i2c.c`, `iso_8859_15.c`, `joystick.c`,
+  `keyboard.c`, `main.c`, `memory.c`, `rtc.c`, `sdcard.c`, `smc.c`, `timing.c`, `vera_pcm.c`,
+  `vera_psg.c`, `vera_spi.c`, `via.c`, `video.c` and `ymglue.cpp`.
+- These source files are left out: `cartridge.c`, `debugger.c`, `disasm.c`, `icon.c`, `ieee.c`,
+  `javascript_interface.c`, `makecart.c`, `makecart_javascript_interface.c`, `midi.c`,
+  `rendertext.c`, `serial.c`, `testbench.c`, `video_win32.c` and `wav_recorder.c`. So are
+  `extern/include/gif.h` and `extern/include/stb_image_write.h`.
+- `core/` keeps the headers of the left-out files that the kept files include: `cartridge.h`,
+  `debugger.h`, `disasm.h`, `icon.h`, `ieee.h`, `midi.h`, `serial.h`, `testbench.h` and
+  `wav_recorder.h`. Phase 1 step 3 stubs their calls.
+- The kept files include six headers that `core/` lacks. `git_rev.h`, `rom_labels.h` and
+  `rom_lst.h` are made by the CMake build. `gif.h`, `stb_image_write.h` and `emscripten.h` are
+  left out.
+- `core/endian.h` is included by `cpu/registers.h` as `../endian.h`.
+- `Makefile` builds `build/x16bm.exe` from `core/` and `host/sdl/`. It runs in the MSYS2 MINGW64
+  shell with `make -j16`. It uses gcc with `-O3 -flto -Wall -Werror`, C11 and C++17, and takes the
+  SDL2 and zlib flags from `pkgconf`. `make clean` removes `build/obj` and `build/x16bm.exe` only.
+- `host/sdl/` does not exist yet.
+- `make -k -j16` compiles 18 of the 20 objects. `core/main.c` stops at `git_rev.h` and
+  `core/video.c` stops at `gif.h`. The link is not reached.
 
 ## Build baselines
 
@@ -60,6 +84,7 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
 | --- | --- | --- |
 | Circle libraries and `sample/08-usbkeyboard`, clean, Pi 3 QEMU | In `upstream/circle`, `./makeall -j8`, then `make -j8` in the sample | 26 s |
 | x16emu, clean, Release, PC, MSYS2 MINGW64 | In `upstream/x16-emulator`, the two `cmake` commands above | 19 s |
+| `build/x16bm.exe`, clean, compile only, 18 of 20 objects | `make clean`, then `make -k -j16` | 2.6 s |
 
 ## Open questions
 
@@ -68,5 +93,5 @@ The user has no serial adapter.
 
 ## Resume here
 
-PLAN phase 1, step 1: copy the kept files of `upstream/x16-emulator/src` into `core/`. PLAN
-section 2 lists the files kept and the files dropped.
+PLAN phase 1, step 3: stub each dropped feature until the link succeeds. Start with `git_rev.h`
+and `gif.h`.
