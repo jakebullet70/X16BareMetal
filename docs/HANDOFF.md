@@ -5,7 +5,7 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
 ## State
 
 - The folder is set up. No project code is written.
-- The folder is a git repo with one commit, `34b9fb0`. `.gitignore` names `upstream/` and `build/`.
+- The folder is a git repo. The last commit is `b9a50eb`. `.gitignore` names `upstream/` and `build/`.
 - `upstream/Maverick-Shark_bmc64` is a shallow clone, read for PLAN section 7. It is 151 MB,
   checked out at branch `3.6`, commit `9820e93`.
 - `payload/` holds 6502DOS 0.1.3 Beta 3: `6502DOS.ROM`, `SD.IMG`, `LICENSE` and `NOTICE`, copied
@@ -50,6 +50,9 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
 - `REF.BAT` and `NEW.BAT` run the payload the same way, side by side.
 - With `-warp`, x16emu shows its speed as a percentage in the window title. The title updates
   every 5 s.
+- The first benchmark: `NEW.BAT -warp` on the PC runs the payload at 269% to 367% of the X16's
+  speed. The figure moves between title updates.
+- Phase 0 is done.
 
 ## Build baselines
 
@@ -65,5 +68,5 @@ The user has no serial adapter.
 
 ## Resume here
 
-PLAN phase 0, step 6: run `NEW.BAT -warp` and read the percentage in the window title. That
-number is the first benchmark.
+PLAN phase 1, step 1: copy the kept files of `upstream/x16-emulator/src` into `core/`. PLAN
+section 2 lists the files kept and the files dropped.
