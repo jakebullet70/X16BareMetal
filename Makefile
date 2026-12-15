@@ -18,8 +18,8 @@ CXX := g++
 SDL_CFLAGS := $(shell pkgconf --cflags sdl2 zlib)
 SDL_LIBS := $(shell pkgconf --libs sdl2 zlib)
 
-# stub/ stands in for the headers and features this build leaves out.
-INCLUDES := -Icore -Icore/extern/ymfm/src -Istub
+# host/ holds host.h. stub/ stands in for the headers and features this build leaves out.
+INCLUDES := -Icore -Icore/extern/ymfm/src -Ihost -Istub
 OPT := -O3 -DNDEBUG -flto
 WARN := -Wall -Werror
 

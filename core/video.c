@@ -22,6 +22,8 @@
 #include "sdcard.h"
 #include "i2c.h"
 #include "audio.h"
+#include "host.h" // X16BM: the host owns the window.
+#include "sdl/host_sdl.h" // X16BM: until the event loop moves out (PLAN phase 1 step 6).
 
 #include <stdbool.h>
 #include <limits.h>
@@ -89,9 +91,7 @@
 
 #define MAX(a,b) ((a) > (b) ? a : b)
 
-static SDL_Window *window;
-static SDL_Renderer *renderer;
-static SDL_Texture *sdlTexture;
+// X16BM: window, renderer and sdlTexture moved to host/sdl/display.c.
 static bool is_fullscreen = false;
 bool mouse_grabbed = false;
 bool no_keyboard_capture = false;
@@ -211,7 +211,7 @@ static void refresh_palette();
 void
 mousegrab_toggle() {
 	mouse_grabbed = !mouse_grabbed;
-	SDL_SetWindowGrab(window, mouse_grabbed && !no_keyboard_capture);
+	SDL_SetWindowGrab(host_sdl_window(), mouse_grabbed && !no_keyboard_capture); // X16BM
 	SDL_SetRelativeMouseMode(mouse_grabbed);
 	SDL_ShowCursor((mouse_grabbed || kernal_mouse_enabled) ? SDL_DISABLE : SDL_ENABLE);
 	sprintf(window_title, WINDOW_TITLE "%s", mouse_grabbed ? MOUSE_GRAB_MSG : "");
@@ -317,49 +317,15 @@ video_reset()
 bool
 video_init(int window_scale, float screen_x_scale, char *quality, bool fullscreen, float opacity)
 {
-	uint32_t window_flags = SDL_WINDOW_ALLOW_HIGHDPI;
-
-#ifdef __EMSCRIPTEN__
-	// Setting this flag would render the web canvas outside of its bounds on high dpi screens
-	window_flags &= ~SDL_WINDOW_ALLOW_HIGHDPI;
-#endif
-
 	video_reset();
 
-	SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, quality);
-	SDL_SetHint(SDL_HINT_GRAB_KEYBOARD, "1"); // Grabs keyboard shortcuts from the system during window grab
-	SDL_CreateWindowAndRenderer(SCREEN_WIDTH * window_scale * screen_x_scale, SCREEN_HEIGHT * window_scale, window_flags, &window, &renderer);
-#ifndef __MORPHOS__
-	SDL_SetWindowResizable(window, true);
-#endif
-	SDL_RenderSetLogicalSize(renderer, SCREEN_WIDTH * screen_x_scale, SCREEN_HEIGHT);
-
-	sdlTexture = SDL_CreateTexture(renderer,
-									SDL_PIXELFORMAT_RGB888,
-									SDL_TEXTUREACCESS_STREAMING,
-									SCREEN_WIDTH, SCREEN_HEIGHT);
-
-	SDL_SetWindowTitle(window, WINDOW_TITLE);
-	SDL_SetWindowIcon(window, CommanderX16Icon());
+	// X16BM: the host opens the window. Of the arguments, video_init uses only fullscreen.
+	if (!host_init()) {
+		return false;
+	}
 	if (fullscreen) {
 		is_fullscreen = true;
-		SDL_SetWindowFullscreen(window, SDL_WINDOW_FULLSCREEN);
-	} else {
-		int winX, winY;
-		SDL_GetWindowPosition(window, &winX, &winY);
-		if (winX < 0 || winY < APPROX_TITLEBAR_HEIGHT) {
-			winX = winX < 0 ? 0 : winX;
-			winY = winY < APPROX_TITLEBAR_HEIGHT ? APPROX_TITLEBAR_HEIGHT : winY;
-			SDL_SetWindowPosition(window, winX, winY);
-		}
 	}
-
-	SDL_SetWindowOpacity(window, opacity);
-
-#ifdef _WIN32
-	extern void video_win32_set_rounded_corners(SDL_Window *window);
-	video_win32_set_rounded_corners(window);
-#endif
 
 	if (record_gif != RECORD_GIF_DISABLED) {
 		if (!strcmp(gif_path+strlen(gif_path)-5, ",wait")) {
@@ -377,7 +343,7 @@ video_init(int window_scale, float screen_x_scale, char *quality, bool fullscree
 	}
 
 	if (debugger_enabled) {
-		DEBUGInitUI(renderer);
+		DEBUGInitUI(NULL); // X16BM: the host holds the renderer.
 	}
 
 	if (grab_mouse && !mouse_grabbed)
@@ -1359,8 +1325,6 @@ video_update()
 		}
 	}
 
-	SDL_UpdateTexture(sdlTexture, NULL, framebuffer, SCREEN_WIDTH * 4);
-
 	if (record_gif > RECORD_GIF_PAUSED) {
 		if(!GifWriteFrame(&gif_writer, framebuffer, SCREEN_WIDTH, SCREEN_HEIGHT, 2, 8, false)) {
 			// if that failed, stop recording
@@ -1373,16 +1337,13 @@ video_update()
 		}
 	}
 
-	SDL_RenderClear(renderer);
-	SDL_RenderCopy(renderer, sdlTexture, NULL, NULL);
+	// X16BM: the host shows the frame. The debugger no longer draws over it.
+	host_frame(framebuffer);
 
 	if (debugger_enabled && showDebugOnRender != 0) {
 		DEBUGRenderDisplay(SCREEN_WIDTH, SCREEN_HEIGHT);
-		SDL_RenderPresent(renderer);
 		return true;
 	}
-
-	SDL_RenderPresent(renderer);
 
 	SDL_Event event;
 	while (SDL_PollEvent(&event)) {
@@ -1406,7 +1367,7 @@ video_update()
 					consumed = true;
 				} else if (event.key.keysym.sym == SDLK_f || event.key.keysym.sym == SDLK_RETURN) {
 					is_fullscreen = !is_fullscreen;
-					SDL_SetWindowFullscreen(window, is_fullscreen ? SDL_WINDOW_FULLSCREEN : 0);
+					SDL_SetWindowFullscreen(host_sdl_window(), is_fullscreen ? SDL_WINDOW_FULLSCREEN : 0); // X16BM
 					consumed = true;
 				} else if (event.key.keysym.sym == SDLK_PLUS || event.key.keysym.sym == SDLK_EQUALS) {
 					machine_toggle_warp();
@@ -1544,9 +1505,7 @@ video_end()
 	}
 
 	is_fullscreen = false;
-	SDL_SetWindowFullscreen(window, 0);
-	SDL_DestroyRenderer(renderer);
-	SDL_DestroyWindow(window);
+	host_shutdown(); // X16BM: the host closes the window.
 }
 
 
@@ -2375,7 +2334,7 @@ void video_write(uint8_t reg, uint8_t value) {
 void
 video_update_title(const char* window_title)
 {
-	SDL_SetWindowTitle(window, window_title);
+	SDL_SetWindowTitle(host_sdl_window(), window_title); // X16BM
 }
 
 bool video_is_tilemap_address(int addr)
@@ -2431,7 +2390,7 @@ stop6502(uint16_t address, uint8_t bank) {
 			{SDL_MESSAGEBOX_BUTTON_ESCAPEKEY_DEFAULT, -1, "Ignore"}
 		};
 		const SDL_MessageBoxData msg_box = {
-			SDL_MESSAGEBOX_ERROR, window, "Error", error_message,
+			SDL_MESSAGEBOX_ERROR, host_sdl_window(), "Error", error_message, // X16BM
 			2, btns, NULL
 		};
 

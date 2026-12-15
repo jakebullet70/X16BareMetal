@@ -1,0 +1,79 @@
+// The calls the core makes into the host. host/sdl/ implements them on the PC, host/circle/ on the
+// Pi. No core file calls SDL or Circle; each goes through these calls.
+//
+// The names start with host_. audio.c defines a global host_sample_rate, so a new call here must
+// not take that name.
+
+#ifndef HOST_H
+#define HOST_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+// Opens the display and the input devices. Returns false when one fails to open.
+bool host_init(void);
+
+// Closes what host_init opened.
+void host_shutdown(void);
+
+// Shows one frame. pixels holds 640 by 480 pixels, row by row from the top, 4 bytes a pixel: blue,
+// green, red, then a byte the host ignores. A host may wait for the display's vertical sync before
+// it returns; the SDL host does not.
+void host_frame(const uint8_t *pixels);
+
+// Delivers the pending key, mouse and pad events to the core. Returns false when the user asks to
+// quit.
+bool host_poll(void);
+
+// Returns a clock in microseconds. It starts at an arbitrary value and never goes back.
+uint64_t host_micros(void);
+
+// Opens the audio output for stereo signed 16-bit samples at rate per second. Returns the rate the
+// host gives, which may differ, or 0 when there is no audio output.
+uint32_t host_audio_open(uint32_t rate);
+
+// Closes the audio output.
+void host_audio_close(void);
+
+// Queues count stereo samples. samples holds 2 * count values: left, right, left, right. The
+// caller writes no more than host_audio_space allows.
+void host_audio_write(const int16_t *samples, uint32_t count);
+
+// Returns how many stereo samples the queue can take now.
+uint32_t host_audio_space(void);
+
+// An open file. Only the host knows its contents.
+struct host_file;
+
+// Opens the file at path. mode is a C fopen mode: "rb", "wb", "r+b" and the like. Returns NULL on
+// failure.
+struct host_file *host_file_open(const char *path, const char *mode);
+
+// Reads up to size bytes into data. Returns the count read; 0 at the end of the file or on failure.
+uint64_t host_file_read(struct host_file *f, void *data, uint64_t size);
+
+// Writes size bytes from data. Returns the count written; less than size on failure.
+uint64_t host_file_write(struct host_file *f, const void *data, uint64_t size);
+
+// Moves to pos bytes from the start of the file. Returns 0, or -1 on failure.
+int host_file_seek(struct host_file *f, int64_t pos);
+
+// Returns the size of the file in bytes, or -1 on failure.
+int64_t host_file_size(struct host_file *f);
+
+// Closes the file.
+void host_file_close(struct host_file *f);
+
+// Writes text as one line to the console on the PC, to the serial port on the Pi. text holds no
+// newline; the host ends the line.
+void host_log(const char *text);
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif

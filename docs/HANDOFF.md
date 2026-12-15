@@ -6,7 +6,7 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
 
 - The folder is set up. `core/` holds the copied x16-emulator files. The project code is `Makefile`
   and `stub/`.
-- The folder is a git repo. The last commit is `848a8e1`. `.gitignore` names `upstream/` and `build/`.
+- The folder is a git repo. The last commit is `06644df`. `.gitignore` names `upstream/` and `build/`.
 - `upstream/Maverick-Shark_bmc64` is a shallow clone, read for PLAN section 7. It is 151 MB,
   checked out at branch `3.6`, commit `9820e93`.
 - `payload/` holds 6502DOS 0.1.3 Beta 3: `6502DOS.ROM`, `SD.IMG`, `LICENSE` and `NOTICE`, copied
@@ -54,9 +54,10 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
 - The first benchmark: `NEW.BAT -warp` on the PC runs the payload at 269% to 367% of the X16's
   speed. The figure moves between title updates.
 - Phase 0 is done.
-- `core/` holds 79 files copied unchanged from `upstream/x16-emulator` at `15ebcbb`: 18 source
-  files, the 32 headers they include, `cpu/` whole, `extern/ymfm/` whole, and the upstream
-  `LICENSE`.
+- `core/` holds 79 files copied from `upstream/x16-emulator` at `15ebcbb`: 18 source files, the 32
+  headers they include, `cpu/` whole, `extern/ymfm/` whole, and the upstream `LICENSE`.
+- Each change to a `core/` file carries a comment that starts `X16BM:`, or ends `// X16BM` on a
+  changed line. A search for `X16BM` finds every change. `video.c` is the only changed file.
 - The source files in `core/` are `audio.c`, `files.c`, `i2c.c`, `iso_8859_15.c`, `joystick.c`,
   `keyboard.c`, `main.c`, `memory.c`, `rtc.c`, `sdcard.c`, `smc.c`, `timing.c`, `vera_pcm.c`,
   `vera_psg.c`, `vera_spi.c`, `via.c`, `video.c` and `ymglue.cpp`.
@@ -74,17 +75,41 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
 - `Makefile` builds `build/x16bm.exe` from `core/` and `host/sdl/`. It runs in the MSYS2 MINGW64
   shell with `make -j16`. It uses gcc with `-O3 -flto -Wall -Werror`, C11 and C++17, and takes the
   SDL2 and zlib flags from `pkgconf`. `make clean` removes `build/obj` and `build/x16bm.exe` only.
-- `host/sdl/` does not exist yet.
+- `host/host.h` declares the calls the core makes into the host: `host_init`, `host_shutdown`,
+  `host_frame`, `host_poll`, `host_micros`, `host_audio_open`, `host_audio_close`,
+  `host_audio_write`, `host_audio_space`, the `host_file_*` calls and `host_log`. `host/` is on the
+  include path.
+- `host/sdl/display.c` implements `host_init`, `host_shutdown` and `host_frame`. It opens the
+  window, the renderer and the texture as upstream `video_init` did, and takes the window settings
+  from `main.c`'s command line globals. `host_frame` does not wait for the vertical sync. The window
+  has the default icon and no Windows 11 rounded corners.
+- `video.c` calls `host_init` in `video_init`, `host_frame` in `video_update` and `host_shutdown`
+  in `video_end`. It reaches the window through `host_sdl_window()` from `host/sdl/host_sdl.h` for
+  the mouse grab, the fullscreen key, the title and the stop message box.
+- The debugger draws nothing; `DEBUGInitUI` gets `NULL` for the renderer.
+- `host_file_seek` takes a position from the start of the file only. `files.c` seeks only that
+  way.
+- `audio.c` defines a global `host_sample_rate`. No call in `host.h` may take that name.
 - `stub/` is on the include path. It holds `git_rev.h`, which defines no `GIT_REV`, and `gif.h`
-  and `stb_image_write.h`, whose functions fail. `core/video.c` is unchanged.
+  and `stb_image_write.h`, whose functions fail.
 - `stub/*.c` is in `SRCS`. `stub/cartridge.c` holds `CART`, which stays `NULL`, and the cartridge
   functions that `main.c` and `memory.c` call. `cartridge_load` fails.
 - `stub/wav_recorder.c` records nothing. The emulator register `$9FB6` reads 0,
   `RECORD_WAV_PAUSE`.
-- `stub/testbench.c` holds an empty `testbench_init`. `stub/icon.c` returns no icon, so the window
-  keeps the default icon. `stub/video_win32.c` holds an empty `video_win32_set_rounded_corners`.
-- `make -k -j16` compiles all 25 objects. The link fails on 34 undefined symbols from the left-out
-  files: MIDI, the serial port, IEEE and the debugger. The scratchpad log `make6.log` lists them.
+- `stub/testbench.c` holds an empty `testbench_init`. `stub/icon.c` returns no icon.
+  `stub/video_win32.c` holds an empty `video_win32_set_rounded_corners`. No file calls either.
+- `stub/serial.c` has no device on the serial bus. A bus line reads as the X16 drives it.
+  `serial_step` does nothing.
+- `stub/midi.c` has no MIDI card and no synth. The card's registers read $9F, open bus, and ignore
+  writes. The card raises no IRQ. `midi_synth_render` fills its buffer with silence.
+- `stub/ieee.c` has no host file system. Each IEEE call returns -2, "not handled", so the KERNAL
+  runs its own code. `ieee_unit` is 8.
+- `stub/debugger.c` has no debugger. `DEBUGGetCurrentStatus` returns 0, so the CPU runs on. Every
+  other debugger call does nothing. A program can still set `debugger_enabled` through `$9FB0`.
+- `make -j16` builds `build/x16bm.exe` from 30 objects. It is 726,667 bytes. It has not been run.
+- The compile gives no warning. The LTO link gives two: `lto-wrapper` uses serial compilation of
+  its LTRANS jobs, and `-Wstringop-overflow` in `ymfm_fm.ipp`, the warning the upstream build gives.
+  The link has no `-Werror`.
 
 ## Build baselines
 
@@ -92,7 +117,7 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
 | --- | --- | --- |
 | Circle libraries and `sample/08-usbkeyboard`, clean, Pi 3 QEMU | In `upstream/circle`, `./makeall -j8`, then `make -j8` in the sample | 26 s |
 | x16emu, clean, Release, PC, MSYS2 MINGW64 | In `upstream/x16-emulator`, the two `cmake` commands above | 19 s |
-| `build/x16bm.exe`, clean, 25 objects, link fails | `make clean`, then `make -k -j16` | 8.7 s |
+| `build/x16bm.exe`, clean, 30 objects | `make clean`, then `make -j16` | 8.5 s |
 
 ## Open questions
 
@@ -101,6 +126,6 @@ The user has no serial adapter.
 
 ## Resume here
 
-PLAN phase 1, step 3: stub each dropped feature until the link succeeds. The headers,
-the cartridge, the WAV recorder, the test bench, the icon and the Windows corners are done. Next,
-stub the serial port.
+PLAN phase 1, step 5 is done: the window, the texture and the present are in `host/sdl/`.
+`build/x16bm.exe` waits on the user's run of the payload. Next, PLAN phase 1, step 6: move the
+event loop out of `video.c` into `host/sdl/`.
