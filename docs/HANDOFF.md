@@ -4,9 +4,9 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
 
 ## State
 
-- The folder is set up. `core/` holds the copied x16-emulator files. `Makefile` is the only project
-  code.
-- The folder is a git repo. The last commit is `6488a8a`. `.gitignore` names `upstream/` and `build/`.
+- The folder is set up. `core/` holds the copied x16-emulator files. The project code is `Makefile`
+  and `stub/`.
+- The folder is a git repo. The last commit is `848a8e1`. `.gitignore` names `upstream/` and `build/`.
 - `upstream/Maverick-Shark_bmc64` is a shallow clone, read for PLAN section 7. It is 151 MB,
   checked out at branch `3.6`, commit `9820e93`.
 - `payload/` holds 6502DOS 0.1.3 Beta 3: `6502DOS.ROM`, `SD.IMG`, `LICENSE` and `NOTICE`, copied
@@ -75,8 +75,16 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
   shell with `make -j16`. It uses gcc with `-O3 -flto -Wall -Werror`, C11 and C++17, and takes the
   SDL2 and zlib flags from `pkgconf`. `make clean` removes `build/obj` and `build/x16bm.exe` only.
 - `host/sdl/` does not exist yet.
-- `make -k -j16` compiles 18 of the 20 objects. `core/main.c` stops at `git_rev.h` and
-  `core/video.c` stops at `gif.h`. The link is not reached.
+- `stub/` is on the include path. It holds `git_rev.h`, which defines no `GIT_REV`, and `gif.h`
+  and `stb_image_write.h`, whose functions fail. `core/video.c` is unchanged.
+- `stub/*.c` is in `SRCS`. `stub/cartridge.c` holds `CART`, which stays `NULL`, and the cartridge
+  functions that `main.c` and `memory.c` call. `cartridge_load` fails.
+- `stub/wav_recorder.c` records nothing. The emulator register `$9FB6` reads 0,
+  `RECORD_WAV_PAUSE`.
+- `stub/testbench.c` holds an empty `testbench_init`. `stub/icon.c` returns no icon, so the window
+  keeps the default icon. `stub/video_win32.c` holds an empty `video_win32_set_rounded_corners`.
+- `make -k -j16` compiles all 25 objects. The link fails on 34 undefined symbols from the left-out
+  files: MIDI, the serial port, IEEE and the debugger. The scratchpad log `make6.log` lists them.
 
 ## Build baselines
 
@@ -84,7 +92,7 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
 | --- | --- | --- |
 | Circle libraries and `sample/08-usbkeyboard`, clean, Pi 3 QEMU | In `upstream/circle`, `./makeall -j8`, then `make -j8` in the sample | 26 s |
 | x16emu, clean, Release, PC, MSYS2 MINGW64 | In `upstream/x16-emulator`, the two `cmake` commands above | 19 s |
-| `build/x16bm.exe`, clean, compile only, 18 of 20 objects | `make clean`, then `make -k -j16` | 2.6 s |
+| `build/x16bm.exe`, clean, 25 objects, link fails | `make clean`, then `make -k -j16` | 8.7 s |
 
 ## Open questions
 
@@ -93,5 +101,6 @@ The user has no serial adapter.
 
 ## Resume here
 
-PLAN phase 1, step 3: stub each dropped feature until the link succeeds. Start with `git_rev.h`
-and `gif.h`.
+PLAN phase 1, step 3: stub each dropped feature until the link succeeds. The headers,
+the cartridge, the WAV recorder, the test bench, the icon and the Windows corners are done. Next,
+stub the serial port.

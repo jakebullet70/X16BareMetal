@@ -7,8 +7,9 @@ OBJDIR := build/obj
 CORE_C := $(wildcard core/*.c) core/cpu/fake6502.c
 CORE_CXX := core/ymglue.cpp core/extern/ymfm/src/ymfm_opm.cpp
 HOST_C := $(wildcard host/sdl/*.c)
+STUB_C := $(wildcard stub/*.c)
 
-SRCS := $(CORE_C) $(CORE_CXX) $(HOST_C)
+SRCS := $(CORE_C) $(CORE_CXX) $(HOST_C) $(STUB_C)
 OBJS := $(patsubst %,$(OBJDIR)/%.o,$(basename $(SRCS)))
 
 CC := gcc
@@ -17,7 +18,8 @@ CXX := g++
 SDL_CFLAGS := $(shell pkgconf --cflags sdl2 zlib)
 SDL_LIBS := $(shell pkgconf --libs sdl2 zlib)
 
-INCLUDES := -Icore -Icore/extern/ymfm/src
+# stub/ stands in for the headers and features this build leaves out.
+INCLUDES := -Icore -Icore/extern/ymfm/src -Istub
 OPT := -O3 -DNDEBUG -flto
 WARN := -Wall -Werror
 
