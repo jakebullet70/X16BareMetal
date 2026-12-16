@@ -172,7 +172,7 @@ Done when: upstream x16emu builds here and boots 6502DOS.
    `host/sdl/`.
 8. Move the audio device out of `audio.c`. Replace `SDL_min`, `SDL_max` and `SDL_abs`.
 9. Rewrite `files.c` over `host_file_*`, with no zlib and no `SDL_RWops`.
-10. Replace `SDL_GetTicks` and `usleep` in `timing.c` with `host_micros`.
+10. Replace `SDL_GetTicks` and `usleep` in `timing.c` with `host_micros` and `host_delay`.
 11. Replace the command line in `main.c` with a fixed configuration: the ROM path, the card path,
     RTC on, host file system off, 2048 KB of banked RAM, joystick ports 1 and 2 on.
 12. Confirm `core/` includes no SDL header: a search for `SDL` in `core/` finds nothing.
@@ -193,7 +193,7 @@ Done when: the Pi boots the kernel and logs 147,456.
 ### Phase 3: the core on the Pi, no display
 
 1. Write the makefile that links `core/` with `host/circle/`.
-2. Write the Circle back end's `host_micros`, `host_log` and `host_file_*`.
+2. Write the Circle back end's `host_micros`, `host_delay`, `host_log` and `host_file_*`.
 3. Stub `host_frame`, `host_poll` and the audio calls.
 4. Run `emulator_loop` with the speed limit off. Log the speed each second, as a percentage of
    8 MHz.

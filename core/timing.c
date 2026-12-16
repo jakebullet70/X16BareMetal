@@ -5,12 +5,12 @@
 #include "glue.h"
 #include "video.h"
 #include "cpu/fake6502.h"
-#include <SDL.h>
+// X16BM: no SDL.h and no unistd.h. The clock and the wait are host_micros and host_delay.
+#include "host.h"
 #include <stdio.h>
-#include <unistd.h>
 
 uint32_t frames;
-uint32_t sdlTicks_base;
+uint64_t sdlTicks_base; // X16BM: microseconds from host_micros
 uint32_t last_perf_update;
 uint32_t clockticks6502_old;
 int64_t cpu_ticks;
@@ -20,7 +20,7 @@ char window_title[255];
 void
 timing_init() {
 	frames = 0;
-	sdlTicks_base = SDL_GetTicks();
+	sdlTicks_base = host_micros(); // X16BM
 	last_perf_update = 0;
 	last_perf_cpu_ticks = 0;
 	clockticks6502_old = clockticks6502;
@@ -33,14 +33,11 @@ timing_update()
 	frames++;
 	cpu_ticks += clockticks6502 - clockticks6502_old;
 	clockticks6502_old = clockticks6502;
-	uint32_t sdlTicks = SDL_GetTicks() - sdlTicks_base;
-	int64_t diff_time = cpu_ticks / MHZ - sdlTicks * 1000LL;
+	uint64_t micros = host_micros() - sdlTicks_base; // X16BM
+	uint32_t sdlTicks = micros / 1000; // X16BM
+	int64_t diff_time = cpu_ticks / MHZ - (int64_t)micros; // X16BM: microseconds, not whole milliseconds
 	if (!warp_mode && diff_time > 0) {
-		if (diff_time >= 1000000) {
-			sleep(diff_time / 1000000);
-			diff_time %= 1000000;
-		}
-		usleep(diff_time);
+		host_delay(diff_time); // X16BM
 	}
 
 	if (sdlTicks - last_perf_update > 5000) {
