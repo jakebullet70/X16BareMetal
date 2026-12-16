@@ -1,6 +1,6 @@
-// The SDL host's display: host_init, host_shutdown and host_frame.
-// The window settings come from main.c's command line globals. PLAN phase 1 step 11 replaces
-// them with a fixed configuration.
+// The SDL host's display: host_init, host_shutdown, host_frame, host_mouse_grab, host_cursor,
+// host_title and host_ask_reset.
+// The window settings come from main.c's globals.
 // host_frame does not wait for the vertical sync; timing.c holds the speed on the PC.
 
 #include <stdbool.h>
@@ -86,4 +86,38 @@ host_frame(const uint8_t *pixels)
 	SDL_RenderClear(renderer);
 	SDL_RenderCopy(renderer, texture, NULL, NULL);
 	SDL_RenderPresent(renderer);
+}
+
+void
+host_mouse_grab(bool grab, bool keys)
+{
+	SDL_SetWindowGrab(window, grab && keys);
+	SDL_SetRelativeMouseMode(grab);
+}
+
+void
+host_cursor(bool show)
+{
+	SDL_ShowCursor(show ? SDL_ENABLE : SDL_DISABLE);
+}
+
+void
+host_title(const char *title)
+{
+	SDL_SetWindowTitle(window, title);
+}
+
+bool
+host_ask_reset(const char *message)
+{
+	const SDL_MessageBoxButtonData btns[2] = {
+		{SDL_MESSAGEBOX_BUTTON_RETURNKEY_DEFAULT, 0, "Reset Machine"},
+		{SDL_MESSAGEBOX_BUTTON_ESCAPEKEY_DEFAULT, -1, "Ignore"}
+	};
+	const SDL_MessageBoxData msg_box = {
+		SDL_MESSAGEBOX_ERROR, window, "Error", message,
+		2, btns, NULL
+	};
+	int return_btn;
+	return SDL_ShowMessageBox(&msg_box, &return_btn) == 0 && return_btn == 0;
 }

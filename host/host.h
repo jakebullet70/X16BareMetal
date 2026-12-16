@@ -14,6 +14,13 @@
 extern "C" {
 #endif
 
+// Starts the host's libraries. The core calls it before host_init and host_audio_open. Returns
+// false when one fails to start.
+bool host_start(void);
+
+// Stops what host_start started. The core calls it after host_shutdown and host_audio_close.
+void host_stop(void);
+
 // Opens the display and the input devices. Returns false when one fails to open.
 bool host_init(void);
 
@@ -24,6 +31,20 @@ void host_shutdown(void);
 // green, red, then a byte the host ignores. A host may wait for the display's vertical sync before
 // it returns; the SDL host does not.
 void host_frame(const uint8_t *pixels);
+
+// Grabs the mouse when grab is true and releases it when false. While the mouse is grabbed, keys
+// also grabs the system's key shortcuts.
+void host_mouse_grab(bool grab, bool keys);
+
+// Shows the mouse pointer when show is true and hides it when false.
+void host_cursor(bool show);
+
+// Sets the window's title.
+void host_title(const char *title);
+
+// Shows message, which says that the CPU stopped, and asks whether to reset the machine. Returns
+// true when the user asks to reset it.
+bool host_ask_reset(const char *message);
 
 // Delivers the pending key, mouse and pad events to the core. Returns false when the user asks to
 // quit.

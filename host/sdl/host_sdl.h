@@ -1,6 +1,4 @@
-// Calls that only the SDL host offers. A core file that includes this header still calls SDL.
-// video.c includes it for the mouse grab, the window title and the stop message box. PLAN phase 1
-// step 12 leaves no SDL in core/, so by then this header has left video.c.
+// Calls that only the SDL host offers. Only host/sdl/ includes this header.
 
 #ifndef HOST_SDL_H
 #define HOST_SDL_H

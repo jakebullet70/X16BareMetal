@@ -23,7 +23,6 @@
 #include "i2c.h"
 #include "audio.h"
 #include "host.h" // X16BM: the host owns the window.
-#include "sdl/host_sdl.h" // X16BM: for the mouse grab, the title and the stop message box.
 
 #include <stdbool.h>
 #include <limits.h>
@@ -205,9 +204,8 @@ static void refresh_palette();
 void
 mousegrab_toggle() {
 	mouse_grabbed = !mouse_grabbed;
-	SDL_SetWindowGrab(host_sdl_window(), mouse_grabbed && !no_keyboard_capture); // X16BM
-	SDL_SetRelativeMouseMode(mouse_grabbed);
-	SDL_ShowCursor((mouse_grabbed || kernal_mouse_enabled) ? SDL_DISABLE : SDL_ENABLE);
+	host_mouse_grab(mouse_grabbed, !no_keyboard_capture); // X16BM
+	host_cursor(!(mouse_grabbed || kernal_mouse_enabled)); // X16BM
 	sprintf(window_title, WINDOW_TITLE "%s", mouse_grabbed ? MOUSE_GRAB_MSG : "");
 	video_update_title(window_title);
 }
@@ -2180,7 +2178,7 @@ void video_write(uint8_t reg, uint8_t value) {
 void
 video_update_title(const char* window_title)
 {
-	SDL_SetWindowTitle(host_sdl_window(), window_title); // X16BM
+	host_title(window_title); // X16BM
 }
 
 bool video_is_tilemap_address(int addr)
@@ -2229,23 +2227,14 @@ stop6502(uint16_t address, uint8_t bank) {
 		printf("STP\n");
         fflush(stdout);
 	} else {
-		int return_btn;
 		char error_message[80];
-		const SDL_MessageBoxButtonData btns[2] = {
-			{SDL_MESSAGEBOX_BUTTON_RETURNKEY_DEFAULT, 0, "Reset Machine"},
-			{SDL_MESSAGEBOX_BUTTON_ESCAPEKEY_DEFAULT, -1, "Ignore"}
-		};
-		const SDL_MessageBoxData msg_box = {
-			SDL_MESSAGEBOX_ERROR, host_sdl_window(), "Error", error_message, // X16BM
-			2, btns, NULL
-		};
 
 		if (is_gen2) {
 			sprintf(error_message, "Encountered stop instruction at address $%06X. CPU cannot continue.", (regs.k << 16) | address);
 		} else {
 			sprintf(error_message, "Encountered stop instruction at address $%04X. CPU cannot continue.", address);
 		}
-		if (SDL_ShowMessageBox(&msg_box, &return_btn) == 0 && return_btn == 0) {
+		if (host_ask_reset(error_message)) { // X16BM
 			machine_reset();
 		};
 	}

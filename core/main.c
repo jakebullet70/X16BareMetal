@@ -323,7 +323,7 @@ machine_dump(const char* reason)
 void mouse_state_init(void)
 {
 	kernal_mouse_enabled = 0;
-	SDL_ShowCursor((mouse_grabbed || kernal_mouse_enabled) ? SDL_DISABLE : SDL_ENABLE);
+	host_cursor(!(mouse_grabbed || kernal_mouse_enabled)); // X16BM
 }
 
 void
@@ -355,6 +355,7 @@ machine_paste(char *s, bool handle_free)
 	if (s) {
 		paste_text = s;
 		if (handle_free) {
+			// X16BM: with handle_free, the caller allocates s with malloc, and the core frees it.
 			clipboard_buffer = s; // so that we can free this later
 		}
 		pasting_bas = true;
@@ -1244,30 +1245,11 @@ main(int argc, char **argv)
 		snprintf(paste_text, sizeof(paste_text_data), "TEST %d\r", test_number);
 	}
 
-#ifdef SDL_HINT_VIDEO_X11_NET_WM_BYPASS_COMPOSITOR
-	// Don't disable compositing (on KDE for example)
-	// Available since SDL 2.0.8
-	SDL_SetHint(SDL_HINT_VIDEO_X11_NET_WM_BYPASS_COMPOSITOR, "0");
-#endif
 #ifdef __EMSCRIPTEN__
 	emscripten_set_main_loop(emscripten_main_loop, 0, 0);
 #endif
 	if (!headless) {
-		// Shows up in the power management area of Linux desktops of applications inhibiting the screensaver
-		// As well as the audio mixer
-		// Unless hinted, defaults are "My SDL application" and "Playing a game"
-#ifdef SDL_HINT_AUDIO_DEVICE_APP_NAME
-		SDL_SetHint(SDL_HINT_AUDIO_DEVICE_APP_NAME, "Commander X16 Emulator");
-#endif
-#ifdef SDL_HINT_APP_NAME
-		SDL_SetHint(SDL_HINT_APP_NAME, "Commander X16 Emulator");
-#endif
-#ifdef SDL_HINT_SCREENSAVER_INHIBIT_ACTIVITY_NAME
-		SDL_SetHint(SDL_HINT_SCREENSAVER_INHIBIT_ACTIVITY_NAME, "Emulating modern retro awesomeness");
-#endif
-		int e = SDL_Init(SDL_INIT_VIDEO | SDL_INIT_EVENTS | SDL_INIT_GAMECONTROLLER | SDL_INIT_AUDIO | SDL_INIT_TIMER);
-		if (e < 0) {
-			fprintf(stderr, "SDL_Init failed: %s\n", SDL_GetError());
+		if (!host_start()) { // X16BM: the host sets its hints and starts SDL.
 			exit(-1);
 		}
 		audio_init(audio_dev_name, audio_buffers);
@@ -1305,7 +1287,7 @@ void main_shutdown() {
 		wav_recorder_shutdown();
 		audio_close();
 		video_end();
-		SDL_Quit();
+		host_stop(); // X16BM
 	}
 	if(cartridge_path) {
 		cartridge_save_nvram();
@@ -1416,7 +1398,7 @@ handle_ieee_intercept()
 		return false;
 	}
 
-	uint64_t base_ticks = SDL_GetPerformanceCounter();
+	uint64_t base_micros = host_micros(); // X16BM
 
 	static int count_unlistn = 0;
 	bool handled = true;
@@ -1559,8 +1541,7 @@ handle_ieee_intercept()
 	if (handled) {
 		// Add the number CPU cycles equivalent to the amount of time that the operation actually took
 		// to prevent the emu from warping after a hostfs load
-		uint64_t perf_diff = SDL_GetPerformanceCounter() - base_ticks;
-		uint32_t missed_ticks = (uint64_t)(perf_diff * 1000000ULL * MHZ) / SDL_GetPerformanceFrequency();
+		uint32_t missed_ticks = (host_micros() - base_micros) * MHZ; // X16BM
 		clockticks6502 += missed_ticks;
 		if (s >= 0) {
 			if (!set_kernal_status(s)) {
@@ -1788,7 +1769,7 @@ emulator_loop(void *param)
 		if (regs.pc >= 0xff68 && (!is_gen2 || regs.k == 0) && is_kernal()) {
 			if (regs.pc == 0xff68) {
 				kernal_mouse_enabled = !!regs.a;
-				SDL_ShowCursor((mouse_grabbed || kernal_mouse_enabled) ? SDL_DISABLE : SDL_ENABLE);
+				host_cursor(!(mouse_grabbed || kernal_mouse_enabled)); // X16BM
 			}
 
 			if (echo_mode != ECHO_MODE_NONE && regs.pc == 0xffd2) {
@@ -1881,7 +1862,7 @@ emulator_loop(void *param)
 				if (warp_pastes) warp_mode = false;
 				paste_text = NULL;
 				if (clipboard_buffer) {
-					SDL_free(clipboard_buffer);
+					free(clipboard_buffer); // X16BM
 					clipboard_buffer = NULL;
 				}
 			}

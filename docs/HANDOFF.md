@@ -6,7 +6,7 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
 
 - The folder is set up. `core/` holds the copied x16-emulator files. The project code is `Makefile`
   and `stub/`.
-- The folder is a git repo. The last commit is `0cb587d`. `.gitignore` names `upstream/` and `build/`.
+- The folder is a git repo. The last commit is `a87eac7`. `.gitignore` names `upstream/` and `build/`.
 - `upstream/Maverick-Shark_bmc64` is a shallow clone, read for PLAN section 7. It is 151 MB,
   checked out at branch `3.6`, commit `9820e93`.
 - `payload/` holds 6502DOS 0.1.3 Beta 3: `6502DOS.ROM`, `SD.IMG`, `LICENSE` and `NOTICE`, copied
@@ -79,10 +79,11 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
 - `Makefile` builds `build/x16bm.exe` from `core/` and `host/sdl/`. It runs in the MSYS2 MINGW64
   shell with `make -j16`. It uses gcc with `-O3 -flto -Wall -Werror`, C11 and C++17, and takes the
   SDL2 flags from `pkgconf`. It links no zlib. `make clean` removes `build/obj` and `build/x16bm.exe` only.
-- `host/host.h` declares the calls the core makes into the host: `host_init`, `host_shutdown`,
-  `host_frame`, `host_poll`, `host_micros`, `host_delay`, `host_audio_open`, `host_audio_close`,
-  `host_audio_write`, `host_audio_space`, `host_audio_list`, the `host_file_*` calls and
-  `host_log`. `host/` is on the include path.
+- `host/host.h` declares the calls the core makes into the host: `host_start`, `host_stop`,
+  `host_init`, `host_shutdown`, `host_frame`, `host_mouse_grab`, `host_cursor`, `host_title`,
+  `host_ask_reset`, `host_poll`, `host_micros`, `host_delay`,
+  `host_audio_open`, `host_audio_close`, `host_audio_write`, `host_audio_space`,
+  `host_audio_list`, the `host_file_*` calls and `host_log`. `host/` is on the include path.
 - `host_audio_open` takes the device name, the rate and the queue length. `host_audio_write` drops
   the oldest samples when the queue overflows. `host_audio_space` has no caller and no
   implementation.
@@ -91,14 +92,17 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
 - `audio.c` mixes into its own ring, as upstream does, and passes each new run of samples to
   `host_audio_write` and to the WAV recorder. It holds no SDL call. `AUDIO_MIN`, `AUDIO_MAX` and
   `AUDIO_ABS` replace `SDL_min`, `SDL_max` and `SDL_abs`. `-sound` and `-abufs` work as upstream.
-- `host/sdl/display.c` implements `host_init`, `host_shutdown` and `host_frame`. It opens the
-  window, the renderer and the texture as upstream `video_init` did, and takes the window settings
-  from `main.c`'s command line globals. `host_frame` does not wait for the vertical sync. The window
-  has the default icon and no Windows 11 rounded corners.
+- `host/sdl/display.c` implements `host_init`, `host_shutdown`, `host_frame`, `host_mouse_grab`,
+  `host_cursor`, `host_title` and `host_ask_reset`. It opens the window, the renderer and the
+  texture as upstream `video_init` did, and takes the window settings from `main.c`'s globals.
+  `host_frame` does not wait for the vertical sync. The window has the default icon and no
+  Windows 11 rounded corners. `host_sdl_window` has no caller.
 - `video.c` calls `host_init` in `video_init`, `host_frame` and then `host_poll` in
-  `video_update`, and `host_shutdown` in `video_end`. It reaches the window through
-  `host_sdl_window()` from `host/sdl/host_sdl.h` for the mouse grab, the title and the stop message
-  box.
+  `video_update`, and `host_shutdown` in `video_end`. It grabs the mouse, sets the title and shows
+  the stop message box through `host.h`. No core file includes `host/sdl/host_sdl.h`.
+- `main.c` and `video.c` show and hide the mouse pointer with `host_cursor`. `main.c` frees a
+  pasted text with `free`; a caller of `machine_paste` with `handle_free` allocates the text with
+  `malloc`. `machine_paste` has no caller.
 - `host/sdl/events.c` implements `host_poll`. It hands keys, mouse buttons, mouse motion, the
   wheel and pad events to the core. It maps each key's scancode to an X16 key number through
   `host_sdl_keynum` in `host/sdl/keymap.c`.
@@ -118,6 +122,9 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
 - `main.c`, `memory.c` and `video.c` read and write the ROM, the NVRAM, the PRG, the BASIC file,
   the machine dump and the `-memorystats` file through `host_file_*`. No core file uses
   `SDL_RWops`. `memory_save` and `video_save` take a `struct host_file *`.
+- `host/sdl/start.c` implements `host_start`, which sets SDL's hints and calls `SDL_Init`, and
+  `host_stop`, which calls `SDL_Quit`. `main.c` calls them unless `-headless` is given.
+- `main.c` times the hostfs calls with `host_micros`.
 - `host/sdl/clock.c` implements `host_micros` over SDL's performance counter, and `host_delay`
   with `sleep` and `usleep`.
 - `timing.c` paces the emulator with `host_micros` and `host_delay`. It holds no SDL call. It
@@ -142,7 +149,7 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
   runs its own code. `ieee_unit` is 8.
 - `stub/debugger.c` has no debugger. `DEBUGGetCurrentStatus` returns 0, so the CPU runs on. Every
   other debugger call does nothing. A program can still set `debugger_enabled` through `$9FB0`.
-- `make -j16` builds `build/x16bm.exe` from 35 objects. It is 721,524 bytes. It imports
+- `make -j16` builds `build/x16bm.exe` from 36 objects. It is 721,707 bytes. It imports
   `SDL2.dll` and `libwinpthread-1.dll`, and no longer `libz-1.dll`. It runs the payload
   with `BM.BAT`.
 - The compile gives no warning. The LTO link gives two: `lto-wrapper` uses serial compilation of
@@ -162,6 +169,8 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
 | `build/x16bm.exe`, clean, 35 objects | `make clean`, then `make -j16` | 9.5 s |
 | `build/x16bm.exe`, 1 of 35 objects recompiled, then the LTO link | `make -j16` | 6.3 s |
 | `build/x16bm.exe`, 5 of 35 objects recompiled, then the LTO link | `make -j16` | 6.8 s |
+| `build/x16bm.exe`, 12 of 36 objects recompiled, then the LTO link | `make -j16` | 6.7 s |
+| `build/x16bm.exe`, 13 of 36 objects recompiled, then the LTO link | `make -j16` | 6.8 s |
 
 ## Open questions
 
@@ -170,11 +179,8 @@ The user has no serial adapter.
 
 ## Resume here
 
-PLAN phase 1, step 10 passes: `-warp` runs at 415% to 418%; without it the title shows no
-percentage, and `-log s` counts 61 frames a second against the wall clock. At 100%, 6502DOS's
-`BEEP` rings the bell and a file saves to the card. Step 11 passes: `x16bm.exe` with no arguments in `build\fixed`, a folder that holds
-copies of `6502DOS.ROM` and `SD.IMG`, boots 6502DOS to `C:\>`, as does the `BM.BAT` command line.
-PLAN step 12 is split into five parts. Step 12.1 passes: the ROM loads, `-bas` pastes `DIR` and
-6502DOS lists the card, `-prg` of a missing file stops with "Cannot open", and `-memorystats`
-writes its file when the window closes. The machine dump and the NVRAM are untested. The last
-commit is `0cb587d`; steps 11 and 12.1 are not committed. Next is step 12.2.
+PLAN phase 1, steps 10 to 12.3 pass and are committed. In step 12.1 the machine dump and the NVRAM
+are untested. In 12.2, `host_start` and `host_stop` replace `main.c`'s SDL hints, `SDL_Init` and
+`SDL_Quit`, and `host_micros` replaces its performance counter. In 12.3, `host_mouse_grab`,
+`host_cursor`, `host_title` and `host_ask_reset` replace the SDL calls in `main.c` and `video.c`,
+and `free` replaces `SDL_free`. Next is step 12.4.
