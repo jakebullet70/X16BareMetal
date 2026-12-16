@@ -1,0 +1,13 @@
+# The Pi 4 firmware's settings for the X16BareMetal kernel. It goes in the card's root.
+
+arm_64bit=1
+kernel_address=0x80000
+initial_turbo=0
+armstub=armstub8-rpi4.bin
+kernel=kernel8-rpi4.img
+max_framebuffers=2
+
+# The firmware falls back to 640 by 480 without these. Mode 16 is CEA 1920 by 1080 at 60 Hz.
+hdmi_force_hotplug=1
+hdmi_group=1
+hdmi_mode=16

@@ -1,0 +1,70 @@
+// The Pi kernel: Circle's devices, the log, the card and the ROM.
+
+#include <stdio.h>
+#include "kernel.h"
+
+#define DRIVE "SD:"
+#define ROM_PATH DRIVE "/6502DOS.ROM"
+
+static const char from[] = "x16bm";
+
+int
+CLogTee::Write(const void *buffer, size_t count)
+{
+	m_second->Write(buffer, count);
+	return m_first->Write(buffer, count);
+}
+
+CKernel::CKernel(void)
+	: m_screen(m_options.GetWidth(), m_options.GetHeight()),
+	  m_tee(&m_screen, &m_serial),
+	  m_timer(&m_interrupt),
+	  m_logger(m_options.GetLogLevel(), &m_timer),
+	  m_emmc(&m_interrupt, &m_timer, &m_led)
+{
+}
+
+bool
+CKernel::Initialize(void)
+{
+	// A failure before the logger starts shows nothing.
+	if (!m_screen.Initialize() || !m_serial.Initialize(115200) || !m_logger.Initialize(&m_tee))
+		return false;
+
+	const char *failed = 0;
+	if (!m_interrupt.Initialize())
+		failed = "the interrupt system";
+	else if (!m_timer.Initialize())
+		failed = "the timer";
+	else if (!m_emmc.Initialize())
+		failed = "the SD card";
+	if (failed)
+		m_logger.Write(from, LogError, "Cannot start %s", failed);
+	return !failed;
+}
+
+void
+CKernel::Run(void)
+{
+	m_logger.Write(from, LogNotice, "X16BareMetal, built " __DATE__ " " __TIME__);
+
+	if (f_mount(&m_fs, DRIVE, 1) != FR_OK) {
+		m_logger.Write(from, LogError, "Cannot mount %s", DRIVE);
+		return;
+	}
+	m_logger.Write(from, LogNotice, "Mounted %s", DRIVE);
+
+	// newlib's fopen reaches the card through FatFs.
+	FILE *f = fopen(ROM_PATH, "rb");
+	if (!f) {
+		m_logger.Write(from, LogError, "Cannot open %s", ROM_PATH);
+		return;
+	}
+	static char buffer[4096];
+	size_t total = 0;
+	size_t n;
+	while ((n = fread(buffer, 1, sizeof buffer, f)) > 0)
+		total += n;
+	fclose(f);
+	m_logger.Write(from, LogNotice, "Read %s: %u bytes", ROM_PATH, (unsigned)total);
+}

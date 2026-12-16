@@ -6,7 +6,7 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
 
 - The folder is set up. `core/` holds the copied x16-emulator files. The project code is `Makefile`
   and `stub/`.
-- The folder is a git repo. The last commit is `a87eac7`. `.gitignore` names `upstream/` and `build/`.
+- The folder is a git repo. The last commit is `ef5b2cc`. `.gitignore` names `upstream/` and `build/`.
 - `upstream/Maverick-Shark_bmc64` is a shallow clone, read for PLAN section 7. It is 151 MB,
   checked out at branch `3.6`, commit `9820e93`.
 - `payload/` holds 6502DOS 0.1.3 Beta 3: `6502DOS.ROM`, `SD.IMG`, `LICENSE` and `NOTICE`, copied
@@ -38,8 +38,67 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
 - `upstream/x16-emulator` is at `r49-15-g15ebcbb`, commit
   `15ebcbbf4529117a1101a783e6146b5b0dca7995`, 2026-11-22. This is the commit PLAN section 2 read.
 - `upstream/circle-stdlib` is at tag `v21`, commit `4fbab627a86f2bfba1697c1b4d3f310c48be27aa`,
-  2026-09-25. Its submodules are not initialized. It pins `libs/circle` at `7a81e1b`, the tag
-  `Step51.1.1`. `upstream/circle` is one commit past that tag.
+  2026-09-25. It pins `libs/circle` at `7a81e1b`, the tag `Step51.1.1`. `upstream/circle` is one
+  commit past that tag.
+- In `upstream/circle-stdlib`, the submodules `libs/circle`, `libs/circle-newlib` (`5b9ff4c`) and
+  Circle's `addon/wlan/hostap` (`966cab4`) are initialized. The other submodules are not.
+- `upstream/circle-stdlib` and those three submodules have the local setting
+  `core.autocrlf=false` and are checked out with LF line endings. The global Git setting is
+  `core.autocrlf=true`, and newlib's `configure` does not run with CRLF.
+- `upstream/circle-stdlib` is configured for the Pi 4, 64 bits: `./configure -r 4 -p
+  aarch64-none-elf-`, run in MSYS2 MINGW64 with the Arm toolchain's `bin` first on PATH. It gives
+  `AARCH = 64`, `RASPPI = 4`, `-mcpu=cortex-a72` and `NEWLIB_ARCH = aarch64-none-circle`.
+- **Trap.** circle-stdlib's `configure` finds the C++ include paths with
+  `grep "^ /.*include/c++"` on the output of `g++ -v`. The Windows toolchain prints them as `C:/...`,
+  so `configure` stops with "Unable to determine include paths for C++". It runs from a copy, read
+  through `sed`, that accepts a drive letter in that grep and drops its first `cd` line, run with
+  `bash -c` from the `circle-stdlib` folder. The file itself is not changed.
+- **Trap.** MSYS2 has no `makeinfo`. The newlib build stops at `libgloss/doc/porting.info` unless
+  `make` gets `MAKEINFO=true`.
+- `make -j16 MAKEINFO=true` builds newlib into `install/aarch64-none-circle/lib` (`libc.a`,
+  `libm.a`, `libcirclenewlib.a`, `libnosys.a`), Circle's libraries, and the addons SDCard, fatfs,
+  qemu and wlan. It gives one warning, `-Wold-style-definition` in `libnosys/sbrk.c`.
+- With `STDLIB_SUPPORT = 3`, a Circle sample links only with circle-stdlib's libraries added:
+  `make LIBS='...'` with the files of `CIRCLE_STDLIB_LIBS` in circle-stdlib's `Config.mk`. Circle's
+  `sample/02-screenpixel` builds that way into `kernel8-rpi4.img`, 524,456 bytes.
+  `boot/armstub`'s `make armstub8-rpi4.bin` builds the Pi 4 arm stub, 336 bytes.
+- `build/firmware` holds the Pi 4 boot files from `github.com/raspberrypi/firmware`, the commit
+  `0641c5bf25d185d5bf25d8dcafd1da6dc8fdbf68` that Circle's `boot/Makefile` names: `start4.elf`,
+  `fixup4.dat`, `bcm2711-rpi-4-b.dtb` and `LICENCE.broadcom`.
+- `build/card02` holds a Pi 4 card for `02-screenpixel`: the firmware, the arm stub, the kernel and
+  `host/circle/config.txt`. `build/card` holds the same for the X16BareMetal kernel, with
+  `6502DOS.ROM`. Each folder's files go in the root of a FAT32 card.
+- `host/circle/` holds the Pi kernel: `Makefile`, `main.cpp`, `kernel.h`, `kernel.cpp` and the
+  card's `config.txt`. The kernel starts Circle's screen, serial port, logger, interrupts, timer and
+  EMMC. `CLogTee` writes each log line to the screen and the serial port. It logs the name of a
+  device that fails to start. It mounts `SD:` with FatFs, reads `SD:/6502DOS.ROM` through newlib's
+  `fopen` and logs the byte count, then halts.
+- `make -j16` in `host/circle` builds `build/circle/kernel8-rpi4.img` over `upstream/circle-stdlib`,
+  549,480 bytes. `make -j16 QEMU=1` builds `build/circle-qemu/kernel8.img` over
+  `upstream/circle-stdlib-qemu`, 472,336 bytes. The objects go to the same folders.
+- QEMU `raspi4b` runs a Pi 4 kernel with `-kernel` and `-dtb build/firmware/bcm2711-rpi-4-b.dtb`.
+  `02-screenpixel` draws its frame and cross. The serial port logs to `-serial`. Screen text stays
+  blank: QEMU logs "128bit transfers not yet supported" for Circle's screen DMA. `CEMMCDevice`
+  fails: QEMU gives an empty reply to the property tag `0x00038041`, the 1.8 V switch, so the
+  X16BareMetal kernel logs "Cannot start the SD card".
+- `upstream/circle-stdlib-qemu` is a copy of `upstream/circle-stdlib`, configured with `-r 3 --qemu
+  -o NO_SCREEN_DMA_BURST_LENGTH -p aarch64-none-elf-`. Its kernel runs in QEMU `raspi3b`.
+  circle-stdlib's `--qemu`, unlike Circle's, does not set `NO_SCREEN_DMA_BURST_LENGTH`; without it
+  the screen stays blank in QEMU. With it, the log shows on QEMU's screen.
+- **Trap.** circle-stdlib's generated `Config.mk` holds absolute paths. A copy of the folder still
+  builds and cleans the original until `configure` runs in the copy. `configure` needs the tracked
+  empty folders `build/circle-newlib` and `install`.
+- **Trap.** After `configure` runs with other options, newlib's own configure stops: it reports that
+  `CFLAGS` has changed since the previous run. `git clean -xdf build install` empties both folders and
+  keeps the tracked files; then `configure`, `make clean` and `make` run again.
+- `build/QPI.IMG` is the QEMU test card: `tools/mksd.py` on a folder holding `6502DOS.ROM`, with
+  `--clusters 66000`, padded to 64 MB. QEMU takes an SD image only in a power-of-2 size. FatFs
+  reads `mksd.py`'s default 6016 clusters as FAT16 and does not mount it.
+- In QEMU, `halt` under `LEAVE_QEMU_ON_HALT` ends QEMU only with `-semihosting`; without it the
+  halt loops on exceptions.
+- `qemu-system-aarch64 -M raspi3b -kernel build/circle-qemu/kernel8.img -drive
+  file=build/QPI.IMG,if=sd,format=raw -semihosting -serial stdio` logs "Mounted SD:" and "Read
+  SD:/6502DOS.ROM: 147456 bytes".
 - `upstream/x16-emulator/build` holds a Release build from MSYS2 MINGW64 with Ninja:
   `x16emu.exe`, 909,353 bytes, and `makecart.exe`, 104,118 bytes. The build script is
   `cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release`, then `cmake --build build -j 16`.
@@ -184,6 +243,13 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
 | `build/x16bm.exe`, 13 of 36 objects recompiled, then the LTO link | `make -j16` | 6.8 s |
 | `build/x16bm.exe`, 17 of 37 objects recompiled, then the LTO link | `make -j16` | 7.1 s |
 | `build/x16bm.exe`, clean, 36 objects | `make clean`, then `make -j16` | 8.1 s |
+| circle-stdlib `configure`, Pi 4, 64 bits | The `configure` copy above, `-r 4 -p aarch64-none-elf-` | 25.9 s |
+| circle-stdlib, newlib, Circle and addons, Pi 4, 64 bits | In `upstream/circle-stdlib`, `make clean`, then `make -j16 MAKEINFO=true` | 129.4 s |
+| circle-stdlib `configure`, Pi 3, QEMU | The `configure` copy, in `upstream/circle-stdlib-qemu` | 21.6 s |
+| circle-stdlib, newlib, Circle and addons, Pi 3, QEMU | In `upstream/circle-stdlib-qemu`, `make clean` (43.8 s), then `make -j16 MAKEINFO=true` | 209.5 s |
+| `02-screenpixel`, Pi 4 | `make -j16 LIBS='...'` in the sample | 2.2 s |
+| X16BareMetal kernel, Pi 4, clean, 2 objects | In `host/circle`, `make clean`, then `make -j16` | 3.8 s |
+| X16BareMetal kernel, Pi 3 QEMU, clean, 2 objects | In `host/circle`, `make clean QEMU=1`, then `make -j16 QEMU=1` | 3.7 s |
 
 ## Open questions
 
@@ -199,4 +265,10 @@ are untested. In 12.2, `host_start` and `host_stop` replace `main.c`'s SDL hints
 and `free` replaces `SDL_free`. In 12.4, `host/sdl/joystick.c` takes the game controller calls
 from `joystick.c`; it boots, and no game controller was at hand to test it. In 12.5, no `core/`
 file includes `SDL.h`, and `core/icon.h` and `stub/icon.c` are deleted. `BM.BAT` boots 6502DOS to
-`C:\>`, types, saves a file and rings the bell. Phase 1 is done. Next is phase 2, step 1.
+`C:\>`, types, saves a file and rings the bell. Phase 1 is done.
+
+PLAN phase 2, steps 1 to 4 are built. In QEMU `raspi3b`, the kernel mounts the card and logs
+"Read SD:/6502DOS.ROM: 147456 bytes". Not yet run on a Pi: `build/card02` (step 2) and
+`build/card` (steps 3 and 4). On the Pi, `build/card` shows the same lines on the screen; a
+black screen sends the test back to `build/card02`. The Pi 4's EMMC, its screen text and the
+`config.txt` HDMI lines are tested only on the Pi. Next is the Pi test, then PLAN phase 3.
