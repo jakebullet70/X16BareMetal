@@ -175,7 +175,14 @@ Done when: upstream x16emu builds here and boots 6502DOS.
 10. Replace `SDL_GetTicks` and `usleep` in `timing.c` with `host_micros` and `host_delay`.
 11. Replace the command line in `main.c` with a fixed configuration: the ROM path, the card path,
     RTC on, host file system off, 2048 KB of banked RAM, joystick ports 1 and 2 on.
-12. Confirm `core/` includes no SDL header: a search for `SDL` in `core/` finds nothing.
+12. Take the last SDL out of `core/`, in five parts:
+    1. Replace `SDL_RWops` in `main.c`, `memory.c` and `video.c` with `host_file_*`.
+    2. Move `SDL_Init`, the SDL hints, `SDL_Quit` and `SDL_GetPerformanceCounter` out of `main.c`.
+    3. Move the cursor, the mouse grab, the title, the message box and the clipboard's
+       `SDL_free` out of `main.c` and `video.c`.
+    4. Move the game controller code of `joystick.c` into `host/sdl/`.
+    5. Remove each `#include <SDL.h>`. Confirm that a search for `SDL` in `core/` finds only
+       `X16BM` comments.
 
 Done when: `build/x16bm.exe` boots 6502DOS on the PC, types, saves a file to the card and rings
 the bell, and `core/` holds no SDL.

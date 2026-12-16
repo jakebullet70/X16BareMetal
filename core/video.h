@@ -17,7 +17,8 @@ bool video_step(float mhz, float steps, bool midline);
 bool video_update(void);
 void video_end(void);
 bool video_get_irq_out(void);
-void video_save(SDL_RWops *f);
+struct host_file; // X16BM
+void video_save(struct host_file *f); // X16BM
 uint8_t video_read(uint8_t reg, bool debugOn);
 void video_write(uint8_t reg, uint8_t value);
 void video_update_title(const char* window_title);

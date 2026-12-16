@@ -19,6 +19,7 @@
 #include "cartridge.h"
 #include "iso_8859_15.h"
 #include "midi.h"
+#include "host.h" // X16BM
 
 uint8_t ram_bank;
 uint8_t rom_bank;
@@ -358,26 +359,26 @@ vp6502()
 //
 
 void
-memory_save(SDL_RWops *f, bool dump_ram, bool dump_bank)
+memory_save(struct host_file *f, bool dump_ram, bool dump_bank) // X16BM
 {
 	if (dump_ram) {
-		SDL_RWwrite(f, &RAM[0], sizeof(uint8_t), is_gen2 ? num_banks * BANK_SIZE : 0xa000);
+		host_file_write(f, &RAM[0], is_gen2 ? num_banks * BANK_SIZE : 0xa000); // X16BM
 	}
 	if (dump_bank) {
-		SDL_RWwrite(f, &BRAM[0], sizeof(uint8_t), (num_ram_banks * 8192));
+		host_file_write(f, &BRAM[0], (num_ram_banks * 8192)); // X16BM
 	}
 }
 
 
-void writestring(SDL_RWops *f, const char *string) {
-	SDL_RWwrite(f, string, strlen(string), 1);
+void writestring(struct host_file *f, const char *string) { // X16BM
+	host_file_write(f, string, strlen(string)); // X16BM
 }
 
 void memory_dump_usage_counts() {
 	if(reportUsageStatisticsFilename==NULL)
 		return;
 
-	SDL_RWops *f = SDL_RWFromFile(reportUsageStatisticsFilename, "w");
+	struct host_file *f = host_file_open(reportUsageStatisticsFilename, "w"); // X16BM
 	if (!f) {
 		printf("Cannot write to %s!\n", reportUsageStatisticsFilename);
 		return;
@@ -390,13 +391,13 @@ void memory_dump_usage_counts() {
 	char buf[100];
 	for(addr=0; addr<num_banks * BANK_SIZE; ++addr) {
 		if(RAM_system_reads[addr]>0) {
-			SDL_RWwrite(f, buf, snprintf(buf, sizeof(buf), "r %04x %" PRIu64 "\n", addr, RAM_system_reads[addr]), 1);
+			host_file_write(f, buf, snprintf(buf, sizeof(buf), "r %04x %" PRIu64 "\n", addr, RAM_system_reads[addr])); // X16BM
 		}
 	}
 	writestring(f, "\nsystem RAM writes:\n");
 	for(addr=0; addr<65536; ++addr) {
 		if(RAM_system_writes[addr]>0) {
-			SDL_RWwrite(f, buf, snprintf(buf, sizeof(buf), "w %04x %" PRIu64 "\n", addr, RAM_system_writes[addr]), 1);
+			host_file_write(f, buf, snprintf(buf, sizeof(buf), "w %04x %" PRIu64 "\n", addr, RAM_system_writes[addr])); // X16BM
 		}
 	}
 	writestring(f, "\nbanked RAM reads:\n");
@@ -404,7 +405,7 @@ void memory_dump_usage_counts() {
 	for(bank=0; bank<256; ++bank) {
 		for(addr=0; addr<8192; ++addr) {
 			if(RAM_banked_reads[bank][addr]>0) {
-				SDL_RWwrite(f, buf, snprintf(buf, sizeof(buf), "r %02x:%04x %" PRIu64 "\n", bank, addr+0xa000, RAM_banked_reads[bank][addr]), 1);
+				host_file_write(f, buf, snprintf(buf, sizeof(buf), "r %02x:%04x %" PRIu64 "\n", bank, addr+0xa000, RAM_banked_reads[bank][addr])); // X16BM
 			}
 		}
 	}
@@ -412,7 +413,7 @@ void memory_dump_usage_counts() {
 	for(bank=0; bank<256; ++bank) {
 		for(addr=0; addr<8192; ++addr) {
 			if(RAM_banked_writes[bank][addr]>0) {
-				SDL_RWwrite(f, buf, snprintf(buf, sizeof(buf), "w %02x:%04x %" PRIu64 "\n", bank, addr+0xa000, RAM_banked_writes[bank][addr]), 1);
+				host_file_write(f, buf, snprintf(buf, sizeof(buf), "w %02x:%04x %" PRIu64 "\n", bank, addr+0xa000, RAM_banked_writes[bank][addr])); // X16BM
 			}
 		}
 	}
@@ -420,7 +421,7 @@ void memory_dump_usage_counts() {
 	for(bank=0; bank<256; ++bank) {
 		for(addr=0; addr<16384; ++addr) {
 			if(ROM_banked_reads[bank][addr]>0) {
-				SDL_RWwrite(f, buf, snprintf(buf, sizeof(buf), "r %02x:%04x %" PRIu64 "\n", bank, addr+0xc000, ROM_banked_reads[bank][addr]), 1);
+				host_file_write(f, buf, snprintf(buf, sizeof(buf), "r %02x:%04x %" PRIu64 "\n", bank, addr+0xc000, ROM_banked_reads[bank][addr])); // X16BM
 			}
 		}
 	}
@@ -428,12 +429,12 @@ void memory_dump_usage_counts() {
 	for(bank=0; bank<256; ++bank) {
 		for(addr=0; addr<16384; ++addr) {
 			if(ROM_banked_writes[bank][addr]>0) {
-				SDL_RWwrite(f, buf, snprintf(buf, sizeof(buf), "w %02x:%04x %" PRIu64 "\n", bank, addr+0xc000, ROM_banked_writes[bank][addr]), 1);
+				host_file_write(f, buf, snprintf(buf, sizeof(buf), "w %02x:%04x %" PRIu64 "\n", bank, addr+0xc000, ROM_banked_writes[bank][addr])); // X16BM
 			}
 		}
 	}
 
-	SDL_RWclose(f);
+	host_file_close(f); // X16BM
 }
 
 

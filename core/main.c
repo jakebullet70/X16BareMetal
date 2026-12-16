@@ -44,6 +44,7 @@
 #include "cartridge.h"
 #include "midi.h"
 #include "git_rev.h"
+#include "host.h" // X16BM
 
 #ifdef __EMSCRIPTEN__
 #include <emscripten.h>
@@ -146,7 +147,7 @@ uint16_t trace_address = 0;
 #endif
 
 int instruction_counter;
-SDL_RWops *prg_file;
+struct host_file *prg_file; // X16BM
 bool prg_finished_loading;
 int prg_override_start = -1;
 bool run_after_load = false;
@@ -295,19 +296,19 @@ machine_dump(const char* reason)
 		}
 		index++;
 	}
-	SDL_RWops *f = SDL_RWFromFile(filename, "wb");
+	struct host_file *f = host_file_open(filename, "wb"); // X16BM
 	if (!f) {
 		printf("Cannot write to %s!\n", filename);
 		return;
 	}
 
 	if (dump_cpu) {
-		SDL_RWwrite(f, &regs.a, sizeof(uint8_t), 1);
-		SDL_RWwrite(f, &regs.xl, sizeof(uint8_t), 1);
-		SDL_RWwrite(f, &regs.yl, sizeof(uint8_t), 1);
-		SDL_RWwrite(f, &regs.sp, sizeof(uint8_t), 1);
-		SDL_RWwrite(f, &regs.status, sizeof(uint8_t), 1);
-		SDL_RWwrite(f, &regs.pc, sizeof(uint16_t), 1);
+		host_file_write(f, &regs.a, sizeof(uint8_t)); // X16BM
+		host_file_write(f, &regs.xl, sizeof(uint8_t)); // X16BM
+		host_file_write(f, &regs.yl, sizeof(uint8_t)); // X16BM
+		host_file_write(f, &regs.sp, sizeof(uint8_t)); // X16BM
+		host_file_write(f, &regs.status, sizeof(uint8_t)); // X16BM
+		host_file_write(f, &regs.pc, sizeof(uint16_t)); // X16BM
 	}
 	memory_save(f, dump_ram, dump_bank);
 
@@ -315,7 +316,7 @@ machine_dump(const char* reason)
 		video_save(f);
 	}
 
-	SDL_RWclose(f);
+	host_file_close(f); // X16BM
 	printf("Dumped system to %s.\n", filename);
 }
 
@@ -599,14 +600,13 @@ void no_fluidsynth_warning(void)
 int
 main(int argc, char **argv)
 {
-	char *rom_filename = "rom.bin";
-	char rom_path_data[PATH_MAX];
-
-	char *rom_path = rom_path_data;
+	// X16BM: a fixed configuration. These values and those below hold when the command line is
+	// empty, as on the Pi. An option on the command line still changes them.
+	char *rom_path = "6502DOS.ROM"; // X16BM
 	char *prg_path = NULL;
 	char *bas_path = NULL;
 	char *sf2_path = NULL;
-	char *sdcard_path = NULL;
+	char *sdcard_path = "SD.IMG"; // X16BM
 	bool run_test = false;
 	int test_number = 0;
 	int audio_buffers = 8;
@@ -618,12 +618,14 @@ main(int argc, char **argv)
 
 	run_after_load = false;
 
-	char *base_path = SDL_GetBasePath();
-
-	// This causes the emulator to load ROM data from the executable's directory when
-	// no ROM file is specified on the command line.
-	memcpy(rom_path, base_path, strlen(base_path) + 1);
-	strncpy(rom_path + strlen(rom_path), rom_filename, PATH_MAX - strlen(rom_path));
+	// X16BM: the rest of the fixed configuration, as -rtc -nohostfs -ram 2048 -joy1 -joy2. The ROM
+	// path no longer starts at the executable's folder.
+	set_system_time = true;
+	no_ieee_intercept = true;
+	using_hostfs = false;
+	num_ram_banks = 2048 / 8;
+	Joystick_slots_enabled[0] = true;
+	Joystick_slots_enabled[1] = true;
 	memory_randomize_ram(true);
 
 	argc--;
@@ -1155,20 +1157,20 @@ main(int argc, char **argv)
 		num_ram_banks = NUM_MAX_RAM_BANKS;
 	}
 
-	SDL_RWops *f = SDL_RWFromFile(rom_path, "rb");
+	struct host_file *f = host_file_open(rom_path, "rb"); // X16BM
 	if (!f) {
 		printf("Cannot open %s!\n", rom_path);
 		exit(1);
 	}
-	size_t rom_size = SDL_RWread(f, ROM, ROM_SIZE, 1);
+	size_t rom_size = host_file_read(f, ROM, ROM_SIZE); // X16BM
 	(void)rom_size;
-	SDL_RWclose(f);
+	host_file_close(f); // X16BM
 
 	if (nvram_path) {
-		SDL_RWops *f = SDL_RWFromFile(nvram_path, "rb");
+		struct host_file *f = host_file_open(nvram_path, "rb"); // X16BM
 		if (f) {
-			SDL_RWread(f, nvram, 1, sizeof(nvram));
-			SDL_RWclose(f);
+			host_file_read(f, nvram, sizeof(nvram)); // X16BM
+			host_file_close(f); // X16BM
 		}
 	}
 
@@ -1214,7 +1216,7 @@ main(int argc, char **argv)
 			*comma = 0;
 		}
 
-		prg_file = SDL_RWFromFile(prg_path, "rb");
+		prg_file = host_file_open(prg_path, "rb"); // X16BM
 		if (!prg_file) {
 			printf("Cannot open %s!\n", prg_path);
 			exit(1);
@@ -1222,19 +1224,19 @@ main(int argc, char **argv)
 	}
 
 	if (bas_path) {
-		SDL_RWops *bas_file = SDL_RWFromFile(bas_path, "r");
+		struct host_file *bas_file = host_file_open(bas_path, "r"); // X16BM
 		if (!bas_file) {
 			printf("Cannot open %s!\n", bas_path);
 			exit(1);
 		}
 		paste_text = paste_text_data;
-		size_t paste_size = SDL_RWread(bas_file, paste_text, 1, sizeof(paste_text_data) - 1);
+		size_t paste_size = host_file_read(bas_file, paste_text, sizeof(paste_text_data) - 1); // X16BM
 		if (run_after_load) {
 			strncpy(paste_text + paste_size, "\rRUN\r", sizeof(paste_text_data) - paste_size);
 		} else {
 			paste_text[paste_size] = 0;
 		}
-		SDL_RWclose(bas_file);
+		host_file_close(bas_file); // X16BM
 	}
 
 	if (run_test) {
@@ -1742,10 +1744,10 @@ emulator_loop(void *param)
 
 		if (!headless && new_frame) {
 			if (nvram_dirty && nvram_path) {
-				SDL_RWops *f = SDL_RWFromFile(nvram_path, "wb");
+				struct host_file *f = host_file_open(nvram_path, "wb"); // X16BM
 				if (f) {
-					SDL_RWwrite(f, nvram, 1, sizeof(nvram));
-					SDL_RWclose(f);
+					host_file_write(f, nvram, sizeof(nvram)); // X16BM
+					host_file_close(f); // X16BM
 				}
 				nvram_dirty = false;
 			}

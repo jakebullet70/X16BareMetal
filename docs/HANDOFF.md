@@ -6,7 +6,7 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
 
 - The folder is set up. `core/` holds the copied x16-emulator files. The project code is `Makefile`
   and `stub/`.
-- The folder is a git repo. The last commit is `c943e60`. `.gitignore` names `upstream/` and `build/`.
+- The folder is a git repo. The last commit is `0cb587d`. `.gitignore` names `upstream/` and `build/`.
 - `upstream/Maverick-Shark_bmc64` is a shallow clone, read for PLAN section 7. It is 151 MB,
   checked out at branch `3.6`, commit `9820e93`.
 - `payload/` holds 6502DOS 0.1.3 Beta 3: `6502DOS.ROM`, `SD.IMG`, `LICENSE` and `NOTICE`, copied
@@ -60,7 +60,8 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
   headers they include, `cpu/` whole, `extern/ymfm/` whole, and the upstream `LICENSE`.
 - Each change to a `core/` file carries a comment that starts `X16BM:`, or ends `// X16BM` on a
   changed line. A search for `X16BM` finds every change. The changed files are `audio.c`,
-  `audio.h`, `files.c`, `keyboard.c`, `keyboard.h`, `timing.c` and `video.c`.
+  `audio.h`, `files.c`, `keyboard.c`, `keyboard.h`, `main.c`, `memory.c`, `memory.h`, `timing.c`,
+  `video.c` and `video.h`.
 - The source files in `core/` are `audio.c`, `files.c`, `i2c.c`, `iso_8859_15.c`, `joystick.c`,
   `keyboard.c`, `main.c`, `memory.c`, `rtc.c`, `sdcard.c`, `smc.c`, `timing.c`, `vera_pcm.c`,
   `vera_psg.c`, `vera_spi.c`, `via.c`, `video.c` and `ymglue.cpp`.
@@ -113,12 +114,17 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
 - `host/sdl/files.c` implements the `host_file_*` calls over `SDL_RWops`.
 - `files.c` reads and writes through `host_file_*`. It holds no SDL call and no zlib. A path that
   ends `.gz`, `.z` or the like fails to open with a message; upstream unpacked it to a `.tmp` file.
-  `x16seek` returns 0 or -1, not the new position. `main.c` still opens the ROM, the NVRAM, the PRG
-  and the BASIC file with `SDL_RWops`.
+  `x16seek` returns 0 or -1, not the new position.
+- `main.c`, `memory.c` and `video.c` read and write the ROM, the NVRAM, the PRG, the BASIC file,
+  the machine dump and the `-memorystats` file through `host_file_*`. No core file uses
+  `SDL_RWops`. `memory_save` and `video_save` take a `struct host_file *`.
 - `host/sdl/clock.c` implements `host_micros` over SDL's performance counter, and `host_delay`
   with `sleep` and `usleep`.
 - `timing.c` paces the emulator with `host_micros` and `host_delay`. It holds no SDL call. It
   counts the time behind in microseconds; upstream counted whole milliseconds.
+- `main.c` starts from a fixed configuration: the ROM `6502DOS.ROM` and the card `SD.IMG`, both
+  relative to the working folder, and `-rtc -nohostfs -ram 2048 -joy1 -joy2`. The command line
+  parser is upstream's and still overrides each value. `main.c` no longer calls `SDL_GetBasePath`.
 - `audio.c` defines a global `host_sample_rate`. No call in `host.h` may take that name.
 - `stub/` is on the include path. It holds `git_rev.h`, which defines no `GIT_REV`, and `gif.h`
   and `stb_image_write.h`, whose functions fail.
@@ -136,7 +142,7 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
   runs its own code. `ieee_unit` is 8.
 - `stub/debugger.c` has no debugger. `DEBUGGetCurrentStatus` returns 0, so the CPU runs on. Every
   other debugger call does nothing. A program can still set `debugger_enabled` through `$9FB0`.
-- `make -j16` builds `build/x16bm.exe` from 35 objects. It is 721,688 bytes. It imports
+- `make -j16` builds `build/x16bm.exe` from 35 objects. It is 721,524 bytes. It imports
   `SDL2.dll` and `libwinpthread-1.dll`, and no longer `libz-1.dll`. It runs the payload
   with `BM.BAT`.
 - The compile gives no warning. The LTO link gives two: `lto-wrapper` uses serial compilation of
@@ -154,6 +160,8 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
 | `build/x16bm.exe`, clean, 33 objects, first build after a power cut | `make clean`, then `make -j16` | 21.9 s |
 | `build/x16bm.exe`, clean, 34 objects | `make clean`, then `make -j16` | 12.3 s |
 | `build/x16bm.exe`, clean, 35 objects | `make clean`, then `make -j16` | 9.5 s |
+| `build/x16bm.exe`, 1 of 35 objects recompiled, then the LTO link | `make -j16` | 6.3 s |
+| `build/x16bm.exe`, 5 of 35 objects recompiled, then the LTO link | `make -j16` | 6.8 s |
 
 ## Open questions
 
@@ -162,7 +170,11 @@ The user has no serial adapter.
 
 ## Resume here
 
-PLAN phase 1, steps 8 and 9 pass the user's tests. Step 10 is built: `timing.c` paces with
-`host_micros` and `host_delay`. `BM.BAT -warp` shows 221% to 403% in the title. The open test:
-`BM.BAT` runs at 100% as `REF.BAT` does, with sound in step. The last commit is
-`c943e60`; steps 9 and 10 are not committed.
+PLAN phase 1, step 10 passes: `-warp` runs at 415% to 418%; without it the title shows no
+percentage, and `-log s` counts 61 frames a second against the wall clock. At 100%, 6502DOS's
+`BEEP` rings the bell and a file saves to the card. Step 11 passes: `x16bm.exe` with no arguments in `build\fixed`, a folder that holds
+copies of `6502DOS.ROM` and `SD.IMG`, boots 6502DOS to `C:\>`, as does the `BM.BAT` command line.
+PLAN step 12 is split into five parts. Step 12.1 passes: the ROM loads, `-bas` pastes `DIR` and
+6502DOS lists the card, `-prg` of a missing file stops with "Cannot open", and `-memorystats`
+writes its file when the window closes. The machine dump and the NVRAM are untested. The last
+commit is `0cb587d`; steps 11 and 12.1 are not committed. Next is step 12.2.

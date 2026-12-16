@@ -1286,13 +1286,13 @@ video_get_irq_out()
 //
 
 void
-video_save(SDL_RWops *f)
+video_save(struct host_file *f) // X16BM
 {
-	SDL_RWwrite(f, &video_ram[0], sizeof(uint8_t), sizeof(video_ram));
-	SDL_RWwrite(f, &reg_composer[0], sizeof(uint8_t), sizeof(reg_composer));
-	SDL_RWwrite(f, &palette[0], sizeof(uint8_t), sizeof(palette));
-	SDL_RWwrite(f, &reg_layer[0][0], sizeof(uint8_t), sizeof(reg_layer));
-	SDL_RWwrite(f, &sprite_data[0], sizeof(uint8_t), sizeof(sprite_data));
+	host_file_write(f, &video_ram[0], sizeof(video_ram)); // X16BM
+	host_file_write(f, &reg_composer[0], sizeof(reg_composer)); // X16BM
+	host_file_write(f, &palette[0], sizeof(palette)); // X16BM
+	host_file_write(f, &reg_layer[0][0], sizeof(reg_layer)); // X16BM
+	host_file_write(f, &sprite_data[0], sizeof(sprite_data)); // X16BM
 }
 
 bool
