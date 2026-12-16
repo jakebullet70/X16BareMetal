@@ -5,7 +5,7 @@
 #define _SD_CARD_H_
 #include <inttypes.h>
 #include <stdbool.h>
-#include <SDL.h>
+// X16BM: no SDL.h.
 
 extern bool sdcard_attached;
 void sdcard_set_path(char const *path);

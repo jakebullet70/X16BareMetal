@@ -7,7 +7,7 @@
 
 #include <stdint.h>
 #include <stdbool.h>
-#include <SDL.h>
+// X16BM: no SDL.h.
 
 #include "cpu/registers.h"
 

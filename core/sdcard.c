@@ -198,11 +198,11 @@ static int loadBlock(uint8_t *dest)
 #ifdef VERBOSE
 	printf("*** SD Reading LBA %d\n", lba);
 #endif
-	if ((Sint64)lba * 512 >= x16size(sdcard_file)) {
+	if ((int64_t)lba * 512 >= x16size(sdcard_file)) { // X16BM: int64_t replaces Sint64.
 		dest[0] = 0x08; // Error token: out of range
 		response_length = 1;
 	} else {
-		x16seek(sdcard_file, (Sint64)lba * 512, XSEEK_SET);
+		x16seek(sdcard_file, (int64_t)lba * 512, XSEEK_SET); // X16BM: int64_t replaces Sint64.
 		int bytes_read = x16read(sdcard_file, &dest[1], 1, 512);
 		if (bytes_read != 512) {
 			printf("Warning: short read!\n");
@@ -336,7 +336,7 @@ sdcard_handle(uint8_t inbyte)
 				case CMD24: {
 					// WRITE_BLOCK
 					lba = (rxbuf[1] << 24) | (rxbuf[2] << 16) | (rxbuf[3] << 8) | rxbuf[4];
-					if (rxbuf_idx > 4 && (Sint64)lba * 512 >= x16size(sdcard_file)) {
+					if (rxbuf_idx > 4 && (int64_t)lba * 512 >= x16size(sdcard_file)) { // X16BM: int64_t replaces Sint64.
 						static uint8_t bad_lba[2] = {0x00, 0x08};
 						response = bad_lba;
 						response_length = 2;
@@ -380,10 +380,10 @@ sdcard_handle(uint8_t inbyte)
 #ifdef VERBOSE
 				printf("*** SD Writing LBA %d\n", lba);
 #endif
-				if ((Sint64)lba * 512 >= x16size(sdcard_file)) {
+				if ((int64_t)lba * 512 >= x16size(sdcard_file)) { // X16BM: int64_t replaces Sint64.
 					// do nothing?
 				} else {
-					x16seek(sdcard_file, (Sint64)lba * 512, XSEEK_SET);
+					x16seek(sdcard_file, (int64_t)lba * 512, XSEEK_SET); // X16BM: int64_t replaces Sint64.
 					int bytes_written = x16write(sdcard_file, rxbuf + 1, 1, 512);
 					if (bytes_written != 512) {
 						printf("Warning: short write!\n");

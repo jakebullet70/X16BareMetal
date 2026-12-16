@@ -8,7 +8,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
-#include <SDL.h>
+// X16BM: no SDL.h.
 #include "glue.h"
 
 bool video_init(int window_scale, float screen_x_scale, char *quality, bool fullscreen, float opacity);

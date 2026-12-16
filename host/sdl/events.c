@@ -115,10 +115,10 @@ host_poll(void)
 				joystick_remove(event.jdevice.which);
 				break;
 			case SDL_CONTROLLERBUTTONDOWN:
-				joystick_button_down(event.cbutton.which, event.cbutton.button);
+				joystick_button_down(event.cbutton.which, host_sdl_pad_bits(event.cbutton.button));
 				break;
 			case SDL_CONTROLLERBUTTONUP:
-				joystick_button_up(event.cbutton.which, event.cbutton.button);
+				joystick_button_up(event.cbutton.which, host_sdl_pad_bits(event.cbutton.button));
 				break;
 		}
 	}

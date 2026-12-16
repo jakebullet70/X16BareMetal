@@ -12,7 +12,7 @@
 #ifndef _DEBUGGER_H
 #define _DEBUGGER_H
 
-#include <SDL.h>
+#include <stdint.h> // X16BM: replaces SDL.h.
 
 extern int showDebugOnRender;
 
@@ -26,7 +26,7 @@ void DEBUGRenderDisplay(int width,int height);
 void DEBUGBreakToDebugger(void);
 int  DEBUGGetCurrentStatus(void);
 void DEBUGSetBreakPoint(struct breakpoint newBreakPoint);
-void DEBUGInitUI(SDL_Renderer *pRenderer);
+void DEBUGInitUI(void *pRenderer); // X16BM: void * replaces SDL_Renderer *.
 void DEBUGFreeUI();
 
 #define DBG_WIDTH 		(60)									// Char cells across

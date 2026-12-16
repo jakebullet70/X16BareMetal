@@ -46,6 +46,17 @@ void host_title(const char *title);
 // true when the user asks to reset it.
 bool host_ask_reset(const char *message);
 
+// Returns how many input devices are attached. host_joystick_open takes 0 to this count less 1.
+int host_joystick_count(void);
+
+// Opens game controller index: a number below host_joystick_count, or one the host's events pass
+// to joystick_add. Returns the controller's id, or -1 when the device is no game controller or
+// fails to open.
+int host_joystick_open(int index);
+
+// Closes the game controller whose id is id. Returns false when no open controller has that id.
+bool host_joystick_close(int id);
+
 // Delivers the pending key, mouse and pad events to the core. Returns false when the user asks to
 // quit.
 bool host_poll(void);

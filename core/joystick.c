@@ -1,31 +1,14 @@
 #include "joystick.h"
 
-#include <SDL.h>
 #include <stdio.h>
+#include <stdlib.h> // X16BM
+#include <string.h> // X16BM
+#include "host.h" // X16BM: the controllers and the button map are in host/sdl/joystick.c.
 
 struct joystick_info {
 	int                 instance_id;
-	SDL_GameController *controller;
 	uint16_t            button_mask;
 	uint16_t            shift_mask;
-};
-
-static const uint16_t button_map[SDL_CONTROLLER_BUTTON_MAX] = {
-    1 << 0,  //SDL_CONTROLLER_BUTTON_A,
-    1 << 8,  //SDL_CONTROLLER_BUTTON_B,
-    1 << 1,  //SDL_CONTROLLER_BUTTON_X,
-    1 << 9,  //SDL_CONTROLLER_BUTTON_Y,
-    1 << 2,  //SDL_CONTROLLER_BUTTON_BACK,
-    0,       //SDL_CONTROLLER_BUTTON_GUIDE,
-    1 << 3,  //SDL_CONTROLLER_BUTTON_START,
-    0,       //SDL_CONTROLLER_BUTTON_LEFTSTICK,
-    0,       //SDL_CONTROLLER_BUTTON_RIGHTSTICK,
-    1 << 10, //SDL_CONTROLLER_BUTTON_LEFTSHOULDER,
-    1 << 11, //SDL_CONTROLLER_BUTTON_RIGHTSHOULDER,
-    1 << 4,  //SDL_CONTROLLER_BUTTON_DPAD_UP,
-    1 << 5,  //SDL_CONTROLLER_BUTTON_DPAD_DOWN,
-    1 << 6,  //SDL_CONTROLLER_BUTTON_DPAD_LEFT,
-    1 << 7,  //SDL_CONTROLLER_BUTTON_DPAD_RIGHT,
 };
 
 static struct joystick_info *Joystick_controllers     = NULL;
@@ -52,7 +35,6 @@ resize_joystick_controllers(int new_size)
 
 	for (int i = min_size; i < new_size; ++i) {
 		Joystick_controllers[i].instance_id = -1;
-		Joystick_controllers[i].controller  = NULL;
 		Joystick_controllers[i].button_mask = 0xffff;
 		Joystick_controllers[i].shift_mask  = 0;
 	}
@@ -81,7 +63,6 @@ remove_joystick_controller(int instance_id)
 	for (int i = 0; i < Num_joystick_controllers; ++i) {
 		if (Joystick_controllers[i].instance_id == instance_id) {
 			Joystick_controllers[i].instance_id = -1;
-			Joystick_controllers[i].controller  = NULL;
 			return;
 		}
 	}
@@ -112,14 +93,13 @@ joystick_init(void)
 		Joystick_slots[i] = -1;
 	}
 
-	const int num_joysticks = SDL_NumJoysticks();
+	const int num_joysticks = host_joystick_count(); // X16BM
 
 	Num_joystick_controllers = num_joysticks > 16 ? num_joysticks : 16;
 	Joystick_controllers     = malloc(sizeof(struct joystick_info) * Num_joystick_controllers);
 
 	for (int i = 0; i < Num_joystick_controllers; ++i) {
 		Joystick_controllers[i].instance_id = -1;
-		Joystick_controllers[i].controller  = NULL;
 		Joystick_controllers[i].button_mask = 0xffff;
 		Joystick_controllers[i].shift_mask  = 0;
 	}
@@ -134,17 +114,11 @@ joystick_init(void)
 void
 joystick_add(int index)
 {
-	if (!SDL_IsGameController(index)) {
+	int instance_id = host_joystick_open(index); // X16BM
+	if (instance_id < 0) {
 		return;
 	}
 
-	SDL_GameController *controller = SDL_GameControllerOpen(index);
-	if (controller == NULL) {
-		fprintf(stderr, "Could not open controller %d: %s\n", index, SDL_GetError());
-		return;
-	}
-
-	SDL_JoystickID instance_id = SDL_JoystickInstanceID(SDL_GameControllerGetJoystick(controller));
 	bool           exists      = false;
 	for (int i = 0; i < NUM_JOYSTICKS; ++i) {
 		if (!Joystick_slots_enabled[i]) {
@@ -171,7 +145,6 @@ joystick_add(int index)
 
 		struct joystick_info new_info;
 		new_info.instance_id = instance_id;
-		new_info.controller  = controller;
 		new_info.button_mask = 0xffff;
 		new_info.shift_mask  = 0;
 		add_joystick_controller(&new_info);
@@ -188,30 +161,26 @@ joystick_remove(int instance_id)
 		}
 	}
 
-	SDL_GameController *controller = SDL_GameControllerFromInstanceID(instance_id);
-	if (controller == NULL) {
-		fprintf(stderr, "Could not find controller from instance_id %d: %s\n", instance_id, SDL_GetError());
-	} else {
-		SDL_GameControllerClose(controller);
+	if (host_joystick_close(instance_id)) { // X16BM
 		remove_joystick_controller(instance_id);
 	}
 }
 
 void
-joystick_button_down(int instance_id, uint8_t button)
+joystick_button_down(int instance_id, uint16_t bits) // X16BM
 {
 	struct joystick_info *joy = find_joystick_controller(instance_id);
 	if (joy != NULL) {
-		joy->button_mask &= ~(button_map[button]);
+		joy->button_mask &= ~bits; // X16BM
 	}
 }
 
 void
-joystick_button_up(int instance_id, uint8_t button)
+joystick_button_up(int instance_id, uint16_t bits) // X16BM
 {
 	struct joystick_info *joy = find_joystick_controller(instance_id);
 	if (joy != NULL) {
-		joy->button_mask |= button_map[button];
+		joy->button_mask |= bits; // X16BM
 	}
 }
 

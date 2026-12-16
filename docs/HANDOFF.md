@@ -60,8 +60,12 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
   headers they include, `cpu/` whole, `extern/ymfm/` whole, and the upstream `LICENSE`.
 - Each change to a `core/` file carries a comment that starts `X16BM:`, or ends `// X16BM` on a
   changed line. A search for `X16BM` finds every change. The changed files are `audio.c`,
-  `audio.h`, `files.c`, `keyboard.c`, `keyboard.h`, `main.c`, `memory.c`, `memory.h`, `timing.c`,
-  `video.c` and `video.h`.
+  `audio.h`, `debugger.h`, `files.c`, `glue.h`, `joystick.c`, `joystick.h`, `keyboard.c`,
+  `keyboard.h`, `main.c`, `memory.c`, `memory.h`, `sdcard.c`, `sdcard.h`, `timing.c`, `video.c`
+  and `video.h`.
+- No file in `core/` includes `SDL.h`. A search for `SDL` in `core/` finds only `X16BM` comments.
+  `video.c` includes `math.h`, `stdlib.h` and `string.h` itself. `sdcard.c` uses `int64_t` for
+  `Sint64`.
 - The source files in `core/` are `audio.c`, `files.c`, `i2c.c`, `iso_8859_15.c`, `joystick.c`,
   `keyboard.c`, `main.c`, `memory.c`, `rtc.c`, `sdcard.c`, `smc.c`, `timing.c`, `vera_pcm.c`,
   `vera_psg.c`, `vera_spi.c`, `via.c`, `video.c` and `ymglue.cpp`.
@@ -70,8 +74,9 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
   `rendertext.c`, `serial.c`, `testbench.c`, `video_win32.c` and `wav_recorder.c`. So are
   `extern/include/gif.h` and `extern/include/stb_image_write.h`.
 - `core/` keeps the headers of the left-out files that the kept files include: `cartridge.h`,
-  `debugger.h`, `disasm.h`, `icon.h`, `ieee.h`, `midi.h`, `serial.h`, `testbench.h` and
-  `wav_recorder.h`. Phase 1 step 3 stubs their calls.
+  `debugger.h`, `disasm.h`, `ieee.h`, `midi.h`, `serial.h`, `testbench.h` and
+  `wav_recorder.h`. Phase 1 step 3 stubs their calls. `icon.h` is left out; no kept file
+  includes it.
 - The kept files include six headers that `core/` lacks. `git_rev.h`, `rom_labels.h` and
   `rom_lst.h` are made by the CMake build. `gif.h`, `stb_image_write.h` and `emscripten.h` are
   left out.
@@ -81,7 +86,8 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
   SDL2 flags from `pkgconf`. It links no zlib. `make clean` removes `build/obj` and `build/x16bm.exe` only.
 - `host/host.h` declares the calls the core makes into the host: `host_start`, `host_stop`,
   `host_init`, `host_shutdown`, `host_frame`, `host_mouse_grab`, `host_cursor`, `host_title`,
-  `host_ask_reset`, `host_poll`, `host_micros`, `host_delay`,
+  `host_ask_reset`, `host_joystick_count`, `host_joystick_open`, `host_joystick_close`,
+  `host_poll`, `host_micros`, `host_delay`,
   `host_audio_open`, `host_audio_close`, `host_audio_write`, `host_audio_space`,
   `host_audio_list`, the `host_file_*` calls and `host_log`. `host/` is on the include path.
 - `host_audio_open` takes the device name, the rate and the queue length. `host_audio_write` drops
@@ -105,14 +111,19 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
   `malloc`. `machine_paste` has no caller.
 - `host/sdl/events.c` implements `host_poll`. It hands keys, mouse buttons, mouse motion, the
   wheel and pad events to the core. It maps each key's scancode to an X16 key number through
-  `host_sdl_keynum` in `host/sdl/keymap.c`.
+  `host_sdl_keynum` in `host/sdl/keymap.c`. It maps each pad button to its SNES bit through
+  `host_sdl_pad_bits` in `host/sdl/joystick.c`.
+- `host/sdl/joystick.c` implements `host_joystick_count`, `host_joystick_open` and
+  `host_joystick_close` over SDL's game controllers. It holds upstream's button map.
+- `joystick.c` keeps the pad slots and the latch and clock shifting. It holds no SDL call.
+  `joystick_button_down` and `joystick_button_up` take SNES bits, not SDL button numbers.
 - `handle_keyboard(down, keynum)` in `keyboard.c` takes an X16 key number and ignores 0.
   `keyboard.c` holds no SDL call. `-log K` prints the key number, not the scancode.
 - The emulator command keys are gone, as in the appliance's key patch. Shift+Ctrl+R resets the
   machine; `-noemucmdkeys` and the emulator register `$9FB7` turn it off. Ctrl+M no longer grabs the
   mouse, and Alt+F4 has no handler of its own. `screenshot` in `video.c` has no caller and is marked
   unused.
-- The debugger draws nothing; `DEBUGInitUI` gets `NULL` for the renderer.
+- The debugger draws nothing; `DEBUGInitUI` takes a `void *` and gets `NULL` for the renderer.
 - `host_file_seek` takes a position from the start of the file only. `files.c` seeks only that
   way.
 - `host/sdl/files.c` implements the `host_file_*` calls over `SDL_RWops`.
@@ -139,8 +150,8 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
   functions that `main.c` and `memory.c` call. `cartridge_load` fails.
 - `stub/wav_recorder.c` records nothing. The emulator register `$9FB6` reads 0,
   `RECORD_WAV_PAUSE`.
-- `stub/testbench.c` holds an empty `testbench_init`. `stub/icon.c` returns no icon.
-  `stub/video_win32.c` holds an empty `video_win32_set_rounded_corners`. No file calls either.
+- `stub/testbench.c` holds an empty `testbench_init`. `stub/video_win32.c` holds an empty
+  `video_win32_set_rounded_corners`, which no file calls.
 - `stub/serial.c` has no device on the serial bus. A bus line reads as the X16 drives it.
   `serial_step` does nothing.
 - `stub/midi.c` has no MIDI card and no synth. The card's registers read $9F, open bus, and ignore
@@ -149,7 +160,7 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
   runs its own code. `ieee_unit` is 8.
 - `stub/debugger.c` has no debugger. `DEBUGGetCurrentStatus` returns 0, so the CPU runs on. Every
   other debugger call does nothing. A program can still set `debugger_enabled` through `$9FB0`.
-- `make -j16` builds `build/x16bm.exe` from 36 objects. It is 721,707 bytes. It imports
+- `make -j16` builds `build/x16bm.exe` from 36 objects. It is 714,979 bytes. It imports
   `SDL2.dll` and `libwinpthread-1.dll`, and no longer `libz-1.dll`. It runs the payload
   with `BM.BAT`.
 - The compile gives no warning. The LTO link gives two: `lto-wrapper` uses serial compilation of
@@ -171,6 +182,8 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
 | `build/x16bm.exe`, 5 of 35 objects recompiled, then the LTO link | `make -j16` | 6.8 s |
 | `build/x16bm.exe`, 12 of 36 objects recompiled, then the LTO link | `make -j16` | 6.7 s |
 | `build/x16bm.exe`, 13 of 36 objects recompiled, then the LTO link | `make -j16` | 6.8 s |
+| `build/x16bm.exe`, 17 of 37 objects recompiled, then the LTO link | `make -j16` | 7.1 s |
+| `build/x16bm.exe`, clean, 36 objects | `make clean`, then `make -j16` | 8.1 s |
 
 ## Open questions
 
@@ -179,8 +192,11 @@ The user has no serial adapter.
 
 ## Resume here
 
-PLAN phase 1, steps 10 to 12.3 pass and are committed. In step 12.1 the machine dump and the NVRAM
+PLAN phase 1, steps 10 to 12.5 pass and are committed. In step 12.1 the machine dump and the NVRAM
 are untested. In 12.2, `host_start` and `host_stop` replace `main.c`'s SDL hints, `SDL_Init` and
 `SDL_Quit`, and `host_micros` replaces its performance counter. In 12.3, `host_mouse_grab`,
 `host_cursor`, `host_title` and `host_ask_reset` replace the SDL calls in `main.c` and `video.c`,
-and `free` replaces `SDL_free`. Next is step 12.4.
+and `free` replaces `SDL_free`. In 12.4, `host/sdl/joystick.c` takes the game controller calls
+from `joystick.c`; it boots, and no game controller was at hand to test it. In 12.5, no `core/`
+file includes `SDL.h`, and `core/icon.h` and `stub/icon.c` are deleted. `BM.BAT` boots 6502DOS to
+`C:\>`, types, saves a file and rings the bell. Phase 1 is done. Next is phase 2, step 1.

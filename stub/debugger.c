@@ -29,7 +29,7 @@ DEBUGSetBreakPoint(struct breakpoint newBreakPoint)
 }
 
 void
-DEBUGInitUI(SDL_Renderer *pRenderer)
+DEBUGInitUI(void *pRenderer)
 {
 }
 

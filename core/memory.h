@@ -8,7 +8,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
-#include <SDL.h>
+// X16BM: no SDL.h.
 
 #define BANK_SIZE 65536
 

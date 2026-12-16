@@ -8,6 +8,9 @@
 #define _POSIX_C_SOURCE 1
 #endif
 
+#include <math.h> // X16BM: SDL.h no longer brings in math.h, stdlib.h and string.h.
+#include <stdlib.h> // X16BM
+#include <string.h> // X16BM
 #include "video.h"
 #include "memory.h"
 #include "glue.h"
@@ -18,7 +21,7 @@
 #include "vera_spi.h"
 #include "vera_psg.h"
 #include "vera_pcm.h"
-#include "icon.h"
+// X16BM: no icon.h. The window has the default icon.
 #include "sdcard.h"
 #include "i2c.h"
 #include "audio.h"
