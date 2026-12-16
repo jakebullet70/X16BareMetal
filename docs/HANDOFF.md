@@ -6,7 +6,7 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
 
 - The folder is set up. `core/` holds the copied x16-emulator files. The project code is `Makefile`
   and `stub/`.
-- The folder is a git repo. The last commit is `ed608ef`. `.gitignore` names `upstream/` and `build/`.
+- The folder is a git repo. The last commit is `9b664ab`. `.gitignore` names `upstream/` and `build/`.
 - `upstream/Maverick-Shark_bmc64` is a shallow clone, read for PLAN section 7. It is 151 MB,
   checked out at branch `3.6`, commit `9820e93`.
 - `payload/` holds 6502DOS 0.1.3 Beta 3: `6502DOS.ROM`, `SD.IMG`, `LICENSE` and `NOTICE`, copied
@@ -59,7 +59,8 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
 - `core/` holds 79 files copied from `upstream/x16-emulator` at `15ebcbb`: 18 source files, the 32
   headers they include, `cpu/` whole, `extern/ymfm/` whole, and the upstream `LICENSE`.
 - Each change to a `core/` file carries a comment that starts `X16BM:`, or ends `// X16BM` on a
-  changed line. A search for `X16BM` finds every change. `video.c` is the only changed file.
+  changed line. A search for `X16BM` finds every change. The changed files are `audio.c`,
+  `audio.h`, `keyboard.c`, `keyboard.h` and `video.c`.
 - The source files in `core/` are `audio.c`, `files.c`, `i2c.c`, `iso_8859_15.c`, `joystick.c`,
   `keyboard.c`, `main.c`, `memory.c`, `rtc.c`, `sdcard.c`, `smc.c`, `timing.c`, `vera_pcm.c`,
   `vera_psg.c`, `vera_spi.c`, `via.c`, `video.c` and `ymglue.cpp`.
@@ -79,15 +80,33 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
   SDL2 and zlib flags from `pkgconf`. `make clean` removes `build/obj` and `build/x16bm.exe` only.
 - `host/host.h` declares the calls the core makes into the host: `host_init`, `host_shutdown`,
   `host_frame`, `host_poll`, `host_micros`, `host_audio_open`, `host_audio_close`,
-  `host_audio_write`, `host_audio_space`, the `host_file_*` calls and `host_log`. `host/` is on the
-  include path.
+  `host_audio_write`, `host_audio_space`, `host_audio_list`, the `host_file_*` calls and
+  `host_log`. `host/` is on the include path.
+- `host_audio_open` takes the device name, the rate and the queue length. `host_audio_write` drops
+  the oldest samples when the queue overflows. `host_audio_space` has no caller and no
+  implementation.
+- `host/sdl/audio.c` implements `host_audio_open`, `host_audio_close`, `host_audio_write` and
+  `host_audio_list`. It holds the queue, SDL's callback and the overflow skip that `audio.c` held.
+- `audio.c` mixes into its own ring, as upstream does, and passes each new run of samples to
+  `host_audio_write` and to the WAV recorder. It holds no SDL call. `AUDIO_MIN`, `AUDIO_MAX` and
+  `AUDIO_ABS` replace `SDL_min`, `SDL_max` and `SDL_abs`. `-sound` and `-abufs` work as upstream.
 - `host/sdl/display.c` implements `host_init`, `host_shutdown` and `host_frame`. It opens the
   window, the renderer and the texture as upstream `video_init` did, and takes the window settings
   from `main.c`'s command line globals. `host_frame` does not wait for the vertical sync. The window
   has the default icon and no Windows 11 rounded corners.
-- `video.c` calls `host_init` in `video_init`, `host_frame` in `video_update` and `host_shutdown`
-  in `video_end`. It reaches the window through `host_sdl_window()` from `host/sdl/host_sdl.h` for
-  the mouse grab, the fullscreen key, the title and the stop message box.
+- `video.c` calls `host_init` in `video_init`, `host_frame` and then `host_poll` in
+  `video_update`, and `host_shutdown` in `video_end`. It reaches the window through
+  `host_sdl_window()` from `host/sdl/host_sdl.h` for the mouse grab, the title and the stop message
+  box.
+- `host/sdl/events.c` implements `host_poll`. It hands keys, mouse buttons, mouse motion, the
+  wheel and pad events to the core. It maps each key's scancode to an X16 key number through
+  `host_sdl_keynum` in `host/sdl/keymap.c`.
+- `handle_keyboard(down, keynum)` in `keyboard.c` takes an X16 key number and ignores 0.
+  `keyboard.c` holds no SDL call. `-log K` prints the key number, not the scancode.
+- The emulator command keys are gone, as in the appliance's key patch. Shift+Ctrl+R resets the
+  machine; `-noemucmdkeys` and the emulator register `$9FB7` turn it off. Ctrl+M no longer grabs the
+  mouse, and Alt+F4 has no handler of its own. `screenshot` in `video.c` has no caller and is marked
+  unused.
 - The debugger draws nothing; `DEBUGInitUI` gets `NULL` for the renderer.
 - `host_file_seek` takes a position from the start of the file only. `files.c` seeks only that
   way.
@@ -108,7 +127,7 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
   runs its own code. `ieee_unit` is 8.
 - `stub/debugger.c` has no debugger. `DEBUGGetCurrentStatus` returns 0, so the CPU runs on. Every
   other debugger call does nothing. A program can still set `debugger_enabled` through `$9FB0`.
-- `make -j16` builds `build/x16bm.exe` from 30 objects. It is 726,667 bytes. It runs the payload
+- `make -j16` builds `build/x16bm.exe` from 33 objects. It is 724,263 bytes. It runs the payload
   with `BM.BAT`.
 - The compile gives no warning. The LTO link gives two: `lto-wrapper` uses serial compilation of
   its LTRANS jobs, and `-Wstringop-overflow` in `ymfm_fm.ipp`, the warning the upstream build gives.
@@ -121,6 +140,8 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
 | Circle libraries and `sample/08-usbkeyboard`, clean, Pi 3 QEMU | In `upstream/circle`, `./makeall -j8`, then `make -j8` in the sample | 26 s |
 | x16emu, clean, Release, PC, MSYS2 MINGW64 | In `upstream/x16-emulator`, the two `cmake` commands above | 19 s |
 | `build/x16bm.exe`, clean, 30 objects | `make clean`, then `make -j16` | 8.5 s |
+| `build/x16bm.exe`, 5 of 32 objects recompiled, then the LTO link | `make -j16` | 6.5 s |
+| `build/x16bm.exe`, clean, 33 objects, first build after a power cut | `make clean`, then `make -j16` | 21.9 s |
 
 ## Open questions
 
@@ -129,6 +150,6 @@ The user has no serial adapter.
 
 ## Resume here
 
-PLAN phase 1, step 5 is done: the window, the texture and the present are in `host/sdl/`.
-`build/x16bm.exe` runs the payload with `BM.BAT`. Next, PLAN phase 1, step 6: move the event loop
-out of `video.c` into `host/sdl/`.
+PLAN phase 1, step 8 is built: the audio device is in `host/sdl/audio.c`, and `audio.c` holds no
+SDL call. The user tests it: in `BM.BAT` the sound plays as in `REF.BAT`, and `-sound` with a bad
+name lists the devices. Step 7 is tested and not yet committed.

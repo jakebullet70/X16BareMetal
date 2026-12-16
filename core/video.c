@@ -23,7 +23,7 @@
 #include "i2c.h"
 #include "audio.h"
 #include "host.h" // X16BM: the host owns the window.
-#include "sdl/host_sdl.h" // X16BM: until the event loop moves out (PLAN phase 1 step 6).
+#include "sdl/host_sdl.h" // X16BM: for the mouse grab, the title and the stop message box.
 
 #include <stdbool.h>
 #include <limits.h>
@@ -78,13 +78,7 @@
 
 #define SCREEN_RAM_OFFSET 0x00000
 
-#ifdef __APPLE__
-#define LSHORTCUT_KEY SDL_SCANCODE_LGUI
-#define RSHORTCUT_KEY SDL_SCANCODE_RGUI
-#else
-#define LSHORTCUT_KEY SDL_SCANCODE_LCTRL
-#define RSHORTCUT_KEY SDL_SCANCODE_RCTRL
-#endif
+// X16BM: LSHORTCUT_KEY and RSHORTCUT_KEY moved to host/sdl/events.c.
 
 // When rendering a layer line, we can amortize some of the cost by calculating multiple pixels at a time.
 #define LAYER_PIXELS_PER_ITERATION 8
@@ -523,7 +517,7 @@ struct video_sprite_properties
 };
 
 #ifndef __EMSCRIPTEN__
-static void
+__attribute__((unused)) static void // X16BM: its key is gone.
 screenshot(void)
 {
 	char path[PATH_MAX];
@@ -1304,10 +1298,6 @@ video_save(SDL_RWops *f)
 bool
 video_update()
 {
-	static bool cmd_down = false;
-	static bool alt_down = false;
-	bool mouse_changed = false;
-
 	// for activity LED, overlay red 8x4 square into top right of framebuffer
 	// for progressive modes, draw LED only on even scanlines
 	for (int y = 0; y < 4; y+=1+!!((reg_composer[0] & 0x0b) > 0x09)) {
@@ -1345,151 +1335,7 @@ video_update()
 		return true;
 	}
 
-	SDL_Event event;
-	while (SDL_PollEvent(&event)) {
-		if (event.type == SDL_QUIT) {
-			return false;
-		}
-		if (event.type == SDL_KEYDOWN) {
-			bool consumed = false;
-			if (cmd_down && !(disable_emu_cmd_keys || mouse_grabbed)) {
-				if (event.key.keysym.sym == SDLK_s) {
-					machine_dump("user keyboard request");
-					consumed = true;
-				} else if (event.key.keysym.sym == SDLK_r) {
-					machine_reset();
-					consumed = true;
-				} else if (event.key.keysym.sym == SDLK_BACKSPACE) {
-					machine_nmi();
-					consumed = true;
-				} else if (event.key.keysym.sym == SDLK_v) {
-					machine_paste(SDL_GetClipboardText(), true);
-					consumed = true;
-				} else if (event.key.keysym.sym == SDLK_f || event.key.keysym.sym == SDLK_RETURN) {
-					is_fullscreen = !is_fullscreen;
-					SDL_SetWindowFullscreen(host_sdl_window(), is_fullscreen ? SDL_WINDOW_FULLSCREEN : 0); // X16BM
-					consumed = true;
-				} else if (event.key.keysym.sym == SDLK_PLUS || event.key.keysym.sym == SDLK_EQUALS) {
-					machine_toggle_warp();
-					consumed = true;
-				} else if (event.key.keysym.sym == SDLK_a) {
-					sdcard_attach();
-					consumed = true;
-				} else if (event.key.keysym.sym == SDLK_d) {
-					sdcard_detach();
-					consumed = true;
-#ifndef __EMSCRIPTEN__
-				} else if (event.key.keysym.sym == SDLK_p) {
-					screenshot();
-					consumed = true;
-#endif
-				}
-			}
-			if (cmd_down) {
-				if (event.key.keysym.sym == SDLK_m) {
-					mousegrab_toggle();
-					consumed = true;
-				}
-			}
-			if (alt_down && !disable_emu_cmd_keys) {
-				// Capture ALT+F4 key sequence to exit emulator if it is not handled by SDL
-				if (event.key.keysym.sym == SDLK_F4) {
-					printf("Shutdown requested by ALT+F4\n");
-					main_shutdown();
-#ifdef __EMSCRIPTEN__
-					emscripten_force_exit(0);
-#endif
-					exit(0);
-				}
-			}
-			if (!consumed) {
-				if (event.key.keysym.scancode == LSHORTCUT_KEY || event.key.keysym.scancode == RSHORTCUT_KEY) {
-					cmd_down = true;
-				}
-				if (event.key.keysym.scancode == SDL_SCANCODE_LALT || event.key.keysym.scancode == SDL_SCANCODE_RALT) {
-					alt_down = true;
-				}
-				handle_keyboard(true, event.key.keysym.sym, event.key.keysym.scancode);
-			}
-			continue;
-		}
-		if (event.type == SDL_KEYUP) {
-			if (event.key.keysym.scancode == LSHORTCUT_KEY || event.key.keysym.scancode == RSHORTCUT_KEY) {
-				cmd_down = false;
-			}
-			if (event.key.keysym.scancode == SDL_SCANCODE_LALT || event.key.keysym.scancode == SDL_SCANCODE_RALT) {
-				alt_down = false;
-			}
-			handle_keyboard(false, event.key.keysym.sym, event.key.keysym.scancode);
-			continue;
-		}
-		if (event.type == SDL_MOUSEBUTTONDOWN) {
-			switch (event.button.button) {
-				case SDL_BUTTON_LEFT:
-					mouse_button_down(0);
-					mouse_changed = true;
-					break;
-				case SDL_BUTTON_RIGHT:
-					mouse_button_down(1);
-					mouse_changed = true;
-					break;
-				case SDL_BUTTON_MIDDLE:
-					mouse_button_down(2);
-					mouse_changed = true;
-					break;
-			}
-		}
-		if (event.type == SDL_MOUSEBUTTONUP) {
-			switch (event.button.button) {
-				case SDL_BUTTON_LEFT:
-					mouse_button_up(0);
-					mouse_changed = true;
-					break;
-				case SDL_BUTTON_RIGHT:
-					mouse_button_up(1);
-					mouse_changed = true;
-					break;
-				case SDL_BUTTON_MIDDLE:
-					mouse_button_up(2);
-					mouse_changed = true;
-					break;
-			}
-		}
-		if (event.type == SDL_MOUSEMOTION) {
-			static int mouse_x;
-			static int mouse_y;
-			if (mouse_grabbed) {
-				mouse_move(event.motion.xrel, event.motion.yrel);
-			} else {
-				mouse_move(event.motion.x - mouse_x, event.motion.y - mouse_y);
-			}
-			mouse_x = event.motion.x;
-			mouse_y = event.motion.y;
-			mouse_changed = true;
-		}
-		if (event.type == SDL_MOUSEWHEEL) {
-			mouse_set_wheel(event.wheel.y);
-			mouse_changed = true;
-		}
-
-		if (event.type == SDL_JOYDEVICEADDED) {
-			joystick_add(event.jdevice.which);
-		}
-	    if (event.type == SDL_JOYDEVICEREMOVED) {
-		    joystick_remove(event.jdevice.which);
-	    }
-	    if (event.type == SDL_CONTROLLERBUTTONDOWN) {
-		    joystick_button_down(event.cbutton.which, event.cbutton.button);
-	    }
-		if (event.type == SDL_CONTROLLERBUTTONUP) {
-		    joystick_button_up(event.cbutton.which, event.cbutton.button);
-	    }
-
-	}
-	if (mouse_changed) {
-		mouse_send_state();
-	}
-	return true;
+	return host_poll(); // X16BM: the event loop moved to host/sdl/events.c.
 }
 
 void

@@ -9,6 +9,7 @@
 #include "wav_recorder.h"
 #include "ymglue.h"
 #include "midi.h"
+#include "host.h" // X16BM
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
@@ -28,6 +29,11 @@
 #define SAMPLE_BYTES (2 * sizeof(int16_t))
 #define SAMP_POS_MASK (SAMPLES_PER_BUFFER - 1)
 #define SAMP_POS_MASK_FRAC (((uint32_t)SAMPLES_PER_BUFFER << SAMP_POS_FRAC_BITS) - 1)
+
+// X16BM: these replace SDL_min, SDL_max and SDL_abs, with the same meaning.
+#define AUDIO_MIN(x, y) (((x) < (y)) ? (x) : (y))
+#define AUDIO_MAX(x, y) (((x) > (y)) ? (x) : (y))
+#define AUDIO_ABS(x) (((x) < 0) ? -(x) : (x))
 
 // windowed sinc
 static const int16_t filter[512] = {
@@ -65,12 +71,10 @@ static const int16_t filter[512] = {
 	  -80,  -74,  -69,  -63,  -58,  -53,  -47,  -42,  -37,  -32,  -27,  -22,  -17,  -12,   -7,   -2
 };
 
-static SDL_AudioDeviceID audio_dev;
+static uint32_t audio_dev; // X16BM: the host's sample rate while its output is open, else 0.
 static int16_t * buffer;
 static uint32_t buffer_size = 0;
-static uint32_t rdidx = 0;
-static uint32_t wridx = 0;
-static uint32_t buffer_written = 0;
+static uint32_t wridx = 0; // X16BM: rdidx and buffer_written moved to host/sdl/audio.c.
 static uint32_t vera_samp_pos_rd = 0;
 static uint32_t vera_samp_pos_wr = 0;
 static uint32_t vera_samp_pos_hd = 0;
@@ -92,40 +96,7 @@ static int16_t fs_buf[2 * SAMPLES_PER_BUFFER];
 
 uint32_t host_sample_rate = 0;
 
-static void
-audio_callback(void *userdata, Uint8 *stream, int len)
-{
-	if (audio_dev == 0) {
-		return;
-	}
-
-	int expected = SAMPLES_PER_BUFFER * SAMPLE_BYTES;
-	if (len != expected) {
-		printf("Audio buffer size mismatch! (expected: %d, got: %d)\n", expected, len);
-		return;
-	}
-
-	uint32_t spos = 0;
-	if (rdidx > wridx) {
-		uint32_t actual_len = SDL_min(len / SAMPLE_BYTES, (buffer_size - rdidx) / 2);
-		if (actual_len > 0) {
-			memcpy(&stream[spos], &buffer[rdidx], actual_len * SAMPLE_BYTES);
-			spos += actual_len * SAMPLE_BYTES;
-			len -= actual_len * SAMPLE_BYTES;
-			rdidx = (rdidx + actual_len * 2) % buffer_size;
-			buffer_written -= actual_len * 2;
-		}
-	}
-	uint32_t actual_len = SDL_min(len / SAMPLE_BYTES, (wridx - rdidx) / 2);
-	if (actual_len > 0) {
-		memcpy(&stream[spos], &buffer[rdidx], actual_len * SAMPLE_BYTES);
-		spos += actual_len * SAMPLE_BYTES;
-		len -= actual_len * SAMPLE_BYTES;
-		rdidx = (rdidx + actual_len * 2) % buffer_size;
-		buffer_written -= actual_len * 2;
-	}
-	if (len > 0) memset(&stream[spos], 0, len);
-}
+// X16BM: audio_callback moved to host/sdl/audio.c.
 
 void
 audio_init(const char *dev_name, int num_audio_buffers)
@@ -152,30 +123,17 @@ audio_init(const char *dev_name, int num_audio_buffers)
 
 	// Allocate audio buffer
 	buffer = malloc(buffer_size * sizeof(int16_t));
-	rdidx = 0;
 	wridx = 0;
-	buffer_written = 0;
 
-	SDL_AudioSpec desired;
-	SDL_AudioSpec obtained;
-
-	// Setup SDL audio
-	memset(&desired, 0, sizeof(desired));
-	desired.freq     = AUDIO_SAMPLERATE;
-	desired.format   = AUDIO_S16SYS;
-	desired.samples  = SAMPLES_PER_BUFFER;
-	desired.channels = 2;
-	desired.callback = audio_callback;
-
-	audio_dev = SDL_OpenAudioDevice(dev_name, 0, &desired, &obtained, SDL_AUDIO_ALLOW_FREQUENCY_CHANGE);
-	if (audio_dev <= 0) {
-		fprintf(stderr, "SDL_OpenAudioDevice failed: %s\n", SDL_GetError());
+	// X16BM: the host opens the device, with a queue as long as buffer.
+	audio_dev = host_audio_open(dev_name, AUDIO_SAMPLERATE, buffer_size / 2);
+	if (audio_dev == 0) {
 		if (dev_name != NULL) {
 			audio_usage();
 		}
 		exit(-1);
 	}
-	if (obtained.freq <= 0 || (AUDIO_SAMPLERATE / obtained.freq) > SAMPLES_PER_BUFFER) {
+	if ((AUDIO_SAMPLERATE / audio_dev) > SAMPLES_PER_BUFFER) { // X16BM
 		fprintf(stderr, "Obtained sample rate is too low");
 		audio_close();
 		return;
@@ -185,7 +143,7 @@ audio_init(const char *dev_name, int num_audio_buffers)
 	YM_Create(3579545);
 	YM_init(3579545/64, 60);
 
-	host_sample_rate = obtained.freq;
+	host_sample_rate = audio_dev; // X16BM
 	vera_samps_per_host_samps = ((25000000ULL << SAMP_POS_FRAC_BITS) / 512 / host_sample_rate);
 	ym_samps_per_host_samps = ((3579545ULL << SAMP_POS_FRAC_BITS) / 64 / host_sample_rate);
 	fs_samps_per_host_samps = vera_samps_per_host_samps;
@@ -204,9 +162,7 @@ audio_init(const char *dev_name, int num_audio_buffers)
 	pcm_buf[0] = pcm_buf[1] = 0;
 	ym_buf[0] = ym_buf[1] = 0;
 	fs_buf[0] = fs_buf[1] = 0;
-
-	// Start playback
-	SDL_PauseAudioDevice(audio_dev, 0);
+	// X16BM: host_audio_open starts playback.
 }
 
 void
@@ -216,7 +172,7 @@ audio_close(void)
 		return;
 	}
 
-	SDL_CloseAudioDevice(audio_dev);
+	host_audio_close(); // X16BM
 	audio_dev = 0;
 
 	// Free audio buffers
@@ -237,7 +193,7 @@ audio_step(int cpu_clocks)
 	while (cpu_clocks > 0) {
 		// Only the source with the higest sample rate (YM2151) is needed for calculation
 		uint32_t max_cpu_clks_ym = ((ym_samp_pos_rd - ym_samp_pos_hd - (1 << SAMP_POS_FRAC_BITS)) & SAMP_POS_MASK_FRAC) / YM_SAMP_CLKS_PER_CPU_CLK;
-		uint32_t max_cpu_clks = SDL_min(cpu_clocks, max_cpu_clks_ym);
+		uint32_t max_cpu_clks = AUDIO_MIN(cpu_clocks, max_cpu_clks_ym); // X16BM
 		vera_samp_pos_hd = (vera_samp_pos_hd + max_cpu_clks * VERA_SAMP_CLKS_PER_CPU_CLK) & SAMP_POS_MASK_FRAC;
 		ym_samp_pos_hd = (ym_samp_pos_hd + max_cpu_clks * YM_SAMP_CLKS_PER_CPU_CLK) & SAMP_POS_MASK_FRAC;
 		fs_samp_pos_hd = (fs_samp_pos_hd + max_cpu_clks * FS_SAMP_CLKS_PER_CPU_CLK) & SAMP_POS_MASK_FRAC;
@@ -307,9 +263,8 @@ audio_render()
 	len_vera = (len_vera - (4 << SAMP_POS_FRAC_BITS)) / vera_samps_per_host_samps;
 	len_ym = (len_ym - (4 << SAMP_POS_FRAC_BITS)) / ym_samps_per_host_samps;
 	len_fs = (len_fs - (4 << SAMP_POS_FRAC_BITS)) / fs_samps_per_host_samps;
-	len = SDL_min(len_vera, len_ym);
-	len = SDL_min(len, len_fs);
-	SDL_LockAudioDevice(audio_dev);
+	len = AUDIO_MIN(len_vera, len_ym); // X16BM
+	len = AUDIO_MIN(len, len_fs); // X16BM: no lock; host_audio_write takes its own.
 	for (int i = 0; i < len; i++) {
 		int32_t samp[8];
 		int32_t filter_idx = 0;
@@ -383,10 +338,10 @@ audio_render()
 		// mix = (psg + pcm) * 2 + ym + fs * 4
 		int32_t mix_l = (vera_out_l >> 13) + (ym_out_l >> 15) + (fs_out_l >> 12);
 		int32_t mix_r = (vera_out_r >> 13) + (ym_out_r >> 15) + (fs_out_r >> 12);
-		uint32_t amp = SDL_max(SDL_abs(mix_l), SDL_abs(mix_r));
+		uint32_t amp = AUDIO_MAX(AUDIO_ABS(mix_l), AUDIO_ABS(mix_r)); // X16BM
 		if (amp > 32767) {
 			uint32_t limiter_amp_new = (32767 << 16) / amp;
-			limiter_amp = SDL_min(limiter_amp_new, limiter_amp);
+			limiter_amp = AUDIO_MIN(limiter_amp_new, limiter_amp); // X16BM
 		}
 		buffer[wridx++] = (int16_t)((mix_l * limiter_amp) >> 16);
 		buffer[wridx++] = (int16_t)((mix_r * limiter_amp) >> 16);
@@ -396,21 +351,16 @@ audio_render()
 		fs_samp_pos_rd = (fs_samp_pos_rd + fs_samps_per_host_samps) & SAMP_POS_MASK_FRAC;
 		if (wridx == buffer_size) {
 			wav_recorder_process(&buffer[wridx_old], (buffer_size - wridx_old) / 2);
+			host_audio_write(&buffer[wridx_old], (buffer_size - wridx_old) / 2); // X16BM
 			wridx = 0;
 			wridx_old = 0;
 		}
 	}
 	if ((wridx - wridx_old) > 0) {
 		wav_recorder_process(&buffer[wridx_old], (wridx - wridx_old) / 2);
+		host_audio_write(&buffer[wridx_old], (wridx - wridx_old) / 2); // X16BM
 	}
-	buffer_written += len * 2;
-	if (buffer_written > buffer_size) {
-		// Prevent the buffer from overflowing by skipping the read pointer ahead.
-		uint32_t buffer_skip_amount = (buffer_written / buffer_size) * SAMPLES_PER_BUFFER * 2;
-		rdidx = (rdidx + buffer_skip_amount) % buffer_size;
-		buffer_written -= buffer_skip_amount;
-	}
-	SDL_UnlockAudioDevice(audio_dev);
+	// X16BM: the overflow check moved into host_audio_write.
 
 	// catch up all buffers if they are too far behind
 	uint32_t skip = len_vera - len;
@@ -430,18 +380,8 @@ audio_render()
 void
 audio_usage(void)
 {
-	// SDL_GetAudioDeviceName doesn't work if audio isn't initialized.
-	// Since argument parsing happens before initializing SDL, ensure the
-	// audio subsystem is initialized before printing audio device names.
-	SDL_InitSubSystem(SDL_INIT_AUDIO);
-
 	// List all available sound devices
 	printf("The following sound output devices are available:\n");
-	const int sounds = SDL_GetNumAudioDevices(0);
-	for (int i = 0; i < sounds; ++i) {
-		printf("\t%s\n", SDL_GetAudioDeviceName(i, 0));
-	}
-
-	SDL_Quit();
+	host_audio_list(); // X16BM
 	exit(1);
 }

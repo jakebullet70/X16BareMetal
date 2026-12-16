@@ -32,16 +32,21 @@ bool host_poll(void);
 // Returns a clock in microseconds. It starts at an arbitrary value and never goes back.
 uint64_t host_micros(void);
 
-// Opens the audio output for stereo signed 16-bit samples at rate per second. Returns the rate the
-// host gives, which may differ, or 0 when there is no audio output.
-uint32_t host_audio_open(uint32_t rate);
+// Opens the audio output for stereo signed 16-bit samples at rate per second, and starts it. device
+// names the output; NULL picks the default. The Pi host ignores device. The queue holds queue
+// stereo samples. An empty queue plays silence. Returns the rate the host gives, which may differ,
+// or 0 when the output fails to open.
+uint32_t host_audio_open(const char *device, uint32_t rate, uint32_t queue);
 
 // Closes the audio output.
 void host_audio_close(void);
 
-// Queues count stereo samples. samples holds 2 * count values: left, right, left, right. The
-// caller writes no more than host_audio_space allows.
+// Queues count stereo samples. samples holds 2 * count values: left, right, left, right. count is
+// at most the queue's length. When the queue overflows, the host drops the oldest samples.
 void host_audio_write(const int16_t *samples, uint32_t count);
+
+// Writes the names of the audio outputs to the console, one a line.
+void host_audio_list(void);
 
 // Returns how many stereo samples the queue can take now.
 uint32_t host_audio_space(void);

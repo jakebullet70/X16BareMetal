@@ -4,7 +4,7 @@
 
 #pragma once
 
-#include <SDL.h>
+// X16BM: no SDL.h.
 
 #define AUDIO_SAMPLERATE (25000000 / 512)
 
