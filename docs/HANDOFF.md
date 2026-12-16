@@ -6,7 +6,7 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
 
 - The folder is set up. `core/` holds the copied x16-emulator files. The project code is `Makefile`
   and `stub/`.
-- The folder is a git repo. The last commit is `06644df`. `.gitignore` names `upstream/` and `build/`.
+- The folder is a git repo. The last commit is `ed608ef`. `.gitignore` names `upstream/` and `build/`.
 - `upstream/Maverick-Shark_bmc64` is a shallow clone, read for PLAN section 7. It is 151 MB,
   checked out at branch `3.6`, commit `9820e93`.
 - `payload/` holds 6502DOS 0.1.3 Beta 3: `6502DOS.ROM`, `SD.IMG`, `LICENSE` and `NOTICE`, copied
@@ -49,6 +49,8 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
   `C:\8bitProgramming\msys64\mingw64\bin`. `SDL2.dll` is `sdl2-compat` and loads `SDL3.dll`. Run it
   from the MINGW64 shell, or with that folder on PATH.
 - `REF.BAT` and `NEW.BAT` run the payload the same way, side by side.
+- `BM.BAT` runs the payload the same way in `build\x16bm.exe`, on `build\BM.IMG`. It puts
+  `C:\8bitProgramming\msys64\mingw64\bin` first on PATH for the DLLs.
 - With `-warp`, x16emu shows its speed as a percentage in the window title. The title updates
   every 5 s.
 - The first benchmark: `NEW.BAT -warp` on the PC runs the payload at 269% to 367% of the X16's
@@ -106,7 +108,8 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
   runs its own code. `ieee_unit` is 8.
 - `stub/debugger.c` has no debugger. `DEBUGGetCurrentStatus` returns 0, so the CPU runs on. Every
   other debugger call does nothing. A program can still set `debugger_enabled` through `$9FB0`.
-- `make -j16` builds `build/x16bm.exe` from 30 objects. It is 726,667 bytes. It has not been run.
+- `make -j16` builds `build/x16bm.exe` from 30 objects. It is 726,667 bytes. It runs the payload
+  with `BM.BAT`.
 - The compile gives no warning. The LTO link gives two: `lto-wrapper` uses serial compilation of
   its LTRANS jobs, and `-Wstringop-overflow` in `ymfm_fm.ipp`, the warning the upstream build gives.
   The link has no `-Werror`.
@@ -127,5 +130,5 @@ The user has no serial adapter.
 ## Resume here
 
 PLAN phase 1, step 5 is done: the window, the texture and the present are in `host/sdl/`.
-`build/x16bm.exe` waits on the user's run of the payload. Next, PLAN phase 1, step 6: move the
-event loop out of `video.c` into `host/sdl/`.
+`build/x16bm.exe` runs the payload with `BM.BAT`. Next, PLAN phase 1, step 6: move the event loop
+out of `video.c` into `host/sdl/`.
