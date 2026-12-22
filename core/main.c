@@ -11,6 +11,7 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
+#include <ctype.h> // X16BM: for tolower; newlib's headers do not bring it in.
 #include <unistd.h>
 #include <limits.h>
 #ifdef __MINGW32__

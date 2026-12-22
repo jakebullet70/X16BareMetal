@@ -1,5 +1,6 @@
-// The Pi kernel. It starts Circle's devices, logs to the screen and the serial port, and mounts
-// the card's first FAT partition as SD:.
+// The Pi kernel. It starts Circle's devices, logs to the screen and the serial port, mounts the
+// card's first FAT partition as SD:, and runs the core. The core's stdout and stderr go to the
+// screen and the serial port.
 
 #ifndef KERNEL_H
 #define KERNEL_H
@@ -8,6 +9,7 @@
 #include <circle/device.h>
 #include <circle/devicenameservice.h>
 #include <circle/exceptionhandler.h>
+#include <circle/input/console.h>
 #include <circle/interrupt.h>
 #include <circle/koptions.h>
 #include <circle/logger.h>
@@ -38,7 +40,7 @@ public:
 	// Starts the devices in Circle's order. Returns false when one fails.
 	bool Initialize(void);
 
-	// Mounts the card and reads the ROM.
+	// Mounts the card, reads the ROM and runs the core with the speed limit off.
 	void Run(void);
 
 private:
@@ -55,6 +57,7 @@ private:
 	CLogger m_logger;
 	CEMMCDevice m_emmc;
 	FATFS m_fs;
+	CConsole m_console;
 };
 
 #endif

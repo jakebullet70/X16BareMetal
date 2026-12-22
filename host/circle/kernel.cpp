@@ -1,12 +1,17 @@
-// The Pi kernel: Circle's devices, the log, the card and the ROM.
+// The Pi kernel: Circle's devices, the log, the card, the ROM and the core.
 
 #include <stdio.h>
+#include <circle_glue.h>
 #include "kernel.h"
 
 #define DRIVE "SD:"
 #define ROM_PATH DRIVE "/6502DOS.ROM"
 
 static const char from[] = "x16bm";
+
+// core/main.c's main, renamed by the makefile. The core's defaults read 6502DOS.ROM and SD.IMG
+// from SD:.
+extern "C" int x16_main(int argc, char **argv);
 
 int
 CLogTee::Write(const void *buffer, size_t count)
@@ -20,7 +25,8 @@ CKernel::CKernel(void)
 	  m_tee(&m_screen, &m_serial),
 	  m_timer(&m_interrupt),
 	  m_logger(m_options.GetLogLevel(), &m_timer),
-	  m_emmc(&m_interrupt, &m_timer, &m_led)
+	  m_emmc(&m_interrupt, &m_timer, &m_led),
+	  m_console(&m_serial, &m_tee)
 {
 }
 
@@ -38,6 +44,10 @@ CKernel::Initialize(void)
 		failed = "the timer";
 	else if (!m_emmc.Initialize())
 		failed = "the SD card";
+	else if (!m_console.Initialize())
+		failed = "the console";
+	else
+		CGlueStdioInit(m_console);
 	if (failed)
 		m_logger.Write(from, LogError, "Cannot start %s", failed);
 	return !failed;
@@ -67,4 +77,14 @@ CKernel::Run(void)
 		total += n;
 	fclose(f);
 	m_logger.Write(from, LogNotice, "Read %s: %u bytes", ROM_PATH, (unsigned)total);
+
+	// The core logs its speed through host_title every 5 s.
+#ifdef X16BM_NO_YM
+	m_logger.Write(from, LogNotice, "This build leaves out the YM2151");
+#endif
+	static char name[] = "x16bm";
+	static char warp[] = "-warp";
+	char *argv[] = { name, warp, 0 };
+	int status = x16_main(2, argv);
+	m_logger.Write(from, LogNotice, "The core returned %d", status);
 }

@@ -6,7 +6,7 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
 
 - The folder is set up. `core/` holds the copied x16-emulator files. The project code is `Makefile`
   and `stub/`.
-- The folder is a git repo. The last commit is `ef5b2cc`. `.gitignore` names `upstream/` and `build/`.
+- The folder is a git repo. The last commit is `5584d9d`. `.gitignore` names `upstream/` and `build/`.
 - `upstream/Maverick-Shark_bmc64` is a shallow clone, read for PLAN section 7. It is 151 MB,
   checked out at branch `3.6`, commit `9820e93`.
 - `payload/` holds 6502DOS 0.1.3 Beta 3: `6502DOS.ROM`, `SD.IMG`, `LICENSE` and `NOTICE`, copied
@@ -50,9 +50,10 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
   `AARCH = 64`, `RASPPI = 4`, `-mcpu=cortex-a72` and `NEWLIB_ARCH = aarch64-none-circle`.
 - **Trap.** circle-stdlib's `configure` finds the C++ include paths with
   `grep "^ /.*include/c++"` on the output of `g++ -v`. The Windows toolchain prints them as `C:/...`,
-  so `configure` stops with "Unable to determine include paths for C++". It runs from a copy, read
-  through `sed`, that accepts a drive letter in that grep and drops its first `cd` line, run with
-  `bash -c` from the `circle-stdlib` folder. The file itself is not changed.
+  so `configure` stops with "Unable to determine include paths for C++". `tools/csconf.sh` runs it
+  from a copy, read through `sed`, that accepts a drive letter in that grep and drops its first
+  `cd` line. It runs from the `circle-stdlib` folder and takes `configure`'s options. The file
+  itself is not changed.
 - **Trap.** MSYS2 has no `makeinfo`. The newlib build stops at `libgloss/doc/porting.info` unless
   `make` gets `MAKEINFO=true`.
 - `make -j16 MAKEINFO=true` builds newlib into `install/aarch64-none-circle/lib` (`libc.a`,
@@ -69,13 +70,41 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
   `host/circle/config.txt`. `build/card` holds the same for the X16BareMetal kernel, with
   `6502DOS.ROM`. Each folder's files go in the root of a FAT32 card.
 - `host/circle/` holds the Pi kernel: `Makefile`, `main.cpp`, `kernel.h`, `kernel.cpp` and the
-  card's `config.txt`. The kernel starts Circle's screen, serial port, logger, interrupts, timer and
-  EMMC. `CLogTee` writes each log line to the screen and the serial port. It logs the name of a
-  device that fails to start. It mounts `SD:` with FatFs, reads `SD:/6502DOS.ROM` through newlib's
-  `fopen` and logs the byte count, then halts.
+  card's `config.txt`. The kernel starts Circle's screen, serial port, logger, interrupts, timer,
+  EMMC and a `CConsole`. `CLogTee` writes each log line to the screen and the serial port. It logs
+  the name of a device that fails to start. The `CConsole` reads the serial port and writes to
+  `CLogTee`; `CGlueStdioInit` gives it newlib's stdin, stdout and stderr. The kernel mounts `SD:`
+  with FatFs, reads `SD:/6502DOS.ROM` through newlib's `fopen` and logs the byte count. It then
+  calls `x16_main` with `-warp`, logs the value it returns, and halts.
+- The core's defaults open `6502DOS.ROM` and `SD.IMG`. FatFs takes a path with no drive on `SD:`.
+- `host/circle/clock.cpp` implements `host_micros` over `CTimer::GetClockTicks64`, Circle's 1 MHz
+  system timer, and `host_delay` as a spin on the same timer. `host/circle/files.cpp` implements
+  the `host_file_*` calls over newlib's `FILE`, and `access` over `stat`. `host/circle/log.cpp`
+  implements `host_log` through `CLogger`, from the source name `x16`, and `host_title` as
+  `host_log`. The core sets the title every 5 s; with `-warp` it holds the speed as a percentage of
+  8 MHz. circle-newlib's `lseek` takes an `int`, so a file past 2 GB cannot be seeked to its end.
+- `host/circle/stubs.cpp` holds the other `host_*` calls. `host_ask_reset` logs its message and
+  returns false. The rest do nothing. `host_start`, `host_init` and `host_poll` return true.
+  `host_joystick_count` returns 0. `host_audio_open` returns the rate asked for, so the core runs
+  ymfm; the core exits when it returns 0. `host_audio_write` drops the samples.
 - `make -j16` in `host/circle` builds `build/circle/kernel8-rpi4.img` over `upstream/circle-stdlib`,
-  549,480 bytes. `make -j16 QEMU=1` builds `build/circle-qemu/kernel8.img` over
-  `upstream/circle-stdlib-qemu`, 472,336 bytes. The objects go to the same folders.
+  819,880 bytes. `make -j16 QEMU=1` builds `build/circle-qemu/kernel8.img` over
+  `upstream/circle-stdlib-qemu`, 742,656 bytes. The objects go to the same folders.
+- `NOYM=1` on either command defines `X16BM_NO_YM` for the core and the kernel, and builds into
+  `build/circle-noym` or `build/circle-qemu-noym`. Under it, `core/audio.c`'s `audio_render` skips
+  the YM2151's block, so ymfm renders nothing, its timers stop and its busy flag stays set after a
+  write. The kernel logs "This build leaves out the YM2151" before it calls the core. The Pi 4
+  kernel is 819,880 bytes, the QEMU kernel 742,720.
+- The kernel's makefile builds `core/` and `stub/` into `libx16core.a` in the same folder, 28
+  objects, and links it. The objects go under `core/` and `stub/` there. They compile with C11 and
+  C++17, `-O3 -DNDEBUG -Werror` and Circle's other flags.
+- In the kernel's build, `core/main.c`'s `main` is `x16_main`, by `-Dmain=x16_main`. The core
+  compiles with `-U_POSIX_C_SOURCE`: circle-stdlib defines it as `200809L`, and four core files
+  define it as 1. `core/via.o` compiles with `-Wno-stringop-overflow`: at `-O3` GCC reports
+  `via_write`'s default case as writing past `registers[15]`.
+- Each symbol the archive needs is defined by a kernel object, the archive, circle-stdlib's
+  libraries, `libstdc++`, `libgcc` or `crtbegin.o`. `malloc`, `free`, `calloc`, `memcpy` and
+  `memset` come from `libcircle.a`.
 - QEMU `raspi4b` runs a Pi 4 kernel with `-kernel` and `-dtb build/firmware/bcm2711-rpi-4-b.dtb`.
   `02-screenpixel` draws its frame and cross. The serial port logs to `-serial`. Screen text stays
   blank: QEMU logs "128bit transfers not yet supported" for Circle's screen DMA. `CEMMCDevice`
@@ -91,7 +120,8 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
 - **Trap.** After `configure` runs with other options, newlib's own configure stops: it reports that
   `CFLAGS` has changed since the previous run. `git clean -xdf build install` empties both folders and
   keeps the tracked files; then `configure`, `make clean` and `make` run again.
-- `build/QPI.IMG` is the QEMU test card: `tools/mksd.py` on a folder holding `6502DOS.ROM`, with
+- `build/QPI.IMG` is the QEMU test card: `tools/mksd.py` on `build/qcard`, which holds
+  `6502DOS.ROM` and a copy of `payload/SD.IMG`, with
   `--clusters 66000`, padded to 64 MB. QEMU takes an SD image only in a power-of-2 size. FatFs
   reads `mksd.py`'s default 6016 clusters as FAT16 and does not mount it.
 - In QEMU, `halt` under `LEAVE_QEMU_ON_HALT` ends QEMU only with `-semihosting`; without it the
@@ -243,6 +273,7 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
 | `build/x16bm.exe`, 13 of 36 objects recompiled, then the LTO link | `make -j16` | 6.8 s |
 | `build/x16bm.exe`, 17 of 37 objects recompiled, then the LTO link | `make -j16` | 7.1 s |
 | `build/x16bm.exe`, clean, 36 objects | `make clean`, then `make -j16` | 8.1 s |
+| `build/x16bm.exe`, 1 of 36 objects recompiled, then the LTO link | `make -j16` | 13.1 s |
 | circle-stdlib `configure`, Pi 4, 64 bits | The `configure` copy above, `-r 4 -p aarch64-none-elf-` | 25.9 s |
 | circle-stdlib, newlib, Circle and addons, Pi 4, 64 bits | In `upstream/circle-stdlib`, `make clean`, then `make -j16 MAKEINFO=true` | 129.4 s |
 | circle-stdlib `configure`, Pi 3, QEMU | The `configure` copy, in `upstream/circle-stdlib-qemu` | 21.6 s |
@@ -250,6 +281,18 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
 | `02-screenpixel`, Pi 4 | `make -j16 LIBS='...'` in the sample | 2.2 s |
 | X16BareMetal kernel, Pi 4, clean, 2 objects | In `host/circle`, `make clean`, then `make -j16` | 3.8 s |
 | X16BareMetal kernel, Pi 3 QEMU, clean, 2 objects | In `host/circle`, `make clean QEMU=1`, then `make -j16 QEMU=1` | 3.7 s |
+| X16BareMetal kernel, Pi 4, clean, 2 objects and `libx16core.a` | In `host/circle`, `make clean`, then `make -j16` | 10.3 s |
+| X16BareMetal kernel, Pi 3 QEMU, clean, 2 objects and `libx16core.a` | In `host/circle`, `make clean QEMU=1`, then `make -j16 QEMU=1` | 7.7 s |
+| X16BareMetal kernel, Pi 4, clean, 5 objects and `libx16core.a` | In `host/circle`, `make clean`, then `make -j16` | 8.2 s |
+| X16BareMetal kernel, Pi 3 QEMU, clean, 5 objects and `libx16core.a` | In `host/circle`, `make clean QEMU=1`, then `make -j16 QEMU=1` | 7.8 s |
+| X16BareMetal kernel, Pi 4, clean, 6 objects and `libx16core.a` | In `host/circle`, `make clean`, then `make -j16` | 9.1 s |
+| X16BareMetal kernel, Pi 3 QEMU, clean, 6 objects and `libx16core.a` | In `host/circle`, `make clean QEMU=1`, then `make -j16 QEMU=1` | 8.6 s |
+| X16BareMetal kernel, Pi 4, clean, the kernel calls the core | In `host/circle`, `make clean`, then `make -j16` | 9.0 s |
+| X16BareMetal kernel, Pi 3 QEMU, clean, the kernel calls the core | In `host/circle`, `make clean QEMU=1`, then `make -j16 QEMU=1` | 8.6 s |
+| X16BareMetal kernel, Pi 4, clean, with `X16BM_NO_YM` in the source | In `host/circle`, `make clean`, then `make -j16` | 9.0 s |
+| X16BareMetal kernel, Pi 3 QEMU, clean, with `X16BM_NO_YM` in the source | In `host/circle`, `make clean QEMU=1`, then `make -j16 QEMU=1` | 8.6 s |
+| X16BareMetal kernel, Pi 4, clean, no YM2151 | In `host/circle`, `make clean NOYM=1`, then `make -j16 NOYM=1` | 8.8 s |
+| X16BareMetal kernel, Pi 3 QEMU, clean, no YM2151 | In `host/circle`, `make clean QEMU=1 NOYM=1`, then `make -j16 QEMU=1 NOYM=1` | 8.4 s |
 
 ## Open questions
 
@@ -272,3 +315,19 @@ PLAN phase 2, steps 1 to 4 are built. In QEMU `raspi3b`, the kernel mounts the c
 `build/card` (steps 3 and 4). On the Pi, `build/card` shows the same lines on the screen; a
 black screen sends the test back to `build/card02`. The Pi 4's EMMC, its screen text and the
 `config.txt` HDMI lines are tested only on the Pi. Next is the Pi test, then PLAN phase 3.
+
+PLAN phase 3, steps 1 to 5 are built: the kernel links `libx16core.a`, `host/circle/` holds every
+`host_*` call and `access`, and the kernel runs the core with `-warp`. `core/main.c` includes
+`ctype.h` for `tolower`. The speed logs every 5 s, not each second as PLAN says: the core's own
+measure in `timing.c` runs on 5 s. Step 5 is the `NOYM=1` build. Steps 4 and 5 are untested. The
+test is the QEMU line above on the new `build/QPI.IMG`: the log must show "Read SD:/6502DOS.ROM:
+147456 bytes", "SD card attached." and then an `x16` line with a percentage every 5 s. The same
+line with `build/circle-qemu-noym/kernel8.img` must add "This build leaves out the YM2151". QEMU's
+percentage says nothing of the Pi's. The phase 3 answer is the two Pi 4 kernels'
+percentages, `build/circle` and `build/circle-noym`; the gap is ymfm's cost. The kernels in
+`build/card02` and `build/card` are the phase 2 kernels; the Pi test of phase 2 still applies to
+them. Next is the Pi test, then PLAN phase 4.
+
+The work waits for a Pi 4: the user has none at hand. `build/` is not committed. If it is lost,
+`make -j16` in `host/circle` rebuilds the kernel, and `build/card` is rebuilt from the firmware
+commit, the arm stub, the kernel, `host/circle/config.txt` and `payload/6502DOS.ROM`.

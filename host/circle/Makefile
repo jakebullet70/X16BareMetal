@@ -4,6 +4,9 @@
 #
 #   make -j16          build/circle/kernel8-rpi4.img, over upstream/circle-stdlib
 #   make -j16 QEMU=1   build/circle-qemu/kernel8.img, over upstream/circle-stdlib-qemu
+#
+# NOYM=1 builds the core with X16BM_NO_YM, which leaves out the YM2151, and adds -noym to the
+# folder: build/circle-noym or build/circle-qemu-noym.
 
 HERE := $(abspath $(dir $(lastword $(MAKEFILE_LIST))))
 ROOT := $(abspath $(HERE)/../..)
@@ -13,6 +16,9 @@ OUT := $(ROOT)/build/circle-qemu
 else
 STDLIB := $(ROOT)/upstream/circle-stdlib
 OUT := $(ROOT)/build/circle
+endif
+ifeq ($(NOYM),1)
+OUT := $(OUT)-noym
 endif
 
 ifneq ($(CURDIR),$(OUT))
@@ -27,8 +33,13 @@ else
 
 include $(STDLIB)/Config.mk
 
+# Rules.mk puts DEFINE in CFLAGS, so this reaches the core and the kernel.
+ifeq ($(NOYM),1)
+DEFINE += -DX16BM_NO_YM
+endif
+
 VPATH := $(HERE)
-OBJS := main.o kernel.o
+OBJS := main.o kernel.o clock.o files.o log.o stubs.o
 
 include $(CIRCLEHOME)/Rules.mk
 
@@ -36,9 +47,47 @@ include $(CIRCLEHOME)/Rules.mk
 .PHONY: all
 all: $(TARGET).img
 
-INCLUDE := $(CIRCLE_STDLIB_INCLUDES) $(INCLUDE) -I$(HERE)
-LIBS := $(CIRCLE_STDLIB_LIBS)
+INCLUDE := $(CIRCLE_STDLIB_INCLUDES) $(INCLUDE) -I$(HERE) -I$(ROOT)/host
 
--include $(DEPS)
+# The core and stub/ build into libx16core.a, with the PC build's language standards and
+# optimization. The objects go under core/ and stub/ here, by their paths in the repo.
+X16_C := $(patsubst $(ROOT)/%,%,$(wildcard $(ROOT)/core/*.c $(ROOT)/stub/*.c)) core/cpu/fake6502.c
+X16_CXX := core/ymglue.cpp core/extern/ymfm/src/ymfm_opm.cpp
+X16_OBJS := $(X16_C:.c=.o) $(X16_CXX:.cpp=.o)
+X16_FLAGS = -O3 -DNDEBUG -Werror -I$(ROOT)/core -I$(ROOT)/core/extern/ymfm/src -I$(ROOT)/host \
+	-I$(ROOT)/stub -MMD -MP
+
+# circle-stdlib defines _POSIX_C_SOURCE as 200809L. Some core files define it as 1, which is an
+# error under -Werror, so the core gets it undefined. circle-stdlib's _GNU_SOURCE stays.
+X16_FLAGS += -U_POSIX_C_SOURCE
+
+# core/main.c defines main, and so does main.cpp here. The core's main is x16_main on the Pi.
+core/main.o: X16_FLAGS += -Dmain=x16_main
+
+# At -O3, GCC reports via_write's default case as writing past registers[15]. The callers pass a
+# register of 0 to 15, and 15 has its own case.
+core/via.o: X16_FLAGS += -Wno-stringop-overflow
+
+$(X16_C:.c=.o): %.o: $(ROOT)/%.c
+	@mkdir -p $(dir $@)
+	@echo "  CC    $@"
+	@$(CC) $(CFLAGS) -std=c11 $(X16_FLAGS) -c -o $@ $<
+
+$(X16_CXX:.cpp=.o): %.o: $(ROOT)/%.cpp
+	@mkdir -p $(dir $@)
+	@echo "  CPP   $@"
+	@$(CPP) $(CPPFLAGS) $(X16_FLAGS) -c -o $@ $<
+
+libx16core.a: $(X16_OBJS)
+	@echo "  AR    $@"
+	@rm -f $@
+	@$(AR) rcs $@ $^
+
+# Rules.mk reads the image's prerequisites before LIBS is set here.
+$(TARGET).img: libx16core.a
+LIBS := libx16core.a $(CIRCLE_STDLIB_LIBS)
+EXTRACLEAN := $(X16_OBJS) $(X16_OBJS:.o=.d)
+
+-include $(DEPS) $(X16_OBJS:.o=.d)
 
 endif

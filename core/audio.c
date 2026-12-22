@@ -228,6 +228,7 @@ audio_render()
 		pcm_render(&pcm_buf[pos * 2], len);
 	}
 
+#ifndef X16BM_NO_YM // X16BM: a speed test. ymfm then renders nothing, its timers stop and its busy flag stays set after a write.
 	pos = (ym_samp_pos_wr + 1) & SAMP_POS_MASK;
 	len = ((ym_samp_pos_hd >> SAMP_POS_FRAC_BITS) - ym_samp_pos_wr) & SAMP_POS_MASK;
 	ym_samp_pos_wr = ym_samp_pos_hd >> SAMP_POS_FRAC_BITS;
@@ -239,6 +240,7 @@ audio_render()
 	if (len > 0) {
 		YM_stream_update((uint16_t *)&ym_buf[pos * 2], len);
 	}
+#endif // X16BM
 
 	pos = (fs_samp_pos_wr + 1) & SAMP_POS_MASK;
 	len = ((fs_samp_pos_hd >> SAMP_POS_FRAC_BITS) - fs_samp_pos_wr) & SAMP_POS_MASK;
