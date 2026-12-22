@@ -27,6 +27,7 @@ CKernel::CKernel(void)
 	  m_tee(&m_screen, &m_serial),
 	  m_timer(&m_interrupt),
 	  m_logger(m_options.GetLogLevel(), &m_timer),
+	  m_usb(&m_interrupt, &m_timer, TRUE),	// TRUE is plug-and-play.
 	  m_emmc(&m_interrupt, &m_timer, &m_led),
 	  m_console(&m_serial, &m_tee)
 {
@@ -50,9 +51,17 @@ CKernel::Initialize(void)
 		failed = "the console";
 	else
 		CGlueStdioInit(m_console);
-	if (failed)
+	if (failed) {
 		m_logger.Write(from, LogError, "Cannot start %s", failed);
-	return !failed;
+		return false;
+	}
+
+	// The X16 runs without a keyboard, so a failure here does not stop the kernel.
+	if (m_usb.Initialize())
+		InputAttach(&m_usb);
+	else
+		m_logger.Write(from, LogError, "Cannot start USB");
+	return true;
 }
 
 void
@@ -88,8 +97,7 @@ CKernel::Run(void)
 #endif
 	VideoAttach(&m_screen, &m_tee);
 	static char name[] = "x16bm";
-	static char warp[] = "-warp";
-	char *argv[] = { name, warp, 0 };
-	int status = x16_main(2, argv);
+	char *argv[] = { name, 0 };
+	int status = x16_main(1, argv);
 	m_logger.Write(from, LogNotice, "The core returned %d", status);
 }

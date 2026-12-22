@@ -7,7 +7,11 @@ initial_turbo=0
 kernel=kernel8.img
 # kernel=kernel8-noym.img runs the kernel built with NOYM=1, which leaves out the YM2151.
 
-# The firmware falls back to 640 by 480 without these. Mode 16 is CEA 1920 by 1080 at 60 Hz.
+# The firmware falls back to 640 by 480 without these. Mode 16 is CEA 1920 by 1080 at 60 Hz, which
+# shows the X16's frame at 2 times.
 hdmi_force_hotplug=1
 hdmi_group=1
 hdmi_mode=16
+# hdmi_mode=4 in place of mode 16 is CEA 1280 by 720 at 60 Hz, which shows the frame at 1 time.
+# hdmi_group=2 with hdmi_mode=4 is DMT 640 by 480 at 60 Hz, which the frame fills, with no status
+# line. Some TVs show black for it.

@@ -18,6 +18,7 @@
 #include <circle/screen.h>
 #include <circle/serial.h>
 #include <circle/timer.h>
+#include <circle/usb/usbhcidevice.h>
 #include <SDCard/emmc.h>
 #include <fatfs/ff.h>
 
@@ -41,6 +42,20 @@ private:
 // it. The first frame takes the screen from the tee. Call it before the core runs.
 void VideoAttach(CScreenDevice *screen, CLogTee *log);
 
+// Writes one line of text in the black above the frame, in place of the last. Does nothing before
+// the first frame or when the line does not fit.
+void VideoStatus(const char *text);
+
+// The usage of the modifier in bit 0 of a boot report's modifier byte. Bit n is this plus n.
+#define USAGE_MODIFIERS 0xE0
+
+// Returns the X16 key number for a USB HID usage code, or 0 for a key the X16 lacks. In keymap.cpp.
+int KeyNumber(u8 usage);
+
+// Gives host_poll, in input.cpp, the USB controller, built with plug-and-play on. Call it after
+// the controller starts and before the core runs. Without it, host_poll delivers no keys.
+void InputAttach(CUSBHCIDevice *usb);
+
 class CKernel
 {
 public:
@@ -49,7 +64,7 @@ public:
 	// Starts the devices in Circle's order. Returns false when one fails.
 	bool Initialize(void);
 
-	// Mounts the card, reads the ROM and runs the core with the speed limit off.
+	// Mounts the card, reads the ROM and runs the core at the X16's speed.
 	void Run(void);
 
 private:
@@ -68,6 +83,7 @@ private:
 	CInterruptSystem m_interrupt;
 	CTimer m_timer;
 	CLogger m_logger;
+	CUSBHCIDevice m_usb;
 	CEMMCDevice m_emmc;
 	FATFS m_fs;
 	CConsole m_console;

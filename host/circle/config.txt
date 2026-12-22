@@ -8,7 +8,15 @@ kernel=kernel8-rpi4.img
 # kernel=kernel8-rpi4-noym.img runs the kernel built with NOYM=1, which leaves out the YM2151.
 max_framebuffers=2
 
-# The firmware falls back to 640 by 480 without these. Mode 16 is CEA 1920 by 1080 at 60 Hz.
+# The firmware falls back to 640 by 480 without these. Mode 16 is CEA 1920 by 1080 at 60 Hz, which
+# shows the X16's frame at 2 times.
 hdmi_force_hotplug=1
 hdmi_group=1
 hdmi_mode=16
+# The firmware ignores the TV's list of modes, its EDID, and takes the mode above.
+hdmi_ignore_edid=0xa5000080
+# Without this the firmware takes a border off the size it reports for a CEA mode.
+disable_overscan=1
+# hdmi_mode=4 in place of mode 16 is CEA 1280 by 720 at 60 Hz, which shows the frame at 1 time.
+# hdmi_group=2 with hdmi_mode=4 is DMT 640 by 480 at 60 Hz, which the frame fills, with no status
+# line. Some TVs show black for it.

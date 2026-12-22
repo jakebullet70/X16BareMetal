@@ -8,6 +8,9 @@
 #
 # NOYM=1 builds the core with X16BM_NO_YM, which leaves out the YM2151, and adds -noym to the
 # folder's name, as in build/circle-pi3-noym.
+#
+# TIMING=1 builds the kernel with X16BM_TIMING, which adds the frame buffer's size and the parts of a
+# frame's time to the status line, and adds -timing to the folder's name.
 
 HERE := $(abspath $(dir $(lastword $(MAKEFILE_LIST))))
 ROOT := $(abspath $(HERE)/../..)
@@ -23,6 +26,9 @@ OUT := $(ROOT)/build/circle
 endif
 ifeq ($(NOYM),1)
 OUT := $(OUT)-noym
+endif
+ifeq ($(TIMING),1)
+OUT := $(OUT)-timing
 endif
 
 ifneq ($(CURDIR),$(OUT))
@@ -41,9 +47,12 @@ include $(STDLIB)/Config.mk
 ifeq ($(NOYM),1)
 DEFINE += -DX16BM_NO_YM
 endif
+ifeq ($(TIMING),1)
+DEFINE += -DX16BM_TIMING
+endif
 
 VPATH := $(HERE)
-OBJS := main.o kernel.o clock.o files.o log.o stubs.o video.o
+OBJS := main.o kernel.o clock.o files.o input.o keymap.o log.o stubs.o video.o
 
 include $(CIRCLEHOME)/Rules.mk
 

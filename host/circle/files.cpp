@@ -21,10 +21,14 @@ host_file_read(struct host_file *f, void *data, uint64_t size)
 	return fread(data, 1, size, (FILE *)f);
 }
 
+// Returns the bytes written, or 0 when the flush fails. The flush puts whole sectors on the card
+// before the call returns: the Pi is switched off with SD.IMG open. FatFs keeps a part of a sector,
+// and a file's new size, in memory until host_file_close.
 uint64_t
 host_file_write(struct host_file *f, const void *data, uint64_t size)
 {
-	return fwrite(data, 1, size, (FILE *)f);
+	uint64_t written = fwrite(data, 1, size, (FILE *)f);
+	return fflush((FILE *)f) ? 0 : written;
 }
 
 int

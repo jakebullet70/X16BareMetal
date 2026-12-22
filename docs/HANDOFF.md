@@ -6,7 +6,7 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
 
 - The folder is set up. `core/` holds the copied x16-emulator files. The project code is `Makefile`
   and `stub/`.
-- The folder is a git repo. The last commit is `110cbd9`. `.gitignore` names `upstream/` and `build/`.
+- The folder is a git repo. The last commit is `440c2b4`. `.gitignore` names `upstream/` and `build/`.
 - `upstream/Maverick-Shark_bmc64` is a shallow clone, read for PLAN section 7. It is 151 MB,
   checked out at branch `3.6`, commit `9820e93`.
 - `payload/` holds 6502DOS 0.1.3 Beta 3: `6502DOS.ROM`, `SD.IMG`, `LICENSE` and `NOTICE`, copied
@@ -88,7 +88,7 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
   the screen and the serial port. It logs the name of a device that fails to start. The `CConsole` reads the serial port and writes to
   `CLogTee`; `CGlueStdioInit` gives it newlib's stdin, stdout and stderr. The kernel mounts `SD:`
   with FatFs, reads `SD:/6502DOS.ROM` through newlib's `fopen` and logs the byte count. It then
-  calls `x16_main` with `-warp`, logs the value it returns, and halts.
+  calls `x16_main`, logs the value it returns, and halts.
 - The core's defaults open `6502DOS.ROM` and `SD.IMG`. FatFs takes a path with no drive on `SD:`.
 - `host/circle/clock.cpp` implements `host_micros` over `CTimer::GetClockTicks64`, Circle's 1 MHz
   system timer, and `host_delay` as a spin on the same timer. `host/circle/files.cpp` implements
@@ -96,8 +96,25 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
   implements `host_log` through `CLogger`, from the source name `x16`, and `host_title` as
   `host_log`. The core sets the title every 5 s; with `-warp` it holds the speed as a percentage of
   8 MHz. circle-newlib's `lseek` takes an `int`, so a file past 2 GB cannot be seeked to its end.
+- `host_file_write` on the Pi calls `fflush` after each write. The core writes `SD.IMG` in whole,
+  aligned sectors, and FatFs passes such a sector straight to the card. `SD.IMG` stays open until
+  power-off. Its size does not change, so its directory entry needs no update.
+- `host/circle/keymap.cpp` holds `KeyNumber`, which gives the X16 key number for a USB HID usage
+  code, or 0 for a key the X16 lacks. A modifier's usage is `USAGE_MODIFIERS`, 0xE0, plus its bit
+  number in the report's modifier byte. The table matches `host/sdl/keymap.c` for all 256 codes.
+- `host/circle/input.cpp` holds `host_poll`. Circle passes each keyboard report to `key_report` in
+  interrupt context, which queues it, up to 32 reports. A full queue drops its oldest report.
+  `host_poll` compares each report with the last and calls `handle_keyboard` for each key that
+  changed: modifiers, then keys up, then keys down. It calls `UpdatePlugAndPlay` first, and sets
+  `key_report` on `ukbd1` each time that call returns true. The kernel starts USB last. A USB
+  failure logs "Cannot start USB", and the X16 runs with no keyboard.
+- `host_poll` repeats a held key: the first repeat after 250 ms, then one each 33.3 ms, at most one
+  a call. These are the rates of the reference PC's Windows settings. The last key down repeats
+  until it goes up or another key goes down. Modifiers do not repeat. When the keyboard is
+  unplugged, every key goes up.
+- The Pi host has no Shift+Ctrl+R reset. On the PC, `host/sdl/events.c` handles it.
 - `host/circle/stubs.cpp` holds the other `host_*` calls. `host_ask_reset` logs its message and
-  returns false. The rest do nothing. `host_start`, `host_init` and `host_poll` return true.
+  returns false. The rest do nothing. `host_start` and `host_init` return true.
   `host_joystick_count` returns 0. `host_audio_open` returns the rate asked for, so the core runs
   ymfm; the core exits when it returns 0. `host_audio_write` drops the samples.
 - `make -j16` in `host/circle` builds `build/circle/kernel8-rpi4.img` over `upstream/circle-stdlib`,
@@ -181,6 +198,23 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
 - The X16 frame at 2 times is 1280 by 960. In 1920 by 1080 that leaves borders of 320 pixels left
   and right and 60 top and bottom. A 1280 by 960 frame at 32 bits is 4,915,200 bytes; at 60
   frames a second that is 295 MB/s.
+- `CUSBHCIDevice` is `CDWHCIDevice` on the Pi 3B and `CXHCIDevice` on the Pi 4. Built with its
+  plug-and-play flag `TRUE`, it finds devices only when `UpdatePlugAndPlay` runs; that call must
+  come from task level, and its first call always returns true. A keyboard is the device named
+  `ukbd1`, a `CUSBKeyboardDevice`, found through `CDeviceNameService::GetDevice`.
+  `RegisterRemovedHandler` names a call made when it is unplugged.
+- `RegisterKeyStatusHandlerRaw` takes a call that gets each 8-byte boot report: the modifier byte
+  and the 6 key bytes. Each key byte is a USB HID usage code or 0. With the mixed-mode flag
+  `FALSE`, Circle's own key translation and its LED update are off. The call is made from the
+  USB completion routine, in interrupt context.
+- The raw call gets the whole report, not the change. A key down or up is found by comparing the
+  report with the last one, as Circle's cooked mode does in `ReportHandler`. The modifier bits,
+  from `usbhid.h`, are left Ctrl, left Shift, left Alt, left GUI, right Ctrl, right Shift, right
+  Alt and right GUI, from bit 0.
+- `SetLEDs` sets the keyboard's LEDs from a byte of `LED_NUM_LOCK`, `LED_CAPS_LOCK` and
+  `LED_SCROLL_LOCK`. It must not be called in interrupt context.
+- `host/sdl/keymap.c` maps an SDL scancode to an X16 key number. SDL's scancodes are the USB HID
+  usage codes, so its cases carry over to a table indexed by usage code.
 - `upstream/x16-emulator/build` holds a Release build from MSYS2 MINGW64 with Ninja:
   `x16emu.exe`, 909,353 bytes, and `makecart.exe`, 104,118 bytes. The build script is
   `cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release`, then `cmake --build build -j 16`.
@@ -359,6 +393,40 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
 | X16BareMetal kernel, Pi 4, clean, with `host_frame` | In `host/circle`, `make clean`, then `make -j16` | 8.6 s |
 | X16BareMetal kernel, Pi 3 QEMU, clean, with `host_frame` | In `host/circle`, `make clean QEMU=1`, then `make -j16 QEMU=1` | 8.5 s |
 | X16BareMetal kernel, Pi 3B, clean, with `host_frame` | In `host/circle`, `make clean PI3=1`, then `make -j16 PI3=1` | 8.3 s |
+| X16BareMetal kernel, Pi 4, clean, vsync lock | In `host/circle`, `make clean`, then `make -j16` | 8.8 s |
+| X16BareMetal kernel, Pi 3 QEMU, clean, vsync lock | In `host/circle`, `make clean QEMU=1`, then `make -j16 QEMU=1` | 7.6 s |
+| X16BareMetal kernel, Pi 3B, clean, vsync lock | In `host/circle`, `make clean PI3=1`, then `make -j16 PI3=1` | 8.6 s |
+| X16BareMetal kernel, Pi 4, clean, vsync lock, no YM2151 | In `host/circle`, `make clean NOYM=1`, then `make -j16 NOYM=1` | 8.9 s |
+| X16BareMetal kernel, Pi 3B, clean, vsync lock, no YM2151 | In `host/circle`, `make clean PI3=1 NOYM=1`, then `make -j16 PI3=1 NOYM=1` | 8.4 s |
+| X16BareMetal kernel, Pi 4, clean, status line | In `host/circle`, `make clean`, then `make -j16` | 8.6 s |
+| X16BareMetal kernel, Pi 3 QEMU, clean, status line | In `host/circle`, `make clean QEMU=1`, then `make -j16 QEMU=1` | 8.5 s |
+| X16BareMetal kernel, Pi 3B, clean, status line | In `host/circle`, `make clean PI3=1`, then `make -j16 PI3=1` | 8.3 s |
+| X16BareMetal kernel, Pi 4, clean, status line, no YM2151 | In `host/circle`, `make clean NOYM=1`, then `make -j16 NOYM=1` | 8.4 s |
+| X16BareMetal kernel, Pi 3B, clean, status line, no YM2151 | In `host/circle`, `make clean PI3=1 NOYM=1`, then `make -j16 PI3=1 NOYM=1` | 8.2 s |
+| X16BareMetal kernel, Pi 4, clean, key table | In `host/circle`, `make clean`, then `make -j16` | 8.8 s |
+| X16BareMetal kernel, Pi 3 QEMU, clean, key table | In `host/circle`, `make clean QEMU=1`, then `make -j16 QEMU=1` | 8.7 s |
+| X16BareMetal kernel, Pi 3B, clean, key table | In `host/circle`, `make clean PI3=1`, then `make -j16 PI3=1` | 8.6 s |
+| X16BareMetal kernel, Pi 4, clean, USB keyboard | In `host/circle`, `make clean`, then `make -j16` | 8.7 s |
+| X16BareMetal kernel, Pi 3 QEMU, clean, USB keyboard | In `host/circle`, `make clean QEMU=1`, then `make -j16 QEMU=1` | 8.6 s |
+| X16BareMetal kernel, Pi 3B, clean, USB keyboard | In `host/circle`, `make clean PI3=1`, then `make -j16 PI3=1` | 8.8 s |
+| X16BareMetal kernel, Pi 4, clean, key repeat | In `host/circle`, `make clean`, then `make -j16` | 9.4 s |
+| X16BareMetal kernel, Pi 3 QEMU, clean, key repeat | In `host/circle`, `make clean QEMU=1`, then `make -j16 QEMU=1` | 8.7 s |
+| X16BareMetal kernel, Pi 3B, clean, key repeat | In `host/circle`, `make clean PI3=1`, then `make -j16 PI3=1` | 8.6 s |
+| X16BareMetal kernel, Pi 4, clean, key repeat, no YM2151 | In `host/circle`, `make clean NOYM=1`, then `make -j16 NOYM=1` | 8.9 s |
+| X16BareMetal kernel, Pi 4, clean, write flush | In `host/circle`, `make clean`, then `make -j16` | 8.9 s |
+| X16BareMetal kernel, Pi 3 QEMU, clean, write flush | In `host/circle`, `make clean QEMU=1`, then `make -j16 QEMU=1` | 8.9 s |
+| X16BareMetal kernel, Pi 3B, clean, write flush | In `host/circle`, `make clean PI3=1`, then `make -j16 PI3=1` | 8.8 s |
+| X16BareMetal kernel, Pi 4, clean, write flush, no YM2151 | In `host/circle`, `make clean NOYM=1`, then `make -j16 NOYM=1` | 8.9 s |
+| X16BareMetal kernel, Pi 4, clean, with `X16BM_TIMING` in the source | In `host/circle`, `make clean`, then `make -j16` | 8.9 s |
+| X16BareMetal kernel, Pi 4, clean, frame timing | In `host/circle`, `make clean TIMING=1`, then `make -j16 TIMING=1` | 8.9 s |
+| X16BareMetal kernel, Pi 4, clean, frame timing, firmware scaling | In `host/circle`, `make clean TIMING=1`, then `make -j16 TIMING=1` | 8.9 s |
+| X16BareMetal kernel, Pi 4, clean, firmware scaling | In `host/circle`, `make clean`, then `make -j16` | 8.8 s |
+| X16BareMetal kernel, Pi 4, clean, firmware scaling, no YM2151 | In `host/circle`, `make clean NOYM=1`, then `make -j16 NOYM=1` | 8.8 s |
+| X16BareMetal kernel, Pi 3 QEMU, clean, firmware scaling | In `host/circle`, `make clean QEMU=1`, then `make -j16 QEMU=1` | 8.8 s |
+| X16BareMetal kernel, Pi 3B, clean, firmware scaling | In `host/circle`, `make clean PI3=1`, then `make -j16 PI3=1` | 8.7 s |
+| X16BareMetal kernel, Pi 4, clean, frame timing with the CPU clock | In `host/circle`, `make clean TIMING=1`, then `make -j16 TIMING=1` | 8.7 s |
+| X16BareMetal kernel, Pi 4, clean, frame timing, background copy | In `host/circle`, `make clean TIMING=1`, then `make -j16 TIMING=1` | 8.8 s |
+| X16BareMetal kernel, Pi 4, clean, background copy | In `host/circle`, `make clean`, then `make -j16` | 8.7 s |
 
 ## Open questions
 
@@ -412,12 +480,132 @@ It scales the frame by the largest whole number that fits the display, into a pi
 memory, and `CBcmFrameBuffer::SetArea` copies the picture to the frame buffer, centered, by DMA.
 Circle maps the frame buffer as device memory. At the first frame `host_frame` clears the screen,
 and the log and the core's output go to the serial port only; the speed line is then not on the
-screen. The kernel images are 825,464 (Pi 4), 748,304 (QEMU) and 763,840 (Pi 3B) bytes. The test:
-in QEMU, `build/circle-qemu/kernel8.img` must show the log, then the 6502DOS screen at 1 times, with
-the "Display" line on the serial port. On the Pi 4 at 1920 by 1080, the frame shows at 2 times,
-1280 by 960, at 320,60. `build/card` and `build/card3` still hold the 16-bit kernels. There is no
-vsync lock: tearing is expected until step 3. QEMU's answer to `PROPTAG_WAIT_FOR_VSYNC` is
+screen.
+
+PLAN phase 4, step 3 is built, untested. At the first frame `host_frame` makes its own
+`CBcmFrameBuffer` at the display's size with two buffers, one above the other, and fills both with
+black by DMA. The screen device still points at the old frame buffer and must not draw again. Each
+frame, in C2DGraphics's order, it waits for the vertical sync, copies the picture into the hidden
+buffer and shows that buffer with `SetVirtualOffset`. The wait blocks the core for up to one display
+frame. The kernel runs the core without `-warp`: in `-warp` the core draws 1 frame in 64. The core
+logs its title every 5 s; the title holds the speed only under 100%. The kernel images are 826,224
+(Pi 4), 747,344 (QEMU) and 764,944 (Pi 3B) bytes. The test: in QEMU, `build/circle-qemu/kernel8.img`
+must show the log, then the 6502DOS screen at 1 times, with the "Display" line on the serial port.
+On the Pi 4 at 1920 by 1080, the frame shows at 2 times, 1280 by 960, at 320,60, with no tearing.
+A "Cannot set up the frame buffer" line or a black screen sends the test back to step 2b at
+`110cbd9`. Should the X16's work and the wait together pass one display frame, the core waits for
+every second vertical sync and runs at half speed. QEMU's answer to `PROPTAG_WAIT_FOR_VSYNC` is
 unknown.
+
+Step 3 passes in QEMU on `build/QPI.IMG`. The serial port shows "Display 640x480, frame at 1
+times, 640x480 at 0,0" and then `x16: Commander X16 (14%)` every 5 s. A screen dump at 20 s shows
+the 6502DOS start screen; one at 90 s shows the `C:\>` prompt. QEMU takes a screen dump with no
+window: `-display none -monitor tcp:127.0.0.1:4471,server,nowait`, then the monitor command
+`screendump <file>.png -f png`.
+
+A status line shows the core's title in the black above the frame. `host_title` sends the title
+to the log and to `VideoStatus` in `video.cpp`, which draws it centered with Circle's `Font8x16`,
+doubled when the frame is doubled, into both buffers by DMA. With no room above the frame, as at
+640 by 480, there is no status line. The title is "Commander X16 (NN%)" under 100% and "Commander
+X16" at 100%. Every pixel's fourth byte is 255, as in Circle's `COLOR32`: Circle sets no alpha
+mode, and the X16 frame has 0 there. The kernel images are 826,080 (Pi 4), 749,184 (QEMU) and
+766,784 (Pi 3B) bytes. In QEMU with `-append "width=800 height=600"`, the serial port shows
+"Display 800x600, frame at 1 times, 640x480 at 80,60" and a screen dump at 45 s shows
+"Commander X16 (16%)" centered above the `C:\>` prompt.
+
+`build/card3` holds these kernels, with and without the YM2151. `build/card` holds the step 3
+kernels of phase 5, below. The Pi 4 test:
+the boot log, then the 6502DOS prompt at 2 times, 1280 by 960, with no tearing, and the status
+line in the 60 rows above it at 2 times. A status line with no percentage means 100%. Booting
+`kernel8-rpi4-noym.img` by `config.txt` gives the same without the YM2151.
+
+Step 4 is in `config.txt` and `config-pi3.txt`; the kernel takes the size the firmware reports.
+`hdmi_mode=4` in place of mode 16 gives CEA 1280 by 720: the frame at 1 time at 320,120, with the
+status line above it. `hdmi_group=2` with `hdmi_mode=4` gives DMT 640 by 480: the frame fills the
+screen, with no status line. The cards hold these files. Neither size has been run.
+
+PLAN phase 5, step 1 is done: the USB keyboard facts are in the state list above. The raw call
+runs in interrupt context and the core is not reentrant, so the raw call queues the key changes
+and `host_poll` hands them to `handle_keyboard`.
+
+Step 2 is built: `KeyNumber` in `host/circle/keymap.cpp`.
+
+Step 3 is built and not yet run: `host_poll` in `host/circle/input.cpp`, with key repeat. The
+kernel images are 828,560 (Pi 4), 791,168 (QEMU) and 808,768 (Pi 3B) bytes. The test, in QEMU, from
+the repo's folder:
+
+    qemu-system-aarch64 -M raspi3b -kernel build/circle-qemu/kernel8.img -drive file=build/QPI.IMG,if=sd,format=raw -semihosting -serial stdio -device usb-kbd
+
+At the `C:\>` prompt, `DIR` and Return must list the card. Shift with a letter or digit must give
+the shifted character. A held letter must repeat, and stop when it goes up.
+
+`build/card` holds the step 3 Pi 4 kernels, with and without the YM2151, for the same typing test
+on the Pi 4. `build/card3` holds the kernels from before steps 2 and 3, with no keyboard. The
+`NOYM=1` kernels for the Pi 3B and QEMU are not rebuilt.
+
+`host_poll` takes a keyboard plugged in after boot, which is step 4; that is not tested. Next is the
+QEMU test, then step 4. The phase is done when keys type the same as in `REF.BAT`.
+
+The first run on a Pi 4 boots to `C:\>`. `DIR` lists the card, and the colored `DIR` and `H` work.
+The status line does not show: the boot log's letters are about twice as tall as the prompt's, so
+the frame is at 1 time, and the display is taken to be 640 by 480. `config.txt` then held
+`hdmi_force_hotplug=1`, `hdmi_group=1` and `hdmi_mode=16`. It now adds
+`hdmi_ignore_edid=0xa5000080` and `disable_overscan=1`; with them the Pi 4 shows 1920 by 1080 and
+the status line. The tearing, key
+repeat, replugging the keyboard and the power-cut save are not yet reported.
+
+On the Pi 4, at the `C:\>` prompt at 1920 by 1080, the X16 runs at 33%. A frame takes, in
+milliseconds: `core` 13.5, `draw` 6.3, `wait` 13.5, `copy` 16.3 and `swap` 0.1. The total is three
+display frames. The work, `core`, `draw` and `copy`, is 36.1 ms against the 16.7 ms of one display
+frame. `core` alone fits in one. Before the display was at 1920 by 1080, a pause of 2 s took 4 s.
+`make -j16 TIMING=1` builds
+`build/circle-timing/kernel8-rpi4.img`, 830,752 bytes, which measures this. Its status
+line adds the display's size and five averages in milliseconds a frame: `core`, all the time outside
+`host_frame`; `draw`, the scaling; `wait`, `WaitForVerticalSync`; `copy`, `SetArea`; and `swap`,
+`SetVirtualOffset`. With no room above the frame, the line goes over the top of the frame.
+
+`host_frame` now draws the X16 frame at 1 time and the firmware scales it. The
+frame buffer is the display's size divided by the largest whole number that leaves room for the
+frame: 960 by 540 on a 1920 by 1080 display, with the frame at 160,30 and the status line above it.
+This replaces the scaling loops described above. It runs on the Pi 4: 960x540, `draw` 1.5, `wait`
+10.4, `copy` 4.7 and `swap` 0.2. `core` is 30.2 to 33.1 in that run, against 13.5 before, with the
+X16 idle, on a USB-C cable that left the Pi low on power. With another cable `core` is 13 to 14. The
+firmware lowers the CPU's clock on low voltage; 1500 MHz against 600 MHz fits the change in `core`,
+and is not yet measured. A high `core` on the Pi 4 sends the test to the cable first. The timing
+kernel now adds the measured clock, the temperature and the firmware's throttle flags to the line,
+built and not yet run. With a good supply the line must show about 1500 MHz, flags 0 and `core` near
+13.5. The kernel images are 828,640 (Pi 4), 791,248 (QEMU), 808,848 (Pi 3B) and 828,736 (Pi 4,
+`TIMING=1`) bytes. The SD card holds the timing kernel from before the clock was added.
+
+The copy to the frame buffer now runs in the background, built for the Pi 4 and not yet run.
+`host_frame` waits for the vertical sync, shows the buffer that the last call filled, and starts the
+copy of the new frame with `SetArea`'s completion routine. The core goes on while the DMA runs.
+There are three buffers, so the copy never writes to the buffer on the display or the one it just
+left. A frame shows one display frame later than before. `copy` in the status line is now the time
+to start the copy and any wait for the last one to end. On the Pi 4 at 1920 by 1080 with a good
+supply, `copy` must be well under 4.7, and the speed must rise. `core`, `draw` and `copy` together
+must stay under 16.7 ms for full speed. The picture must not tear or flicker, and the status line
+must stay steady. The kernel images are 828,656 (Pi 4) and 830,800 (Pi 4, `TIMING=1`) bytes.
+`build/card` holds the new `kernel8-rpi4.img`; its no-YM kernel is from before this step. The 32 GB SD
+card holds both new kernels and boots the timing one. The QEMU, Pi 3B and `NOYM=1` kernels are not rebuilt.
+
+On the Pi 4 at the `C:\>` prompt, the timing kernel with the background copy runs at 97%: 960x540,
+`core` 13.5, `draw` 0.9, `wait` 2.5, `copy` 0.0, `swap` 0.1, 1500 MHz, 57 C, flags 0. The work is 14.5
+ms of the 16.7 ms display frame. The likely cause of the missing 3% is a few frames that pass 16.7 ms
+and then wait for the next vertical sync; it is not measured. Tearing is not yet reported.
+
+The user's 32 GB SD card, one FAT32 partition labelled `X16BM`, holds `build/card` and the timing
+kernel as `kernel8-rpi4-timing.img`. Its `config.txt` boots the timing kernel; the one in
+`build/card` boots `kernel8-rpi4.img`. The 8 GB card holds the kernels from before this step.
+
+PLAN phase 6, step 3 is built and not yet run: `host_file_write` in `host/circle/files.cpp` flushes
+each write. The kernel images are 828,576 (Pi 4), 791,184 (QEMU) and 808,784 (Pi 3B) bytes. The
+test: save a file in 6502DOS, wait for the prompt, cut the power, boot again; `DIR` must list the
+file and `TYPE` must show it. In QEMU, ending the QEMU process stands for the power cut. The
+Pi 4 kernels in `build/card`, with and without the YM2151, hold this step. The kernels in
+`build/card3` lack it. The user's 8 GB SD card, one FAT32 partition labelled `X16BM`, holds a
+copy of `build/card` for the Pi 4 test. The kernel holds the X16's card as the
+image file `SD.IMG`; step 1, the choice between the image and a partition, is still the user's.
 
 `build/` is not committed. If it is lost, `make -j16` in `host/circle`, with `PI3=1` for the Pi
 3B and `NOYM=1` for no YM2151, rebuilds the kernel. `build/card` and `build/card3` are rebuilt

@@ -1,6 +1,5 @@
 // The Pi host's calls that do nothing yet. PLAN phase 4 replaces host_init and host_shutdown,
-// phase 5 host_poll, phase 8 the audio calls, and phase 9 the game controller, mouse
-// and pointer calls.
+// phase 8 the audio calls, and phase 9 the game controller, mouse and pointer calls.
 //
 // host_audio_open returns the rate asked for, so the core runs its sound chips, and
 // host_audio_write drops the samples. The core exits when host_audio_open returns 0.
@@ -70,12 +69,6 @@ host_joystick_close(int id)
 {
 	(void)id;
 	return false;
-}
-
-bool
-host_poll(void)
-{
-	return true;
 }
 
 uint32_t
