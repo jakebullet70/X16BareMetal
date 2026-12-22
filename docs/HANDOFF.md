@@ -6,7 +6,7 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
 
 - The folder is set up. `core/` holds the copied x16-emulator files. The project code is `Makefile`
   and `stub/`.
-- The folder is a git repo. The last commit is `bc0317a`. `.gitignore` names `upstream/` and `build/`.
+- The folder is a git repo. The last commit is `5f57354`. `.gitignore` names `upstream/` and `build/`.
 - `upstream/Maverick-Shark_bmc64` is a shallow clone, read for PLAN section 7. It is 151 MB,
   checked out at branch `3.6`, commit `9820e93`.
 - `payload/` holds 6502DOS 0.1.3 Beta 3: `6502DOS.ROM`, `SD.IMG`, `LICENSE` and `NOTICE`, copied
@@ -131,6 +131,17 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
   the screen stays blank in QEMU. With it, the log shows on QEMU's screen.
 - `upstream/circle-stdlib-pi3` is a copy of `upstream/circle-stdlib`, configured with `-r 3 -p
   aarch64-none-elf-` for the Pi 3B. It gives `RASPPI = 3`, `AARCH = 64` and `-mcpu=cortex-a53`.
+- In each of the three circle-stdlib copies, `libs/circle/Config.mk`'s `DEFINE` line starts
+  `-DDEPTH=32`, added by hand. Circle's library, the addons and the kernel compile with it.
+  `lib/screen.o`, `lib/bcmframebuffer.o` and `lib/2dgraphics.o` were rebuilt with it, by
+  `make -C libs/circle/lib -j16 EXTRAINCLUDE="-isystem <copy>/install/aarch64-none-circle/include"`.
+  No addon and no newlib file uses `DEPTH`.
+- **Trap.** `DEPTH` is compiled into `libcircle.a`; a kernel that defines it alone disagrees with
+  the library. `configure` rewrites `Config.mk`: a new `configure` run takes `-o DEPTH=32` as
+  well.
+- **Trap.** Circle's translation table maps memory above the ARM's share, the GPU's share with the
+  frame buffer, as device memory: uncached, and an unaligned access faults. A CPU loop into the
+  frame buffer is slow. Draw in normal memory and copy with `CBcmFrameBuffer::SetArea`.
 - **Trap.** MSYS2's login shell has no `git` on PATH. `git clean` in a copy of circle-stdlib runs
   from Git Bash; run in MSYS2 it fails, and newlib's configure then stops on the copied `build`.
 - **Trap.** `make` in `host/circle` runs in MSYS2 MINGW64. Run from Git Bash, it stops at once
@@ -150,6 +161,26 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
 - `qemu-system-aarch64 -M raspi3b -kernel build/circle-qemu/kernel8.img -drive
   file=build/QPI.IMG,if=sd,format=raw -semihosting -serial stdio` logs "Mounted SD:" and "Read
   SD:/6502DOS.ROM: 147456 bytes".
+- Circle's `CBcmFrameBuffer` takes a width, a height, a depth, a virtual width and height, a
+  display number and a double-buffer flag. A width or height of 0 asks the firmware for the
+  display's size; a size outside 640 by 480 to 4096 by 2160 falls back to 640 by 480. A virtual
+  size of 0 is the width by the height, twice the height when double-buffered. `Initialize` sends
+  the tags and returns false when the firmware gives a zero size or a zero buffer address.
+- `WaitForVerticalSync` sends `PROPTAG_WAIT_FOR_VSYNC` and returns when the firmware answers.
+  `SetVirtualOffset` sends `PROPTAG_SET_VIRTUAL_OFFSET`, which picks the part of the virtual
+  buffer on the display. `SetArea` copies a block of pixels into the buffer, by DMA when
+  `SCREEN_DMA_BURST_LENGTH` is set.
+- `C2DGraphics`, which `41-screenanimations` uses, double-buffers on a Pi up to the 4: a virtual
+  buffer twice the height; each frame it calls `WaitForVerticalSync`, `SetArea` into the hidden
+  half, then `SetVirtualOffset` to show that half. On the Pi 5 it has one buffer.
+- `screen.h` sets `DEPTH` to 16 unless it is defined. `CScreenDevice` builds its `CBcmFrameBuffer`
+  at `DEPTH`, single-buffered, at the kernel options `width` and `height`, which are 0 unless
+  `cmdline.txt` sets them. `GetFrameBuffer` returns it. The kernel's log draws into that buffer.
+- A 32-bit Circle pixel is `COLOR32`: blue in the low byte, then green, red and alpha. In memory
+  that is the order of the X16 frame `host_frame` gets: blue, green, red, then a fourth byte.
+- The X16 frame at 2 times is 1280 by 960. In 1920 by 1080 that leaves borders of 320 pixels left
+  and right and 60 top and bottom. A 1280 by 960 frame at 32 bits is 4,915,200 bytes; at 60
+  frames a second that is 295 MB/s.
 - `upstream/x16-emulator/build` holds a Release build from MSYS2 MINGW64 with Ninja:
   `x16emu.exe`, 909,353 bytes, and `makecart.exe`, 104,118 bytes. The build script is
   `cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release`, then `cmake --build build -j 16`.
@@ -321,6 +352,13 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
 | X16BareMetal kernel, Pi 3B, clean | In `host/circle`, `make clean PI3=1`, then `make -j16 PI3=1` | 8.7 s |
 | X16BareMetal kernel, Pi 3B, clean, no YM2151 | In `host/circle`, `make clean PI3=1 NOYM=1`, then `make -j16 PI3=1 NOYM=1` | 8.0 s |
 | X16BareMetal kernel, Pi 4, clean, no YM2151, with `CCPUThrottle` | In `host/circle`, `make clean NOYM=1`, then `make -j16 NOYM=1` | 8.5 s |
+| Circle `lib/`, 3 objects at `DEPTH` 32, each copy | `make -C libs/circle/lib -j16 EXTRAINCLUDE=...` | 1.3 s |
+| X16BareMetal kernel, Pi 4, clean, `DEPTH` 32 | In `host/circle`, `make clean`, then `make -j16` | 8.5 s |
+| X16BareMetal kernel, Pi 3 QEMU, clean, `DEPTH` 32 | In `host/circle`, `make clean QEMU=1`, then `make -j16 QEMU=1` | 8.1 s |
+| X16BareMetal kernel, Pi 3B, clean, `DEPTH` 32 | In `host/circle`, `make clean PI3=1`, then `make -j16 PI3=1` | 8.1 s |
+| X16BareMetal kernel, Pi 4, clean, with `host_frame` | In `host/circle`, `make clean`, then `make -j16` | 8.6 s |
+| X16BareMetal kernel, Pi 3 QEMU, clean, with `host_frame` | In `host/circle`, `make clean QEMU=1`, then `make -j16 QEMU=1` | 8.5 s |
+| X16BareMetal kernel, Pi 3B, clean, with `host_frame` | In `host/circle`, `make clean PI3=1`, then `make -j16 PI3=1` | 8.3 s |
 
 ## Open questions
 
@@ -365,7 +403,21 @@ ymfm's cost. These percentages are the phase 3 answer for the Pi 3B. The user ha
 Pi 4, the screen must show the CPU clock equal to its maximum, "Read SD:/6502DOS.ROM: 147456
 bytes", "SD card attached." and an `x16` line with a percentage every 5 s. Booting
 `kernel8-rpi4-noym.img` instead, by `config.txt`, gives the speed without the YM2151. The Pi 4's
-percentages do not answer for the Pi 3B. Next is the Pi 4 test, then PLAN phase 4.
+percentages do not answer for the Pi 3B. The Pi 4 test is still to run.
+
+PLAN phase 4, step 1 is done: the frame buffer facts are in the state list above. Step 2 draws
+the X16 frame into the screen device's buffer at `DEPTH` 32. Step 2a builds Circle and the three
+kernels at `DEPTH` 32. Step 2b is built, untested: `host/circle/video.cpp` holds `host_frame`.
+It scales the frame by the largest whole number that fits the display, into a picture in normal
+memory, and `CBcmFrameBuffer::SetArea` copies the picture to the frame buffer, centered, by DMA.
+Circle maps the frame buffer as device memory. At the first frame `host_frame` clears the screen,
+and the log and the core's output go to the serial port only; the speed line is then not on the
+screen. The kernel images are 825,464 (Pi 4), 748,304 (QEMU) and 763,840 (Pi 3B) bytes. The test:
+in QEMU, `build/circle-qemu/kernel8.img` must show the log, then the 6502DOS screen at 1 times, with
+the "Display" line on the serial port. On the Pi 4 at 1920 by 1080, the frame shows at 2 times,
+1280 by 960, at 320,60. `build/card` and `build/card3` still hold the 16-bit kernels. There is no
+vsync lock: tearing is expected until step 3. QEMU's answer to `PROPTAG_WAIT_FOR_VSYNC` is
+unknown.
 
 `build/` is not committed. If it is lost, `make -j16` in `host/circle`, with `PI3=1` for the Pi
 3B and `NOYM=1` for no YM2151, rebuilds the kernel. `build/card` and `build/card3` are rebuilt

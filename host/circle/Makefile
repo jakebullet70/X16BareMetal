@@ -43,7 +43,7 @@ DEFINE += -DX16BM_NO_YM
 endif
 
 VPATH := $(HERE)
-OBJS := main.o kernel.o clock.o files.o log.o stubs.o
+OBJS := main.o kernel.o clock.o files.o log.o stubs.o video.o
 
 include $(CIRCLEHOME)/Rules.mk
 

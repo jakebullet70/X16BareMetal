@@ -1,5 +1,5 @@
-// The Pi host's calls that do nothing yet. PLAN phase 4 replaces host_init, host_shutdown and
-// host_frame, phase 5 host_poll, phase 8 the audio calls, and phase 9 the game controller, mouse
+// The Pi host's calls that do nothing yet. PLAN phase 4 replaces host_init and host_shutdown,
+// phase 5 host_poll, phase 8 the audio calls, and phase 9 the game controller, mouse
 // and pointer calls.
 //
 // host_audio_open returns the rate asked for, so the core runs its sound chips, and
@@ -29,12 +29,6 @@ host_init(void)
 void
 host_shutdown(void)
 {
-}
-
-void
-host_frame(const uint8_t *pixels)
-{
-	(void)pixels;
 }
 
 void

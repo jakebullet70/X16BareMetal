@@ -16,8 +16,9 @@ extern "C" int x16_main(int argc, char **argv);
 int
 CLogTee::Write(const void *buffer, size_t count)
 {
-	m_second->Write(buffer, count);
-	return m_first->Write(buffer, count);
+	if (m_first)
+		m_first->Write(buffer, count);
+	return m_second->Write(buffer, count);
 }
 
 CKernel::CKernel(void)
@@ -85,6 +86,7 @@ CKernel::Run(void)
 #ifdef X16BM_NO_YM
 	m_logger.Write(from, LogNotice, "This build leaves out the YM2151");
 #endif
+	VideoAttach(&m_screen, &m_tee);
 	static char name[] = "x16bm";
 	static char warp[] = "-warp";
 	char *argv[] = { name, warp, 0 };

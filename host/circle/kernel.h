@@ -1,6 +1,7 @@
 // The Pi kernel. It starts Circle's devices, logs to the screen and the serial port, mounts the
 // card's first FAT partition as SD:, and runs the core. The core's stdout and stderr go to the
-// screen and the serial port.
+// screen and the serial port. From the core's first frame, the X16's picture holds the screen, and
+// the log and the core's output go to the serial port only.
 
 #ifndef KERNEL_H
 #define KERNEL_H
@@ -21,17 +22,24 @@
 #include <fatfs/ff.h>
 
 // Writes to two devices. The logger writes each line through it to the screen and the serial
-// port.
+// port. Write returns the second device's count.
 class CLogTee : public CDevice
 {
 public:
 	CLogTee(CDevice *first, CDevice *second) : m_first(first), m_second(second) {}
 	int Write(const void *buffer, size_t count) override;
 
+	// Stops writing to the first device.
+	void DropFirst(void) { m_first = 0; }
+
 private:
 	CDevice *m_first;
 	CDevice *m_second;
 };
+
+// Gives host_frame, in video.cpp, the screen device to draw on and the tee that writes the log to
+// it. The first frame takes the screen from the tee. Call it before the core runs.
+void VideoAttach(CScreenDevice *screen, CLogTee *log);
 
 class CKernel
 {
