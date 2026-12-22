@@ -21,7 +21,8 @@ CLogTee::Write(const void *buffer, size_t count)
 }
 
 CKernel::CKernel(void)
-	: m_screen(m_options.GetWidth(), m_options.GetHeight()),
+	: m_throttle(CPUSpeedMaximum),
+	  m_screen(m_options.GetWidth(), m_options.GetHeight()),
 	  m_tee(&m_screen, &m_serial),
 	  m_timer(&m_interrupt),
 	  m_logger(m_options.GetLogLevel(), &m_timer),
@@ -57,6 +58,8 @@ void
 CKernel::Run(void)
 {
 	m_logger.Write(from, LogNotice, "X16BareMetal, built " __DATE__ " " __TIME__);
+	m_logger.Write(from, LogNotice, "CPU clock %u MHz, maximum %u MHz", m_throttle.GetClockRate() / 1000000,
+		m_throttle.GetMaxClockRate() / 1000000);
 
 	if (f_mount(&m_fs, DRIVE, 1) != FR_OK) {
 		m_logger.Write(from, LogError, "Cannot mount %s", DRIVE);

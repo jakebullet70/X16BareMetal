@@ -4,15 +4,19 @@
 #
 #   make -j16          build/circle/kernel8-rpi4.img, over upstream/circle-stdlib
 #   make -j16 QEMU=1   build/circle-qemu/kernel8.img, over upstream/circle-stdlib-qemu
+#   make -j16 PI3=1    build/circle-pi3/kernel8.img, over upstream/circle-stdlib-pi3, for the Pi 3B
 #
 # NOYM=1 builds the core with X16BM_NO_YM, which leaves out the YM2151, and adds -noym to the
-# folder: build/circle-noym or build/circle-qemu-noym.
+# folder's name, as in build/circle-pi3-noym.
 
 HERE := $(abspath $(dir $(lastword $(MAKEFILE_LIST))))
 ROOT := $(abspath $(HERE)/../..)
 ifeq ($(QEMU),1)
 STDLIB := $(ROOT)/upstream/circle-stdlib-qemu
 OUT := $(ROOT)/build/circle-qemu
+else ifeq ($(PI3),1)
+STDLIB := $(ROOT)/upstream/circle-stdlib-pi3
+OUT := $(ROOT)/build/circle-pi3
 else
 STDLIB := $(ROOT)/upstream/circle-stdlib
 OUT := $(ROOT)/build/circle

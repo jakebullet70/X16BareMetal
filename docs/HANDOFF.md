@@ -6,7 +6,7 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
 
 - The folder is set up. `core/` holds the copied x16-emulator files. The project code is `Makefile`
   and `stub/`.
-- The folder is a git repo. The last commit is `5584d9d`. `.gitignore` names `upstream/` and `build/`.
+- The folder is a git repo. The last commit is `3075f1f`. `.gitignore` names `upstream/` and `build/`.
 - `upstream/Maverick-Shark_bmc64` is a shallow clone, read for PLAN section 7. It is 151 MB,
   checked out at branch `3.6`, commit `9820e93`.
 - `payload/` holds 6502DOS 0.1.3 Beta 3: `6502DOS.ROM`, `SD.IMG`, `LICENSE` and `NOTICE`, copied
@@ -65,14 +65,24 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
   `boot/armstub`'s `make armstub8-rpi4.bin` builds the Pi 4 arm stub, 336 bytes.
 - `build/firmware` holds the Pi 4 boot files from `github.com/raspberrypi/firmware`, the commit
   `0641c5bf25d185d5bf25d8dcafd1da6dc8fdbf68` that Circle's `boot/Makefile` names: `start4.elf`,
-  `fixup4.dat`, `bcm2711-rpi-4-b.dtb` and `LICENCE.broadcom`.
+  `fixup4.dat`, `bcm2711-rpi-4-b.dtb` and `LICENCE.broadcom`. It also holds the Pi 3B boot files
+  from the same commit: `bootcode.bin`, `start.elf` and `fixup.dat`. A 64-bit kernel on the Pi 3B
+  needs no arm stub.
 - `build/card02` holds a Pi 4 card for `02-screenpixel`: the firmware, the arm stub, the kernel and
   `host/circle/config.txt`. `build/card` holds the same for the X16BareMetal kernel, with
   `6502DOS.ROM`. Each folder's files go in the root of a FAT32 card.
+- `build/card3` holds a Pi 3B card: the Pi 3B boot files, `LICENCE.broadcom`,
+  `host/circle/config-pi3.txt` as `config.txt`, `build/circle-pi3/kernel8.img`,
+  `build/circle-pi3-noym/kernel8.img` as `kernel8-noym.img`, and `payload/6502DOS.ROM` and
+  `payload/SD.IMG`. `config.txt` boots `kernel8.img`; a commented line in it names
+  `kernel8-noym.img`.
 - `host/circle/` holds the Pi kernel: `Makefile`, `main.cpp`, `kernel.h`, `kernel.cpp` and the
-  card's `config.txt`. The kernel starts Circle's screen, serial port, logger, interrupts, timer,
-  EMMC and a `CConsole`. `CLogTee` writes each log line to the screen and the serial port. It logs
-  the name of a device that fails to start. The `CConsole` reads the serial port and writes to
+  card's `config.txt`, and `config-pi3.txt` for the Pi 3B. The kernel first builds a
+  `CCPUThrottle` at `CPUSpeedMaximum`: Circle otherwise leaves the CPU at its lowest clock, 600
+  MHz on the Pi 3B. The kernel does not call its `Update`, so it does not throttle on the SoC's
+  temperature. The kernel logs the CPU clock and its maximum in MHz. It starts Circle's screen,
+  serial port, logger, interrupts, timer, EMMC and a `CConsole`. `CLogTee` writes each log line to
+  the screen and the serial port. It logs the name of a device that fails to start. The `CConsole` reads the serial port and writes to
   `CLogTee`; `CGlueStdioInit` gives it newlib's stdin, stdout and stderr. The kernel mounts `SD:`
   with FatFs, reads `SD:/6502DOS.ROM` through newlib's `fopen` and logs the byte count. It then
   calls `x16_main` with `-warp`, logs the value it returns, and halts.
@@ -88,13 +98,15 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
   `host_joystick_count` returns 0. `host_audio_open` returns the rate asked for, so the core runs
   ymfm; the core exits when it returns 0. `host_audio_write` drops the samples.
 - `make -j16` in `host/circle` builds `build/circle/kernel8-rpi4.img` over `upstream/circle-stdlib`,
-  819,880 bytes. `make -j16 QEMU=1` builds `build/circle-qemu/kernel8.img` over
-  `upstream/circle-stdlib-qemu`, 742,656 bytes. The objects go to the same folders.
-- `NOYM=1` on either command defines `X16BM_NO_YM` for the core and the kernel, and builds into
-  `build/circle-noym` or `build/circle-qemu-noym`. Under it, `core/audio.c`'s `audio_render` skips
-  the YM2151's block, so ymfm renders nothing, its timers stop and its busy flag stays set after a
-  write. The kernel logs "This build leaves out the YM2151" before it calls the core. The Pi 4
-  kernel is 819,880 bytes, the QEMU kernel 742,720.
+  825,256 bytes. `make -j16 QEMU=1` builds `build/circle-qemu/kernel8.img` over
+  `upstream/circle-stdlib-qemu`, 746,048 bytes. `make -j16 PI3=1` builds
+  `build/circle-pi3/kernel8.img` over `upstream/circle-stdlib-pi3`, 763,632 bytes. The objects go
+  to the same folders.
+- `NOYM=1` on any of these commands defines `X16BM_NO_YM` for the core and the kernel, and adds
+  `-noym` to the folder's name. Under it, `core/audio.c`'s `audio_render` skips the YM2151's block,
+  so ymfm renders nothing, its timers stop and its busy flag stays set after a write. The kernel
+  logs "This build leaves out the YM2151" before it calls the core. The Pi 3B kernel is 763,632
+  bytes.
 - The kernel's makefile builds `core/` and `stub/` into `libx16core.a` in the same folder, 28
   objects, and links it. The objects go under `core/` and `stub/` there. They compile with C11 and
   C++17, `-O3 -DNDEBUG -Werror` and Circle's other flags.
@@ -114,6 +126,10 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
   -o NO_SCREEN_DMA_BURST_LENGTH -p aarch64-none-elf-`. Its kernel runs in QEMU `raspi3b`.
   circle-stdlib's `--qemu`, unlike Circle's, does not set `NO_SCREEN_DMA_BURST_LENGTH`; without it
   the screen stays blank in QEMU. With it, the log shows on QEMU's screen.
+- `upstream/circle-stdlib-pi3` is a copy of `upstream/circle-stdlib`, configured with `-r 3 -p
+  aarch64-none-elf-` for the Pi 3B. It gives `RASPPI = 3`, `AARCH = 64` and `-mcpu=cortex-a53`.
+- **Trap.** MSYS2's login shell has no `git` on PATH. `git clean` in a copy of circle-stdlib runs
+  from Git Bash; run in MSYS2 it fails, and newlib's configure then stops on the copied `build`.
 - **Trap.** circle-stdlib's generated `Config.mk` holds absolute paths. A copy of the folder still
   builds and cleans the original until `configure` runs in the copy. `configure` needs the tracked
   empty folders `build/circle-newlib` and `install`.
@@ -293,10 +309,17 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
 | X16BareMetal kernel, Pi 3 QEMU, clean, with `X16BM_NO_YM` in the source | In `host/circle`, `make clean QEMU=1`, then `make -j16 QEMU=1` | 8.6 s |
 | X16BareMetal kernel, Pi 4, clean, no YM2151 | In `host/circle`, `make clean NOYM=1`, then `make -j16 NOYM=1` | 8.8 s |
 | X16BareMetal kernel, Pi 3 QEMU, clean, no YM2151 | In `host/circle`, `make clean QEMU=1 NOYM=1`, then `make -j16 QEMU=1 NOYM=1` | 8.4 s |
+| circle-stdlib `configure`, Pi 3B, 64 bits | In `upstream/circle-stdlib-pi3`, `bash ../../tools/csconf.sh -r 3 -p aarch64-none-elf-` | 24.2 s |
+| circle-stdlib, newlib, Circle and addons, Pi 3B | In `upstream/circle-stdlib-pi3`, `make clean` (48.4 s), then `make -j16 MAKEINFO=true` | 245.0 s |
+| X16BareMetal kernel, Pi 4, clean, with `CCPUThrottle` | In `host/circle`, `make clean`, then `make -j16` | 8.3 s |
+| X16BareMetal kernel, Pi 3 QEMU, clean, with `CCPUThrottle` | In `host/circle`, `make clean QEMU=1`, then `make -j16 QEMU=1` | 8.6 s |
+| X16BareMetal kernel, Pi 3B, clean | In `host/circle`, `make clean PI3=1`, then `make -j16 PI3=1` | 8.7 s |
+| X16BareMetal kernel, Pi 3B, clean, no YM2151 | In `host/circle`, `make clean PI3=1 NOYM=1`, then `make -j16 PI3=1 NOYM=1` | 8.0 s |
 
 ## Open questions
 
-PLAN section 5 lists them. None blocks phase 0. The target is the Pi 4. Both ROMs are in scope.
+PLAN section 5 lists them. None blocks phase 0. The target is the Pi 3B. The Pi 4 kernel still
+builds. Both ROMs are in scope.
 The user has no serial adapter.
 
 ## Resume here
@@ -319,15 +342,20 @@ black screen sends the test back to `build/card02`. The Pi 4's EMMC, its screen 
 PLAN phase 3, steps 1 to 5 are built: the kernel links `libx16core.a`, `host/circle/` holds every
 `host_*` call and `access`, and the kernel runs the core with `-warp`. `core/main.c` includes
 `ctype.h` for `tolower`. The speed logs every 5 s, not each second as PLAN says: the core's own
-measure in `timing.c` runs on 5 s. Step 5 is the `NOYM=1` build. Steps 4 and 5 are untested. The
-test is the QEMU line above on the new `build/QPI.IMG`: the log must show "Read SD:/6502DOS.ROM:
-147456 bytes", "SD card attached." and then an `x16` line with a percentage every 5 s. The same
-line with `build/circle-qemu-noym/kernel8.img` must add "This build leaves out the YM2151". QEMU's
-percentage says nothing of the Pi's. The phase 3 answer is the two Pi 4 kernels'
-percentages, `build/circle` and `build/circle-noym`; the gap is ymfm's cost. The kernels in
-`build/card02` and `build/card` are the phase 2 kernels; the Pi test of phase 2 still applies to
-them. Next is the Pi test, then PLAN phase 4.
+measure in `timing.c` runs on 5 s. Step 5 is the `NOYM=1` build. Step 4 passes in QEMU, before
+the `CCPUThrottle` change: the QEMU line above on `build/QPI.IMG` logged "Read SD:/6502DOS.ROM:
+147456 bytes", "SD card attached." and then `x16` lines at 24%, 25% and 19%, 5 s apart. QEMU's
+percentage says nothing of the Pi's. Step 5 and the `CCPUThrottle` change are untested; in QEMU,
+`build/circle-qemu-noym/kernel8.img` must add "This build leaves out the YM2151". The kernels in `build/card02` and `build/card` are the phase 2
+kernels; the Pi test of phase 2 still applies to them.
 
-The work waits for a Pi 4: the user has none at hand. `build/` is not committed. If it is lost,
-`make -j16` in `host/circle` rebuilds the kernel, and `build/card` is rebuilt from the firmware
-commit, the arm stub, the kernel, `host/circle/config.txt` and `payload/6502DOS.ROM`.
+The target is the Pi 3B. The kernel asks for the CPU's maximum clock and logs it. `build/card3` is
+the Pi 3B card, untested. On the Pi 3B, the screen must show "CPU clock 1200 MHz, maximum 1200
+MHz", "SD card attached." and an `x16` line with a percentage every 5 s. Booting
+`kernel8-noym.img` instead, by `config.txt`, gives the speed without the YM2151; the gap is
+ymfm's cost. These percentages are the phase 3 answer for the Pi 3B. Next is the Pi 3B test, then
+PLAN phase 4.
+
+`build/` is not committed. If it is lost, `make -j16` in `host/circle`, with `PI3=1` for the Pi
+3B, rebuilds the kernel. `build/card` is rebuilt from the firmware commit, the arm stub, the
+kernel, `host/circle/config.txt` and `payload/6502DOS.ROM`; `build/card3` from the list above.

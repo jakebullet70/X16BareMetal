@@ -6,6 +6,7 @@
 #define KERNEL_H
 
 #include <circle/actled.h>
+#include <circle/cputhrottle.h>
 #include <circle/device.h>
 #include <circle/devicenameservice.h>
 #include <circle/exceptionhandler.h>
@@ -48,6 +49,10 @@ private:
 	CActLED m_led;
 	CKernelOptions m_options;
 	CDeviceNameService m_names;
+	// Circle leaves the CPU at its lowest clock, 600 MHz on the Pi 3B, unless this asks for more.
+	// The kernel does not call Update, so the CPU stays at its maximum until the firmware's own
+	// limit throttles it.
+	CCPUThrottle m_throttle;
 	CScreenDevice m_screen;
 	CSerialDevice m_serial;
 	CLogTee m_tee;
