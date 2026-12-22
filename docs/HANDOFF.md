@@ -441,6 +441,7 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
 | X16BareMetal kernel, Pi 4, clean, display on core 1 | In `host/circle`, `make clean`, then `make -j16` | 8.2 s |
 | X16BareMetal kernel, Pi 3B, clean, display on core 1 | In `host/circle`, `make clean PI3=1`, then `make -j16 PI3=1` | 8.8 s |
 | X16BareMetal kernel, Pi 3 QEMU, clean, display on core 1 | In `host/circle`, `make clean QEMU=1`, then `make -j16 QEMU=1` | 8.9 s |
+| X16BareMetal kernel, Pi 4, clean, frame timing, no YM2151, display on core 1 | In `host/circle`, `make clean NOYM=1 TIMING=1`, then `make -j16 NOYM=1 TIMING=1` | 8.5 s |
 
 ## Open questions
 
@@ -615,12 +616,17 @@ longer holds the wait in `host_delay`; `rest` is that wait, the time to spare on
 `wait` and `swap` are core 1's. `shown` counts the frames shown since the last line, about 5 s.
 Tearing while `DIR` scrolls is not yet reported. The kernel images are 832,192 (Pi 4), 832,320
 (Pi 4, `TIMING=1`), 810,384 (Pi 3B) and 794,848 (QEMU) bytes. The Pi 3B and QEMU kernels are built
-and not yet run. The `NOYM=1` kernels are from before this step, and so are the kernels in
+and not yet run. The `NOYM=1` kernels without `TIMING=1` are from before this step, and so are the kernels in
 `build/card3`. `build/card` and the 32 GB SD card hold the new Pi 4 kernels; the card boots the
 timing one.
 
-Next, proposed and not yet approved: a Pi 4 kernel with `NOYM=1 TIMING=1`, whose `rest` against 2.3
-gives the YM2151's cost. After it, the sound moves to core 2, then VERA's line drawing to core 3.
+The Pi 4 kernel with `NOYM=1 TIMING=1` is `build/circle-noym-timing/kernel8-rpi4.img`, 832,320 bytes,
+built and not yet run. It is not yet on the SD card. On the PC, Windows mounts the 32 GB card as
+`X16BM`, FAT32, and reports its root folder as corrupted and unreadable, so the copy is not done.
+The YM2151's cost is the fall in `core` from 13.4 and the matching rise in `rest` from 2.3, with the
+X16 idle at the `C:\>` prompt.
+
+Next, proposed and not yet approved: the sound moves to core 2, then VERA's line drawing to core 3.
 These are for the Pi 3B, where core 0's work is not expected to fit in a frame. No Pi 3B is at hand
 to measure it.
 
