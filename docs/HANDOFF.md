@@ -617,12 +617,10 @@ longer holds the wait in `host_delay`; `rest` is that wait, the time to spare on
 Tearing while `DIR` scrolls is not yet reported. The kernel images are 832,192 (Pi 4), 832,320
 (Pi 4, `TIMING=1`), 810,384 (Pi 3B) and 794,848 (QEMU) bytes. The Pi 3B and QEMU kernels are built
 and not yet run. The `NOYM=1` kernels without `TIMING=1` are from before this step, and so are the kernels in
-`build/card3`. `build/card` and the 32 GB SD card hold the new Pi 4 kernels; the card boots the
-timing one.
+`build/card3`. `build/card` and the 32 GB SD card hold the new Pi 4 kernels.
 
 The Pi 4 kernel with `NOYM=1 TIMING=1` is `build/circle-noym-timing/kernel8-rpi4.img`, 832,320 bytes,
-built and not yet run. It is not yet on the SD card. On the PC, Windows mounts the 32 GB card as
-`X16BM`, FAT32, and reports its root folder as corrupted and unreadable, so the copy is not done.
+built and not yet run. The 32 GB SD card holds it as `kernel8-rpi4-noym-timing.img` and boots it.
 The YM2151's cost is the fall in `core` from 13.4 and the matching rise in `rest` from 2.3, with the
 X16 idle at the `C:\>` prompt.
 
@@ -630,9 +628,13 @@ Next, proposed and not yet approved: the sound moves to core 2, then VERA's line
 These are for the Pi 3B, where core 0's work is not expected to fit in a frame. No Pi 3B is at hand
 to measure it.
 
-The user's 32 GB SD card, one FAT32 partition labelled `X16BM`, holds `build/card` and the timing
-kernel as `kernel8-rpi4-timing.img`. Its `config.txt` boots the timing kernel; the one in
-`build/card` boots `kernel8-rpi4.img`. The 8 GB card holds the kernels from before this step.
+The user's 32 GB SD card, one FAT32 partition labelled `X16BM`, holds `build/card` without its no-YM
+kernel, and two more kernels, `kernel8-rpi4-timing.img` and `kernel8-rpi4-noym-timing.img`. Its
+`config.txt` boots `kernel8-rpi4-noym-timing.img`; the one in `build/card` boots `kernel8-rpi4.img`.
+Every file read back from the card matches the PC's copy. Before it was formatted, both copies of
+its file table were damaged and Windows logged disk errors for it, event 51. The cause is not known:
+the card, the reader or the USB port. If the card fails again, test it in another reader first. The
+8 GB card holds the kernels from before the display moved to core 1.
 
 PLAN phase 6, step 3 is built and not yet run: `host_file_write` in `host/circle/files.cpp` flushes
 each write. The kernel images are 828,576 (Pi 4), 791,184 (QEMU) and 808,784 (Pi 3B) bytes. The
