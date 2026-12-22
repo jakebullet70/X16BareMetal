@@ -8,15 +8,22 @@
 // Circle maps the frame buffer as device memory, which the CPU writes slowly and must not write
 // unaligned. The frame is drawn into a picture in normal memory, and CBcmFrameBuffer::SetArea
 // copies the picture to the frame buffer, by DMA unless SCREEN_DMA_BURST_LENGTH is off, as in
-// QEMU. The DMA runs while the core works on the next frame, so a frame shows one display frame
-// after it is drawn.
+// QEMU.
+//
+// Core 0 draws and core 1 shows. host_frame draws a picture, hands it over and returns, so the
+// display never holds up the X16. VideoRun copies the picture, waits for the vertical sync and
+// shows it. A frame that core 1 has no time for is dropped; without a new one, the last one stays.
 
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <circle/atomic.h>
 #include <circle/bcmpropertytags.h>
 #include <circle/chargenerator.h>
 #include <circle/cputhrottle.h>
+#include <circle/spinlock.h>
+#include <circle/string.h>
+#include <circle/synchronize.h>
 #include "kernel.h"
 #include "host.h"
 
@@ -25,11 +32,21 @@
 #error "host_frame needs Circle built with DEPTH=32"
 #endif
 
+#ifndef ARM_ALLOW_MULTI_CORE
+#error "VideoRun needs circle-stdlib configured with ARM_ALLOW_MULTI_CORE"
+#endif
+
 #define SOURCE_WIDTH 640
 #define SOURCE_HEIGHT 480
 
 // One buffer on the display, one that the display may still be leaving, and one to copy into.
 #define BUFFERS 3
+
+// One picture for core 0 to draw in, one for core 1 to copy from, and one between them.
+#define PICTURES 3
+#define FRESH 4		// Set in spare while core 1 has not taken that picture.
+
+#define STATUS_SIZE 160	// The longest status line, with its end.
 
 // A DMA source is aligned to the cache line, 64 bytes on the Pi 3 and 4, in address and size.
 #define CACHE_LINE 64
@@ -43,52 +60,87 @@ static const char from[] = "video";
 static CScreenDevice *screen;
 static CLogTee *log_tee;
 
+// start sets these on core 0 before it hands over the first picture. They do not change after.
 static bool started;
 static CBcmFrameBuffer *fb;	// BUFFERS buffers, one above the other; 0 until the first frame.
 static unsigned fb_height;	// The height of one buffer.
-static unsigned filled;		// The buffer copied into last; 0 is the top one.
-static volatile bool copying;	// The DMA is reading picture. copy_done clears it, in the interrupt.
-static uint32_t *picture;	// The frame, in normal memory; 0 until the first frame.
+static uint32_t *pictures[PICTURES];	// Frames, in normal memory; the last is 0 until all are there.
 static CDisplay::TArea area;	// Where the picture goes in the top buffer.
 static unsigned cols, rows;	// The source columns and rows that fit the frame buffer.
 static CCharGenerator *font;
 static uint32_t *status;	// One line of text, the buffer's width; 0 when it does not fit.
 static CDisplay::TArea status_area;	// Where the line goes in the top buffer.
 
-#ifdef X16BM_TIMING
-// The parts of a frame's time, summed in microseconds since the last status line. CORE is all the
-// time outside host_frame: the X16, the sound, host_poll and the core's own wait at full speed.
-// COPY is the time to start the copy, and any wait for the last one to end.
-enum { CORE, DRAW, WAIT, COPY, SWAP, PARTS };
-static uint64_t part_sum[PARTS];
-static uint64_t part_start;	// 0 until the first frame.
-static unsigned part_frames;
-static bool status_over;	// The line goes over the top of the frame: the black has no room.
-static bool status_drawn;	// status holds a line.
+static unsigned drawing = 0;	// The picture that core 0 draws in.
+static volatile int spare = 1;	// The picture between the cores, plus FRESH. Each core swaps it for its own.
+static unsigned showing = 2;	// The picture that core 1 copies from.
+static unsigned filled;		// The buffer copied into last; 0 is the top one. For core 1.
 
-// Adds the time since the last call to a part.
+static CSpinLock status_lock(TASK_LEVEL);	// Guards status_text.
+static char status_text[STATUS_SIZE];
+static volatile int status_new;	// status_text holds a line that core 1 has not drawn.
+
+#ifdef X16BM_TIMING
+// The parts of a frame's time, in microseconds since the last status line. Each core times its own.
+// On core 0, CORE is the time outside host_frame less the wait in host_delay: the X16, the sound and
+// host_poll. DRAW is host_frame. On core 1, COPY is the copy, WAIT the vertical sync and SWAP the
+// flip. Its wait for a new picture is not counted.
+enum { CORE, DRAW, COPY, WAIT, SWAP, PARTS };
+
+struct Clock
+{
+	uint64_t sum[PARTS];
+	uint64_t start;		// 0 until the first call.
+	unsigned frames;
+};
+static Clock core_clock;	// For core 0.
+static Clock show_clock;	// For core 1.
+static bool status_over;	// The line goes over the top of the frame: the black has no room.
+static bool status_drawn;	// status holds a line. For core 1.
+
+// Adds the time since the clock's last call to a part.
 static void
-part_end(unsigned part)
+part_end(Clock *clock, unsigned part)
 {
 	uint64_t now = host_micros();
-	if (part_start)
-		part_sum[part] += now - part_start;
-	part_start = now;
+	if (clock->start)
+		clock->sum[part] += now - clock->start;
+	clock->start = now;
 }
 
-// Writes the title, the frame buffer's size, each part's average in milliseconds, the CPU's measured
-// clock, its temperature and the firmware's throttle flags, then clears the sums. In the flags, bit
-// 0 is low voltage now, bit 1 a capped clock, bit 2 throttled and bit 3 the soft temperature limit.
-// Bits 16 to 19 say the same has happened since the Pi started.
-static void
-timing_text(char *out, size_t size, const char *title)
+// Returns a sum's average for a frame, in tenths of a millisecond.
+static unsigned
+tenths(const Clock *clock, uint64_t sum)
 {
-	unsigned tenths[PARTS];
-	for (unsigned i = 0; i < PARTS; i++) {
-		tenths[i] = part_frames ? (unsigned)(part_sum[i] / part_frames / 100) : 0;
-		part_sum[i] = 0;
-	}
-	part_frames = 0;
+	return clock->frames ? (unsigned)(sum / clock->frames / 100) : 0;
+}
+
+// Writes the title, the frame buffer's size and core 0's times in milliseconds, then clears them.
+// REST is the wait in host_delay, the time to spare at full speed. Runs on core 0.
+static void
+core_text(char *out, size_t size, const char *title)
+{
+	// The sum of CORE holds the wait too.
+	unsigned rest = tenths(&core_clock, delay_sum);
+	unsigned core = tenths(&core_clock, core_clock.sum[CORE] - delay_sum);
+	unsigned draw = tenths(&core_clock, core_clock.sum[DRAW]);
+	snprintf(out, size, "%s %ux%u core %u.%u draw %u.%u rest %u.%u", title, fb->GetWidth(),
+		fb->GetHeight(), core / 10, core % 10, draw / 10, draw % 10, rest / 10, rest % 10);
+	core_clock.sum[CORE] = core_clock.sum[DRAW] = 0;
+	core_clock.frames = 0;
+	delay_sum = 0;
+}
+
+// Adds core 1's times in milliseconds, the frames it showed, the CPU's measured clock, its
+// temperature and the firmware's throttle flags, then clears the times. In the flags, bit 0 is low
+// voltage now, bit 1 a capped clock, bit 2 throttled and bit 3 the soft temperature limit. Bits 16
+// to 19 say the same has happened since the Pi started. Runs on core 1.
+static void
+show_text(CString *line)
+{
+	unsigned copy = tenths(&show_clock, show_clock.sum[COPY]);
+	unsigned wait = tenths(&show_clock, show_clock.sum[WAIT]);
+	unsigned swap = tenths(&show_clock, show_clock.sum[SWAP]);
 
 	// A mask of 0 leaves the firmware's flags as they are.
 	CBcmPropertyTags tags;
@@ -101,16 +153,18 @@ timing_text(char *out, size_t size, const char *title)
 	if (!tags.GetTag(PROPTAG_GET_THROTTLED, &throttled, sizeof throttled, 4))
 		throttled.nValue = 0xFFFFFFFF;
 
-	snprintf(out, size,
-		"%s %ux%u core %u.%u draw %u.%u wait %u.%u copy %u.%u swap %u.%u %u MHz %u C flags %x", title,
-		fb->GetWidth(), fb->GetHeight(), tenths[CORE] / 10, tenths[CORE] % 10,
-		tenths[DRAW] / 10, tenths[DRAW] % 10, tenths[WAIT] / 10, tenths[WAIT] % 10,
-		tenths[COPY] / 10, tenths[COPY] % 10, tenths[SWAP] / 10, tenths[SWAP] % 10,
+	CString text;
+	text.Format(" copy %u.%u wait %u.%u swap %u.%u shown %u %u MHz %u C flags %x", copy / 10,
+		copy % 10, wait / 10, wait % 10, swap / 10, swap % 10, show_clock.frames,
 		(unsigned)(clock.nRate / 1000000), CCPUThrottle::Get()->GetTemperature(),
 		(unsigned)throttled.nValue);
+	line->Append(text);
+
+	show_clock.sum[COPY] = show_clock.sum[WAIT] = show_clock.sum[SWAP] = 0;
+	show_clock.frames = 0;
 }
 #else
-#define part_end(part)
+#define part_end(clock, part)
 #endif
 
 void
@@ -144,8 +198,8 @@ clear_buffers(unsigned width, unsigned height)
 	return true;
 }
 
-// Takes the screen from the log, sets up the buffers and allocates the picture. Leaves
-// picture at 0 when a step fails.
+// Takes the screen from the log, sets up the buffers and allocates the pictures. Leaves the last
+// picture at 0 when a step fails. Runs on core 0, before core 1 has work.
 //
 // Trap: the new frame buffer replaces the screen device's in the firmware. The screen device
 // still points at the old one and must not draw again.
@@ -190,11 +244,13 @@ start(void)
 	area.y2 = area.y1 + rows - 1;
 
 	size_t bytes = dma_size((size_t)cols * rows * 4);
-	picture = (uint32_t *)aligned_alloc(CACHE_LINE, bytes);
-	if (!picture) {
-		CLogger::Get()->Write(from, LogError, "Cannot allocate %u bytes for the picture",
-			(unsigned)bytes);
-		return;
+	for (unsigned i = 0; i < PICTURES; i++) {
+		pictures[i] = (uint32_t *)aligned_alloc(CACHE_LINE, bytes);
+		if (!pictures[i]) {
+			CLogger::Get()->Write(from, LogError, "Cannot allocate %u bytes for a picture",
+				(unsigned)bytes);
+			return;
+		}
 	}
 	CLogger::Get()->Write(from, LogNotice, "Display %ux%u, buffer %ux%u, frame %ux%u at %u,%u",
 		display_width, display_height, width, height, cols, rows, area.x1, area.y1);
@@ -214,25 +270,91 @@ start(void)
 	status_area.y2 = status_area.y1 + line_height - 1;
 }
 
+// Wakes core 1 after a change to spare or status_new.
+static void
+wake(void)
+{
+	DataSyncBarrier();
+	SendEvent();
+}
+
 void
 VideoStatus(const char *text)
 {
 	if (!status)
 		return;
+	status_lock.Acquire();
 #ifdef X16BM_TIMING
-	char line[160];
-	timing_text(line, sizeof line, text);
-	text = line;
-	CLogger::Get()->Write(from, LogNotice, "%s", text);
+	core_text(status_text, sizeof status_text, text);
+#else
+	snprintf(status_text, sizeof status_text, "%s", text);
+#endif
+	status_lock.Release();
+	AtomicSet(&status_new, 1);
+	wake();
+}
+
+void
+host_frame(const uint8_t *pixels)
+{
+	if (!started) {
+		started = true;
+		start();
+	}
+	if (!pictures[PICTURES - 1])
+		return;
+	part_end(&core_clock, CORE);
+
+	uint32_t *dst = pictures[drawing];
+	for (unsigned y = 0; y < rows; y++, pixels += SOURCE_WIDTH * 4)
+		for (unsigned x = 0; x < cols; x++) {
+			uint32_t pixel;
+			memcpy(&pixel, pixels + x * 4, 4);
+			*dst++ = pixel | OPAQUE;
+		}
+
+	// The picture that comes back is one core 1 is done with, or one it had no time to show.
+	drawing = AtomicExchange(&spare, drawing | FRESH) & ~FRESH;
+	wake();
+#ifdef X16BM_TIMING
+	core_clock.frames++;
+#endif
+	part_end(&core_clock, DRAW);
+}
+
+// Everything below runs on core 1. It does not call newlib, whose state belongs to core 0.
+
+// Copies pixels to an area of one buffer.
+static void
+copy(const CDisplay::TArea &where, unsigned buffer, const uint32_t *pixels)
+{
+	CDisplay::TArea target = where;
+	target.y1 += buffer * fb_height;
+	target.y2 += buffer * fb_height;
+	fb->SetArea(target, pixels);
+}
+
+// Draws the line that VideoStatus left, in every buffer, so it stays through each flip.
+static void
+draw_status(void)
+{
+	AtomicSet(&status_new, 0);
+	status_lock.Acquire();
+	CString line(status_text);
+	status_lock.Release();
+#ifdef X16BM_TIMING
+	show_text(&line);
+	CLogger::Get()->Write(from, LogNotice, "%s", (const char *)line);
 	status_drawn = true;
 #endif
+	const char *text = line;
 	unsigned width = status_area.x2 + 1;
 	unsigned line_height = font->GetCharHeight();
 	unsigned char_width = font->GetCharWidth();
 	for (size_t i = 0; i < (size_t)width * line_height; i++)
 		status[i] = OPAQUE;
 
-	unsigned length = strlen(text);
+	unsigned length = line.GetLength();
 	if (length > width / char_width)
 		length = width / char_width;
 	unsigned left = (width - length * char_width) / 2;
@@ -245,70 +367,38 @@ VideoStatus(const char *text)
 					dst[x] = STATUS_COLOR;
 		}
 
-	// Every buffer, so the line stays through each flip. SetArea waits for a copy that is running.
-	for (unsigned i = 0; i < BUFFERS; i++) {
-		CDisplay::TArea target = status_area;
-		target.y1 += i * fb_height;
-		target.y2 += i * fb_height;
-		fb->SetArea(target, status);
-	}
-}
-
-// Runs in the DMA interrupt.
-static void
-copy_done(void *)
-{
-	copying = false;
+	for (unsigned i = 0; i < BUFFERS; i++)
+		copy(status_area, i, status);
 }
 
 void
-host_frame(const uint8_t *pixels)
+VideoRun(void)
 {
-	if (!started) {
-		started = true;
-		start();
-	}
-	if (!picture)
-		return;
-	part_end(CORE);
-
-	// Past this point picture is free, and the buffer filled holds a whole frame.
-	while (copying)
-		;
-	part_end(COPY);
-
-	uint32_t *dst = picture;
-	for (unsigned y = 0; y < rows; y++, pixels += SOURCE_WIDTH * 4)
-		for (unsigned x = 0; x < cols; x++) {
-			uint32_t pixel;
-			memcpy(&pixel, pixels + x * 4, 4);
-			*dst++ = pixel | OPAQUE;
-		}
-
-	// Show the buffer that the last call filled, then start the copy into the one after it. That
-	// one left the display a whole vertical sync ago. The wait blocks the core for up to one display
-	// frame.
-	part_end(DRAW);
-	fb->WaitForVerticalSync();
-	part_end(WAIT);
-	fb->SetVirtualOffset(0, filled * fb_height);
-	part_end(SWAP);
-
-	filled = (filled + 1) % BUFFERS;
-	CDisplay::TArea target = area;
-	target.y1 += filled * fb_height;
-	target.y2 += filled * fb_height;
-	copying = true;
-	fb->SetArea(target, picture, copy_done);
+	for (;;) {
+		// An event sent between the test and the wait ends the wait at once.
+		while (!(AtomicGet(&spare) & FRESH) && !AtomicGet(&status_new))
+			WaitForEvent();
+		if (AtomicGet(&status_new))
+			draw_status();
+		if (!(AtomicGet(&spare) & FRESH))
+			continue;
 #ifdef X16BM_TIMING
-	// This SetArea waits for the copy, so COPY then holds the whole copy.
-	if (status_over && status_drawn) {
-		CDisplay::TArea over = status_area;
-		over.y1 += filled * fb_height;
-		over.y2 += filled * fb_height;
-		fb->SetArea(over, status);
-	}
-	part_frames++;
+		show_clock.start = host_micros();
 #endif
-	part_end(COPY);
+
+		// The buffer after the last one filled left the display a whole vertical sync ago.
+		showing = AtomicExchange(&spare, showing) & ~FRESH;
+		filled = (filled + 1) % BUFFERS;
+		copy(area, filled, pictures[showing]);
+#ifdef X16BM_TIMING
+		if (status_over && status_drawn)
+			copy(status_area, filled, status);
+		show_clock.frames++;
+#endif
+		part_end(&show_clock, COPY);
+		fb->WaitForVerticalSync();
+		part_end(&show_clock, WAIT);
+		fb->SetVirtualOffset(0, filled * fb_height);
+		part_end(&show_clock, SWAP);
+	}
 }

@@ -61,6 +61,12 @@ CKernel::Initialize(void)
 		InputAttach(&m_usb);
 	else
 		m_logger.Write(from, LogError, "Cannot start USB");
+
+	// Last, so that core 0 has made its firmware calls.
+	if (!m_cores.Initialize()) {
+		m_logger.Write(from, LogError, "Cannot start the other CPU cores");
+		return false;
+	}
 	return true;
 }
 

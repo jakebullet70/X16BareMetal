@@ -6,7 +6,7 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
 
 - The folder is set up. `core/` holds the copied x16-emulator files. The project code is `Makefile`
   and `stub/`.
-- The folder is a git repo. The last commit is `440c2b4`. `.gitignore` names `upstream/` and `build/`.
+- The folder is a git repo. `git log` gives the last commit. `.gitignore` names `upstream/` and `build/`.
 - `upstream/Maverick-Shark_bmc64` is a shallow clone, read for PLAN section 7. It is 151 MB,
   checked out at branch `3.6`, commit `9820e93`.
 - `payload/` holds 6502DOS 0.1.3 Beta 3: `6502DOS.ROM`, `SD.IMG`, `LICENSE` and `NOTICE`, copied
@@ -148,14 +148,21 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
   the screen stays blank in QEMU. With it, the log shows on QEMU's screen.
 - `upstream/circle-stdlib-pi3` is a copy of `upstream/circle-stdlib`, configured with `-r 3 -p
   aarch64-none-elf-` for the Pi 3B. It gives `RASPPI = 3`, `AARCH = 64` and `-mcpu=cortex-a53`.
-- In each of the three circle-stdlib copies, `libs/circle/Config.mk`'s `DEFINE` line starts
-  `-DDEPTH=32`, added by hand. Circle's library, the addons and the kernel compile with it.
-  `lib/screen.o`, `lib/bcmframebuffer.o` and `lib/2dgraphics.o` were rebuilt with it, by
-  `make -C libs/circle/lib -j16 EXTRAINCLUDE="-isystem <copy>/install/aarch64-none-circle/include"`.
-  No addon and no newlib file uses `DEPTH`.
-- **Trap.** `DEPTH` is compiled into `libcircle.a`; a kernel that defines it alone disagrees with
-  the library. `configure` rewrites `Config.mk`: a new `configure` run takes `-o DEPTH=32` as
-  well.
+- Each of the three circle-stdlib copies is configured with `-o ARM_ALLOW_MULTI_CORE -o DEPTH=32`
+  after the options above. newlib, Circle, the addons and the kernel all compile with both.
+- **Trap.** Set `ARM_ALLOW_MULTI_CORE` through `configure`, never in `Config.mk` alone. It changes
+  the size of `CSpinLock`, and newlib's file table holds two. A newlib built without it disagrees
+  with `libcircle.a`. `DEPTH` is compiled into `libcircle.a` too.
+- **Trap.** Circle fills its one buffer for firmware property calls before it takes the lock. Two
+  cores that make such calls at the same time spoil each other's. From the X16's first frame, only
+  core 1 makes them. `CCPUThrottle` and most of `CBcmFrameBuffer` make them.
+- Core 0 runs the X16 and takes every interrupt. Core 1 runs `VideoRun` in
+  `host/circle/video.cpp`. Cores 2 and 3 sleep. `CCores` in `kernel.h` starts them, last in
+  `CKernel::Initialize`.
+- `host_frame` draws into one of three pictures on core 0, swaps it with the spare picture and
+  returns. `VideoRun` takes the spare picture, copies it to a hidden buffer, waits for the vertical
+  sync and shows the buffer. `VideoStatus` leaves its text for core 1 to draw. The code on core 1
+  does not call newlib.
 - **Trap.** Circle's translation table maps memory above the ARM's share, the GPU's share with the
   frame buffer, as device memory: uncached, and an unaligned access faults. A CPU loop into the
   frame buffer is slow. Draw in normal memory and copy with `CBcmFrameBuffer::SetArea`.
@@ -427,6 +434,13 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
 | X16BareMetal kernel, Pi 4, clean, frame timing with the CPU clock | In `host/circle`, `make clean TIMING=1`, then `make -j16 TIMING=1` | 8.7 s |
 | X16BareMetal kernel, Pi 4, clean, frame timing, background copy | In `host/circle`, `make clean TIMING=1`, then `make -j16 TIMING=1` | 8.8 s |
 | X16BareMetal kernel, Pi 4, clean, background copy | In `host/circle`, `make clean`, then `make -j16` | 8.7 s |
+| circle-stdlib `configure`, Pi 4, multi-core | In `upstream/circle-stdlib`, `bash ../../tools/csconf.sh -r 4 -p aarch64-none-elf- -o ARM_ALLOW_MULTI_CORE -o DEPTH=32` | 23.4 s |
+| circle-stdlib, newlib, Circle and addons, Pi 4, multi-core | In `upstream/circle-stdlib`, `make clean` (22.7 s), then `make -j16 MAKEINFO=true` | 237.6 s |
+| circle-stdlib, newlib, Circle and addons, Pi 3B and QEMU side by side, multi-core | In each copy, `make clean` (25 s), then `make -j8 MAKEINFO=true` | 273.6 s and 279.2 s |
+| X16BareMetal kernel, Pi 4, clean, frame timing, display on core 1 | In `host/circle`, `make clean TIMING=1`, then `make -j16 TIMING=1` | 8.3 s |
+| X16BareMetal kernel, Pi 4, clean, display on core 1 | In `host/circle`, `make clean`, then `make -j16` | 8.2 s |
+| X16BareMetal kernel, Pi 3B, clean, display on core 1 | In `host/circle`, `make clean PI3=1`, then `make -j16 PI3=1` | 8.8 s |
+| X16BareMetal kernel, Pi 3 QEMU, clean, display on core 1 | In `host/circle`, `make clean QEMU=1`, then `make -j16 QEMU=1` | 8.9 s |
 
 ## Open questions
 
@@ -593,6 +607,22 @@ On the Pi 4 at the `C:\>` prompt, the timing kernel with the background copy run
 `core` 13.5, `draw` 0.9, `wait` 2.5, `copy` 0.0, `swap` 0.1, 1500 MHz, 57 C, flags 0. The work is 14.5
 ms of the 16.7 ms display frame. The likely cause of the missing 3% is a few frames that pass 16.7 ms
 and then wait for the next vertical sync; it is not measured. Tearing is not yet reported.
+
+The display now runs on core 1, which replaces the background copy described above. On the Pi 4 at
+1920 by 1080 the timing kernel runs at full speed: `core` 13.4, `draw` 1.0, `rest` 2.3, `copy` 3.9,
+`wait` 9.5, `swap` 0.1, `shown` 298, 1500 MHz, 62 C, flags 0. A pause of 2 s takes 2 s. `core` no
+longer holds the wait in `host_delay`; `rest` is that wait, the time to spare on core 0. `copy`,
+`wait` and `swap` are core 1's. `shown` counts the frames shown since the last line, about 5 s.
+Tearing while `DIR` scrolls is not yet reported. The kernel images are 832,192 (Pi 4), 832,320
+(Pi 4, `TIMING=1`), 810,384 (Pi 3B) and 794,848 (QEMU) bytes. The Pi 3B and QEMU kernels are built
+and not yet run. The `NOYM=1` kernels are from before this step, and so are the kernels in
+`build/card3`. `build/card` and the 32 GB SD card hold the new Pi 4 kernels; the card boots the
+timing one.
+
+Next, proposed and not yet approved: a Pi 4 kernel with `NOYM=1 TIMING=1`, whose `rest` against 2.3
+gives the YM2151's cost. After it, the sound moves to core 2, then VERA's line drawing to core 3.
+These are for the Pi 3B, where core 0's work is not expected to fit in a frame. No Pi 3B is at hand
+to measure it.
 
 The user's 32 GB SD card, one FAT32 partition labelled `X16BM`, holds `build/card` and the timing
 kernel as `kernel8-rpi4-timing.img`. Its `config.txt` boots the timing kernel; the one in

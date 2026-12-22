@@ -3,6 +3,13 @@
 // screen and the serial port. From the core's first frame, the X16's picture holds the screen, and
 // the log and the core's output go to the serial port only.
 
+//
+// Core 0 runs the X16 and takes every interrupt. Core 1 runs VideoRun. Cores 2 and 3 sleep.
+//
+// Trap: Circle fills the one buffer for its firmware property calls before it takes the lock, so
+// two cores must not make those calls at the same time. From the X16's first frame, only core 1
+// makes them. They include CCPUThrottle's calls and most of CBcmFrameBuffer's.
+
 #ifndef KERNEL_H
 #define KERNEL_H
 
@@ -15,6 +22,8 @@
 #include <circle/interrupt.h>
 #include <circle/koptions.h>
 #include <circle/logger.h>
+#include <circle/memory.h>
+#include <circle/multicore.h>
 #include <circle/screen.h>
 #include <circle/serial.h>
 #include <circle/timer.h>
@@ -42,9 +51,17 @@ private:
 // it. The first frame takes the screen from the tee. Call it before the core runs.
 void VideoAttach(CScreenDevice *screen, CLogTee *log);
 
-// Writes one line of text in the black above the frame, in place of the last. Does nothing before
-// the first frame or when the line does not fit.
+// Has core 1 write one line of text in the black above the frame, in place of the last. Does
+// nothing before the first frame or when the line does not fit. Call it on core 0.
 void VideoStatus(const char *text);
+
+// Shows the frames that host_frame draws. Runs on core 1 and never returns.
+void VideoRun(void);
+
+#ifdef X16BM_TIMING
+// The time spent in host_delay, in microseconds, since the last status line. In clock.cpp.
+extern uint64_t delay_sum;
+#endif
 
 // The usage of the modifier in bit 0 of a boot report's modifier byte. Bit n is this plus n.
 #define USAGE_MODIFIERS 0xE0
@@ -55,6 +72,18 @@ int KeyNumber(u8 usage);
 // Gives host_poll, in input.cpp, the USB controller, built with plug-and-play on. Call it after
 // the controller starts and before the core runs. Without it, host_poll delivers no keys.
 void InputAttach(CUSBHCIDevice *usb);
+
+// Starts cores 1 to 3. A core whose Run returns sleeps.
+class CCores : public CMultiCoreSupport
+{
+public:
+	CCores(void) : CMultiCoreSupport(CMemorySystem::Get()) {}
+	void Run(unsigned core) override
+	{
+		if (core == 1)
+			VideoRun();
+	}
+};
 
 class CKernel
 {
@@ -87,6 +116,7 @@ private:
 	CEMMCDevice m_emmc;
 	FATFS m_fs;
 	CConsole m_console;
+	CCores m_cores;
 };
 
 #endif
