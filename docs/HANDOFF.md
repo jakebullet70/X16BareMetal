@@ -6,7 +6,7 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
 
 - The folder is set up. `core/` holds the copied x16-emulator files. The project code is `Makefile`
   and `stub/`.
-- The folder is a git repo. The last commit is `3075f1f`. `.gitignore` names `upstream/` and `build/`.
+- The folder is a git repo. The last commit is `bc0317a`. `.gitignore` names `upstream/` and `build/`.
 - `upstream/Maverick-Shark_bmc64` is a shallow clone, read for PLAN section 7. It is 151 MB,
   checked out at branch `3.6`, commit `9820e93`.
 - `payload/` holds 6502DOS 0.1.3 Beta 3: `6502DOS.ROM`, `SD.IMG`, `LICENSE` and `NOTICE`, copied
@@ -69,8 +69,11 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
   from the same commit: `bootcode.bin`, `start.elf` and `fixup.dat`. A 64-bit kernel on the Pi 3B
   needs no arm stub.
 - `build/card02` holds a Pi 4 card for `02-screenpixel`: the firmware, the arm stub, the kernel and
-  `host/circle/config.txt`. `build/card` holds the same for the X16BareMetal kernel, with
-  `6502DOS.ROM`. Each folder's files go in the root of a FAT32 card.
+  `host/circle/config.txt`. Each card folder's files go in the root of a FAT32 card.
+- `build/card` holds a Pi 4 card: the Pi 4 boot files, `LICENCE.broadcom`, the arm stub,
+  `host/circle/config.txt`, `build/circle/kernel8-rpi4.img`, `build/circle-noym/kernel8-rpi4.img`
+  as `kernel8-rpi4-noym.img`, and `payload/6502DOS.ROM` and `payload/SD.IMG`. `config.txt` boots
+  `kernel8-rpi4.img`; a commented line in it names `kernel8-rpi4-noym.img`.
 - `build/card3` holds a Pi 3B card: the Pi 3B boot files, `LICENCE.broadcom`,
   `host/circle/config-pi3.txt` as `config.txt`, `build/circle-pi3/kernel8.img`,
   `build/circle-pi3-noym/kernel8.img` as `kernel8-noym.img`, and `payload/6502DOS.ROM` and
@@ -130,6 +133,8 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
   aarch64-none-elf-` for the Pi 3B. It gives `RASPPI = 3`, `AARCH = 64` and `-mcpu=cortex-a53`.
 - **Trap.** MSYS2's login shell has no `git` on PATH. `git clean` in a copy of circle-stdlib runs
   from Git Bash; run in MSYS2 it fails, and newlib's configure then stops on the copied `build`.
+- **Trap.** `make` in `host/circle` runs in MSYS2 MINGW64. Run from Git Bash, it stops at once
+  with "No rule to make target" for `Rules.mk`.
 - **Trap.** circle-stdlib's generated `Config.mk` holds absolute paths. A copy of the folder still
   builds and cleans the original until `configure` runs in the copy. `configure` needs the tracked
   empty folders `build/circle-newlib` and `install`.
@@ -315,6 +320,7 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
 | X16BareMetal kernel, Pi 3 QEMU, clean, with `CCPUThrottle` | In `host/circle`, `make clean QEMU=1`, then `make -j16 QEMU=1` | 8.6 s |
 | X16BareMetal kernel, Pi 3B, clean | In `host/circle`, `make clean PI3=1`, then `make -j16 PI3=1` | 8.7 s |
 | X16BareMetal kernel, Pi 3B, clean, no YM2151 | In `host/circle`, `make clean PI3=1 NOYM=1`, then `make -j16 PI3=1 NOYM=1` | 8.0 s |
+| X16BareMetal kernel, Pi 4, clean, no YM2151, with `CCPUThrottle` | In `host/circle`, `make clean NOYM=1`, then `make -j16 NOYM=1` | 8.5 s |
 
 ## Open questions
 
@@ -346,16 +352,21 @@ measure in `timing.c` runs on 5 s. Step 5 is the `NOYM=1` build. Step 4 passes i
 the `CCPUThrottle` change: the QEMU line above on `build/QPI.IMG` logged "Read SD:/6502DOS.ROM:
 147456 bytes", "SD card attached." and then `x16` lines at 24%, 25% and 19%, 5 s apart. QEMU's
 percentage says nothing of the Pi's. Step 5 and the `CCPUThrottle` change are untested; in QEMU,
-`build/circle-qemu-noym/kernel8.img` must add "This build leaves out the YM2151". The kernels in `build/card02` and `build/card` are the phase 2
-kernels; the Pi test of phase 2 still applies to them.
+`build/circle-qemu-noym/kernel8.img` must add "This build leaves out the YM2151". The kernel in
+`build/card02` is the phase 2 kernel; the Pi test of phase 2 still applies to it.
 
 The target is the Pi 3B. The kernel asks for the CPU's maximum clock and logs it. `build/card3` is
 the Pi 3B card, untested. On the Pi 3B, the screen must show "CPU clock 1200 MHz, maximum 1200
 MHz", "SD card attached." and an `x16` line with a percentage every 5 s. Booting
 `kernel8-noym.img` instead, by `config.txt`, gives the speed without the YM2151; the gap is
-ymfm's cost. These percentages are the phase 3 answer for the Pi 3B. Next is the Pi 3B test, then
-PLAN phase 4.
+ymfm's cost. These percentages are the phase 3 answer for the Pi 3B. The user has no Pi 3B yet.
+
+`build/card` is the Pi 4 card, untested; it holds the phase 3 kernel with `CCPUThrottle`. On the
+Pi 4, the screen must show the CPU clock equal to its maximum, "Read SD:/6502DOS.ROM: 147456
+bytes", "SD card attached." and an `x16` line with a percentage every 5 s. Booting
+`kernel8-rpi4-noym.img` instead, by `config.txt`, gives the speed without the YM2151. The Pi 4's
+percentages do not answer for the Pi 3B. Next is the Pi 4 test, then PLAN phase 4.
 
 `build/` is not committed. If it is lost, `make -j16` in `host/circle`, with `PI3=1` for the Pi
-3B, rebuilds the kernel. `build/card` is rebuilt from the firmware commit, the arm stub, the
-kernel, `host/circle/config.txt` and `payload/6502DOS.ROM`; `build/card3` from the list above.
+3B and `NOYM=1` for no YM2151, rebuilds the kernel. `build/card` and `build/card3` are rebuilt
+from the lists above.
