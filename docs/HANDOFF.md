@@ -864,22 +864,23 @@ card, and `POWEROFF` in the stock ROM ends with "Safe to turn off the Pi". The t
 frames are the same in the normal build, `DRAW=1`, `CHECK=1`, the threaded build and a queue of 64
 messages, for 8 runs of random VERA writes, `SPRITES`, `MUSIC`, raster effects and sprite collisions.
 
-PLAN phase 10a, step 2 is built: the boot menu's R uses the Pi's own Wi-Fi when the card has a
-`wpa_supplicant.conf`. It is not yet run anywhere: QEMU has no Wi-Fi. The images are 1,425,280 (Pi 4), 1,428,032 (Pi
-4, `TIMING=1`), 1,397,504 (Pi 3B) and 937,392 (QEMU) bytes. The Wi-Fi adds 448 KB, and nothing to the QEMU
-kernels. The 32 GB SD card does not have them. The card needs, once:
+PLAN phase 10a, step 2 is done: the boot menu's R uses the Pi's own Wi-Fi when the card has a
+`wpa_supplicant.conf`. On the Pi 4 it joins the network and shows its address. `SEND.BAT` sends the kernel to it in
+1.1 s, and the Pi saves the file with the right CRC. QEMU has no Wi-Fi. The images are 1,425,280 (Pi 4), 1,428,032
+(Pi 4, `TIMING=1`), 1,397,504 (Pi 3B) and 937,392 (QEMU) bytes. The Wi-Fi adds 448 KB, and nothing to the QEMU
+kernels. The 32 GB SD card boots the new `kernel8-rpi4.img`, which has the gamepads too, and holds the three
+files in `firmware` and `wpa_supplicant.conf`, which the user has filled in. That file holds a password: do not
+read it, copy it or write over it. The card's `SD.IMG` has `GAMEPAD.PRG` in the folder `X16`.
+`build/card-backup` holds the kernel and the `SD.IMG` from before, `kernel8-rpi4-static.img` and
+`SD-2026-12-23-g.IMG`.
 
-- `build/circle/kernel8-rpi4.img`
-- the three `brcmfmac43455-sdio` files from `build/wlan`, in a folder `firmware`
-- `build/wlan/wpa_supplicant.conf`, with the user's country, network name and password
+On the Pi 4 the Pi restarts by itself after `SEND.BAT`, and Escape on the R screen restarts it. R reaches "Ready"
+again after a restart with the power left on. A number key in the menu boots the X16 as before. The way back to
+the menu from a running X16 is the power switch.
 
-The tests, on the Pi 4:
-
-- R in the boot menu shows "Starting the Wi-Fi", the chip's lines from `wlan`, the network's from `wpa`, and then
-  "Ready" with the address.
-- `SEND.BAT` with that address and `build\circle\kernel8-rpi4.img`. The Pi saves the file and restarts with it.
-- R again after that restart, with the power left on. The Wi-Fi chip then starts a second time.
-- A number key in the menu boots the X16 as before.
+The chip takes only the country codes in its `.clm_blob`. The Pi 4's has 117 countries, with `GB`, `US` and most of
+Europe, but not `UA`, `RU` or `BY`. A code it lacks logs `cmd 263 error status -2` and `wlcmd error` after
+"Setting country code to", and the Pi then waits for the network without end.
 
 A wrong password logs "4-Way Handshake failed - pre-shared key may be incorrect". A line of the `.conf` file that
 does not parse shows on the screen as it is, which can be the password. `Invalid country code` and `no firmware
@@ -888,8 +889,8 @@ downloaded.
 
 PLAN phase 10a, step 1 is built: the boot menu's R receives files from the PC, and `SEND.BAT` sends them. All ten
 Pi kernels have it. The images are 977,200 (Pi 4), 979,888 (Pi 4, `TIMING=1`), 946,992 (Pi 3B) and 937,392 (QEMU) bytes,
-93 to 104 KB more than before, for Circle's TCP/IP. The 32 GB SD card does not have them. The user has no switch, so
-the Pi 4's Ethernet port stays untested, and the transfer reaches the user's Pi with step 2, the Wi-Fi.
+93 to 104 KB more than before, for Circle's TCP/IP. The user has no switch, so the Pi 4's Ethernet port stays
+untested.
 
 It passes in QEMU, in a test kernel with the two changes in the trap on QEMU's network above. There
 `SEND.BAT` sends the Pi 4 kernel, a ROM, an empty file, a file of 4 MB and four others. They are the same on
@@ -898,12 +899,11 @@ that goes silent for 10 s, a folder's name and names the card does not take each
 the old file in place. Escape restarts the Pi with and without a network and does nothing during a transfer.
 In the menu, a number key and no key boot as before.
 
-On the Pi 4 without a network, R shows "Waiting for the network", and Escape restarts the Pi. The restart is not
-yet run on a Pi.
+On the Pi 4 without a network, R shows "Waiting for the network", and Escape restarts the Pi.
 
 PLAN phase 9, step 1 is built: the Pi kernels take USB gamepads. It passes in QEMU and is not yet run on a Pi
 or with a real pad. The images are 873,024 (Pi 4), 875,712 (Pi 4, `TIMING=1`), 853,504 (Pi 3B) and 843,968
-(QEMU) bytes. All ten kernels have it. The 32 GB SD card does not.
+(QEMU) bytes. All ten kernels have it.
 
 `samples/GAMEPAD.BAS` tests the pads. It draws a pad for ports 1 and 2 and for the keyboard joystick, `JOY(0)`.
 A button is reversed while it is down and stays green once it has worked. After the twelfth, "ALL 12 WORK"
@@ -1001,7 +1001,7 @@ the menu boots 6502DOS on the Pi 4.
 `samples/` holds eight BASIC listings for the X16 ROM: `SOUND`, `MUSIC`, `MOUSE`, `KEYS`, `CLOCK`,
 `NVRAM`, `SPRITES` and `GAMEPAD`. `tools/mkbas.py build/rom/X16.ROM samples build/samples` turns them into `.PRG`
 files. Their tokens match the ROM's handlers and turn back into the listings. `KEYS`, `CLOCK` and `GAMEPAD`
-are not yet run on a Pi. The 32 GB card's `SD.IMG` holds all but `GAMEPAD` in the folder `X16`;
+are not yet run on a Pi. The 32 GB card's `SD.IMG` holds all eight in the folder `X16`;
 `LOAD"/X16/SOUND.PRG"` loads one.
 `build/card-backup/SD-2026-12-23-c.IMG` is that image from before the folder.
 
