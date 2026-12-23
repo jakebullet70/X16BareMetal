@@ -14,6 +14,10 @@
 //
 // Anyone on the network can send a file while ReceiveFiles runs.
 //
+// It uses the Pi's own Wi-Fi when wpa_supplicant.conf is in the card's root, else the Ethernet port. The
+// driver loads the Wi-Fi chip's program from the card's folder firmware. docs/HANDOFF.md names the files. The
+// network has to take WPA2, and the .conf file has to name the country.
+//
 // The network runs as Circle tasks, on core 0. Circle switches tasks only in a call that waits.
 
 #include <stdio.h>
@@ -25,6 +29,9 @@
 #include <circle/sched/scheduler.h>
 #include <circle/startup.h>
 #include <circle/string.h>
+#include <circle/sysconfig.h>
+#include <wlan/bcm4343.h>
+#include <wlan/hostap/wpa_supplicant/wpasupplicant.h>
 #include "kernel.h"
 
 #define PORT 6502
@@ -32,11 +39,19 @@
 #define ROOT "SD:/"
 #define TEMPORARY ROOT "RECEIVE.TMP"
 #define BACKUP ".bak"
+#define WIFI_CONFIG ROOT "wpa_supplicant.conf"
+#define WIFI_FIRMWARE ROOT "firmware/"
 #define NAME_SIZE 64
 #define CHUNK 65536		// The bytes in one write to the card, whole sectors.
 #define TIMEOUT 10000000	// How long the PC may be silent, in microseconds.
 
 #define USAGE_ESCAPE 0x29
+
+// QEMU's build is for a Pi 3 without USE_SDHOST. It reads the card with the controller that the Wi-Fi chip
+// is on, so starting the Wi-Fi there would cut off the card.
+#if RASPPI >= 4 || defined(USE_SDHOST)
+#define HAS_WIFI
+#endif
 
 static const char from[] = "receive";
 
@@ -281,6 +296,40 @@ private:
 	CNetSubSystem *m_net;
 };
 
+// Starts the network. IsRunning says when it has an address. Returns 0 when it does not start; the log
+// says why.
+static CNetSubSystem *
+start_network(void)
+{
+	TNetDeviceType type = NetDeviceTypeEthernet;
+#ifdef HAS_WIFI
+	FILINFO info;
+	if (f_stat(WIFI_CONFIG, &info) == FR_OK) {
+		type = NetDeviceTypeWLAN;
+		print("Starting the Wi-Fi\n");
+		CBcm4343Device *wifi = new CBcm4343Device(WIFI_FIRMWARE);
+		if (!wifi->Initialize()) {
+			CLogger::Get()->Write(from, LogError, "Cannot start the Wi-Fi with the files in %s",
+				WIFI_FIRMWARE);
+			return 0;
+		}
+	}
+#endif
+	CNetSubSystem *net = new CNetSubSystem(0, 0, 0, 0, HOSTNAME, type);
+	if (!net->Initialize(FALSE)) {
+		CLogger::Get()->Write(from, LogError, "Cannot start the network");
+		return 0;
+	}
+#ifdef HAS_WIFI
+	// It joins the network in a task of its own, and joins again when the network goes away.
+	if (type == NetDeviceTypeWLAN) {
+		CWPASupplicant *supplicant = new CWPASupplicant(WIFI_CONFIG);
+		supplicant->Initialize();
+	}
+#endif
+	return net;
+}
+
 void
 ReceiveFiles(CScreenDevice *s)
 {
@@ -289,14 +338,13 @@ ReceiveFiles(CScreenDevice *s)
 	// The files get their dates from this clock.
 	ClockLoad();
 	new CScheduler;
-	CNetSubSystem *net = new CNetSubSystem(0, 0, 0, 0, HOSTNAME);
-	print("Waiting for the network\n");
-	if (!net->Initialize(FALSE))
-		CLogger::Get()->Write(from, LogError, "Cannot start the network");
+	CNetSubSystem *net = start_network();
+	if (net)
+		print("Waiting for the network\n");
 
 	bool ready = false;
 	while (1) {
-		if (!ready && net->IsRunning()) {
+		if (net && !ready && net->IsRunning()) {
 			ready = true;
 			CString address, line;
 			net->GetConfig()->GetIPAddress()->Format(&address);

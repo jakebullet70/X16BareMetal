@@ -107,7 +107,8 @@ libx16core.a: $(X16_OBJS)
 
 # Rules.mk reads the image's prerequisites before LIBS is set here.
 $(TARGET).img: libx16core.a
-LIBS := libx16core.a $(CIRCLEHOME)/lib/sound/libsound.a $(CIRCLE_STDLIB_LIBS)
+WIFI_LIBS := $(CIRCLEHOME)/addon/wlan/hostap/wpa_supplicant/libwpa_supplicant.a $(CIRCLEHOME)/addon/wlan/libwlan.a
+LIBS := libx16core.a $(CIRCLEHOME)/lib/sound/libsound.a $(WIFI_LIBS) $(CIRCLE_STDLIB_LIBS)
 EXTRACLEAN := $(X16_OBJS) $(X16_OBJS:.o=.d)
 
 -include $(DEPS) $(X16_OBJS:.o=.d)

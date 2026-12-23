@@ -73,6 +73,12 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
   `fixup4.dat`, `bcm2711-rpi-4-b.dtb` and `LICENCE.broadcom`. It also holds the Pi 3B boot files
   from the same commit: `bootcode.bin`, `start.elf` and `fixup.dat`. A 64-bit kernel on the Pi 3B
   needs no arm stub.
+- `build/wlan` holds the Pi 4's Wi-Fi files: `brcmfmac43455-sdio.bin`, `.txt` and `.clm_blob`, 548,728, 2,074
+  and 2,676 bytes. They are from `github.com/RPi-Distro/firmware-nonfree`, the commit
+  `c9d3ae6584ab79d19a4f94ccf701e888f9f87a53` that Circle's `addon/wlan/firmware/Makefile` names, and have the
+  hashes GitHub lists. They go in the folder `firmware` in the card's root. `wpa_supplicant.conf` there is a
+  form for the card's root: the user fills in the country, the network's name and its password on the card.
+  `CARD.BAT` copies none of the four.
 - `build/card02` holds a Pi 4 card for `02-screenpixel`: the firmware, the arm stub, the kernel and
   `host/circle/config.txt`. Each card folder's files go in the root of a FAT32 card.
 - `build/card` holds a Pi 4 card: the Pi 4 boot files, `LICENCE.broadcom`, the arm stub,
@@ -106,12 +112,16 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
   unknown name is logged. `host/circle/x16bm.txt` is the copy for a new card. `CARD.BAT` never writes over
   the one on a card. The log goes to the serial port only once the first frame shows.
 - `host/circle/receive.cpp` is the boot menu's choice R. It starts Circle's scheduler and TCP/IP, gets an
-  address by DHCP under the name `x16bm`, shows it, and takes files on TCP port 6502. It uses the Ethernet
-  port; it has no Wi-Fi yet. A file goes to `RECEIVE.TMP` in the card's root, is read back and compared with
-  the PC's CRC-32, and then gets its name. The file it replaces stays with `.bak` after its name, one
-  generation. Escape restarts the Pi, but not while a file arrives. The only way out of this mode is a
+  address by DHCP under the name `x16bm`, shows it, and takes files on TCP port 6502. It uses the Pi's own
+  Wi-Fi when the card has a `wpa_supplicant.conf`, else the Ethernet port. The Wi-Fi is Circle's `addon/wlan`
+  with its WPA supplicant. It joins WPA2 networks, on 2.4 and 5 GHz, and logs each try to the screen. The
+  QEMU kernels leave it out: there the SD card is on the Wi-Fi chip's controller. A file goes to
+  `RECEIVE.TMP` in the card's root, is read back and compared with the PC's CRC-32, and then gets its name.
+  The file it replaces stays with `.bak` after its name, one generation. Escape restarts the Pi, but not while a file arrives. The only way out of this mode is a
   restart. The menu, and R with it, shows only on a card with two or more `.ROM` files. Anyone on the network
   can send files while the mode is on. Without R, the scheduler and the network do not start.
+- **Trap.** A kernel whose `_end` is past `0x480000` stops before it has a screen. The limit is
+  `KERNEL_MAX_SIZE`, 4 MB, in Circle's `Config.mk`. The largest kernel, `TIMING=1`, ends at `0x407DB8`.
 - `SEND.BAT ADDRESS FILE...` sends files to that mode with `tools/send.py`. They go to the card's root under
   their own names. The Pi restarts after the last one. It does not send an `SD.IMG`: the one on the card holds
   the user's files. The PC opens the connection, so the Windows firewall needs no rule. TFTP answers from
@@ -537,6 +547,7 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
 | X16BareMetal kernels, Pi 4 and QEMU, clean, side by side, gamepads | Both at once, each with `make -j6`, with both `make clean` | 15.0 s for both |
 | The same ten builds, gamepads | As for step 7 | 43.0 s for all |
 | The same ten builds, files over the network | As for step 7 | 43.4 s for all |
+| The same ten builds, Wi-Fi | As for step 7 | 41.4 s for all |
 
 ## Open questions
 
@@ -852,6 +863,28 @@ In QEMU the `DRAW=1` kernels start 6502DOS and run `DIR`, Shift+Ctrl+R restarts 
 card, and `POWEROFF` in the stock ROM ends with "Safe to turn off the Pi". The test host's
 frames are the same in the normal build, `DRAW=1`, `CHECK=1`, the threaded build and a queue of 64
 messages, for 8 runs of random VERA writes, `SPRITES`, `MUSIC`, raster effects and sprite collisions.
+
+PLAN phase 10a, step 2 is built: the boot menu's R uses the Pi's own Wi-Fi when the card has a
+`wpa_supplicant.conf`. It is not yet run anywhere: QEMU has no Wi-Fi. The images are 1,425,280 (Pi 4), 1,428,032 (Pi
+4, `TIMING=1`), 1,397,504 (Pi 3B) and 937,392 (QEMU) bytes. The Wi-Fi adds 448 KB, and nothing to the QEMU
+kernels. The 32 GB SD card does not have them. The card needs, once:
+
+- `build/circle/kernel8-rpi4.img`
+- the three `brcmfmac43455-sdio` files from `build/wlan`, in a folder `firmware`
+- `build/wlan/wpa_supplicant.conf`, with the user's country, network name and password
+
+The tests, on the Pi 4:
+
+- R in the boot menu shows "Starting the Wi-Fi", the chip's lines from `wlan`, the network's from `wpa`, and then
+  "Ready" with the address.
+- `SEND.BAT` with that address and `build\circle\kernel8-rpi4.img`. The Pi saves the file and restarts with it.
+- R again after that restart, with the power left on. The Wi-Fi chip then starts a second time.
+- A number key in the menu boots the X16 as before.
+
+A wrong password logs "4-Way Handshake failed - pre-shared key may be incorrect". A line of the `.conf` file that
+does not parse shows on the screen as it is, which can be the password. `Invalid country code` and `no firmware
+for chipid` name the other two likely faults. On a Pi 3B the chip needs `brcmfmac43430-sdio` files, which are not
+downloaded.
 
 PLAN phase 10a, step 1 is built: the boot menu's R receives files from the PC, and `SEND.BAT` sends them. All ten
 Pi kernels have it. The images are 977,200 (Pi 4), 979,888 (Pi 4, `TIMING=1`), 946,992 (Pi 3B) and 937,392 (QEMU) bytes,
