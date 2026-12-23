@@ -1419,6 +1419,7 @@ show_frame(uint8_t activity_led) // X16BM: split from video_update. The paramete
 bool
 video_update()
 {
+	host_draw_start(); // X16BM
 	frame_done(activity_led); // X16BM
 #ifdef X16BM_CHECK // X16BM
 	draw_check();

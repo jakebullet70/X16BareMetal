@@ -298,7 +298,7 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
   shell with `make -j16`. It uses gcc with `-O3 -flto -Wall -Werror`, C11 and C++17, and takes the
   SDL2 flags from `pkgconf`. It links no zlib. `make clean` removes `build/obj` and `build/x16bm.exe` only.
 - `host/host.h` declares the calls the core makes into the host: `host_start`, `host_stop`,
-  `host_init`, `host_shutdown`, `host_frame`, `host_mouse_grab`, `host_cursor`, `host_title`,
+  `host_init`, `host_shutdown`, `host_draw_start`, `host_frame`, `host_mouse_grab`, `host_cursor`, `host_title`,
   `host_ask_reset`, `host_joystick_count`, `host_joystick_open`, `host_joystick_close`,
   `host_poll`, `host_micros`, `host_delay`,
   `host_audio_open`, `host_audio_close`, `host_audio_write`, `host_audio_space`,
@@ -316,7 +316,7 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
   texture as upstream `video_init` did, and takes the window settings from `main.c`'s globals.
   `host_frame` does not wait for the vertical sync. The window has the default icon and no
   Windows 11 rounded corners. `host_sdl_window` has no caller.
-- `video.c` calls `host_init` in `video_init`, `host_frame` and then `host_poll` in
+- `video.c` calls `host_init` in `video_init`, `host_draw_start`, `host_frame` and then `host_poll` in
   `video_update`, and `host_shutdown` in `video_end`. It grabs the mouse, sets the title and shows
   the stop message box through `host.h`. No core file includes `host/sdl/host_sdl.h`.
 - `main.c` and `video.c` show and hide the mouse pointer with `host_cursor`. `main.c` frees a
@@ -490,6 +490,7 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
 | X16BareMetal kernels, Pi 4 and Pi 4 with frame timing, clean, and `build/x16bm.exe`, 1 object recompiled, side by side, `vram_write` | All three at once, the kernels with `make -j5` and the PC build with `make -j6`, with both `make clean` | 14.2 s for all |
 | X16BareMetal kernels, Pi 4 and Pi 4 with frame timing, clean, `build/x16bm.exe`, partial, and `build/x16bm-draw.exe`, clean, side by side, draw queue | All four at once, the `DRAW=1` build with `make -j6` and the others with `make -j4`, with both `make clean` | 18.1 s for all |
 | X16BareMetal kernels, Pi 4 and Pi 4 with frame timing, clean, `build/x16bm.exe` and `build/x16bm-draw.exe`, partial, and `build/x16bm-check.exe`, clean, side by side, draw check | All five at once, the `CHECK=1` build with `make -j4` and the others with `make -j3`, with both `make clean` | 17.3 s for all |
+| The same five builds, `host_draw_start` | The same | 19.3 s for all |
 
 ## Open questions
 
@@ -778,13 +779,35 @@ then the same programs as for step 2; each count line ends in "0 with a differen
 start, `SPRITES`, `MOUSE` with no mouse input, and a program with FX cache writes to the palette's and
 the sprites' addresses, layer writes, a VERA reset and `RESET` each ran 2,400 frames with no
 difference. A build with a wrong palette message logs it. The check does
-not cover the picture, the sprite collisions or the order of the messages within a frame. Step 4,
-`host_draw_start` on the Pi, is next, on the user's word.
+not cover the picture, the sprite collisions or the order of the messages within a frame.
+
+Phase 8a, step 4 is built and passes in QEMU, not yet run on a Pi. `host_draw_start` in `host/circle/video.cpp` holds the
+set-up for the first frame, which `host_frame` did in its first call. `video_update` calls it on core 0
+before each frame, and only the first call does anything. On the PC it does nothing. The Pi 4 kernels are
+868,480 and 870,720 (`TIMING=1`) bytes. The Pi 3B, QEMU and both Pi 4 `NOYM=1` kernels have it;
+the Pi 3B and QEMU `NOYM=1` kernels do not. In QEMU the log gives way to the X16's picture and Shift+Ctrl+R
+restarts it.
+The 32 GB SD card holds both Pi 4 kernels, and its `config.txt` boots the timing one. The test on the Pi 4: the boot text gives way to the X16's picture, with
+the status line above it, as before, and Shift+Ctrl+R works. Step 5, `video_draw` on core 2, is next,
+on the user's word.
+
+A test host with no window, outside the project, compared a hash of every frame, the CPU's state and
+the X16's low memory between the normal build, `DRAW=1`, `CHECK=1` and `DRAW=1` with `video_draw` on a
+second thread. They are the same for 6502DOS with `HELP`, `DIR`, `SPRITEEDIT` and a reset; for
+`SPRITES`, `MOUSE`, `KEYS`, `SOUND` and `MUSIC`; for programs with FX writes, mid-frame raster effects
+and sprite collisions; and for `-warp`. A queue of 64 messages gives the same. Without the wait at line
+480, the collision test fails. The threads ran on an x86 CPU, which does not test the Arm's weaker memory order.
+
+**Trap.** `render_sprite_line` in `core/video.c` reads past the end of `video_ram` for a sprite whose
+data runs over the top of video memory, as upstream does. Such a sprite's last pixels and its
+collisions come from whatever variable follows, so two builds, or two runs, can differ. Random VERA
+writes show it. With 64 KB of zeros after `video_ram`, 16 runs of random writes are the same in the
+normal build, `DRAW=1` and the threaded build. It is not fixed.
 
 At 1280 by 1024 the timing line covered the top 3 pixel rows of the X16's frame. Circle's
 `GetCharHeight` counts 3 rows of underline space below the font's 16. `host/circle/video.cpp` now uses
 `GetUnderline`, 16 rows, which fit above the frame. Both Pi 4 kernels are built with it and not yet
-run: 868,384 and 870,624 (`TIMING=1`) bytes. The 32 GB SD card holds both, and its `config.txt` boots the timing one.
+run: 868,384 and 870,624 (`TIMING=1`) bytes. The kernels on the 32 GB SD card have it.
 
 `host/circle/bootmenu.cpp` is the boot menu. It shows only when the card's root holds two or more `.ROM`
 files. Shift+Ctrl+R boots the same ROM again, without the menu. The menu is built and not yet run. The

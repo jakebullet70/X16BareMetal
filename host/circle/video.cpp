@@ -1,9 +1,9 @@
 // The Pi host's host_frame. It centers the core's 640 by 480 frame on black and shows it locked to
 // the vertical sync, with three buffers. The frame buffer is the display's size divided by the
 // largest whole number that leaves room for the frame, 960 by 540 on a 1920 by 1080 display. The
-// firmware scales it up to the display. At the first frame the log stops writing to the screen; it
-// still writes to the serial port. VideoStatus writes a line of text, centered in the black above
-// the frame.
+// firmware scales it up to the display. host_draw_start sets this up before the first frame. From
+// then on the log writes to the serial port only. VideoStatus writes a line of text, centered in
+// the black above the frame.
 //
 // Circle maps the frame buffer as device memory, which the CPU writes slowly and must not write
 // unaligned. The frame is drawn into a picture in normal memory, and CBcmFrameBuffer::SetArea
@@ -60,7 +60,7 @@ static const char from[] = "video";
 static CScreenDevice *screen;
 static CLogTee *log_tee;
 
-// start sets these on core 0 before it hands over the first picture. They do not change after.
+// host_draw_start sets these on core 0 before the first picture. They do not change after.
 static bool started;
 static CBcmFrameBuffer *fb;	// BUFFERS buffers, one above the other; 0 until the first frame.
 static unsigned fb_height;	// The height of one buffer.
@@ -211,13 +211,18 @@ clear_buffers(unsigned width, unsigned height)
 }
 
 // Takes the screen from the log, sets up the buffers and allocates the pictures. Leaves the last
-// picture at 0 when a step fails. Runs on core 0, before core 1 has work.
+// picture at 0 when a step fails, and host_frame then shows nothing. Runs on core 0, before core 1
+// has work: it calls newlib and the firmware.
 //
 // Trap: the new frame buffer replaces the screen device's in the firmware. The screen device
 // still points at the old one and must not draw again.
-static void
-start(void)
+void
+host_draw_start(void)
 {
+	if (started)
+		return;
+	started = true;
+
 	// Cursor invisible, cursor home, clear to the end of the screen.
 	static const char clear[] = "\x1b[?25l\x1b[H\x1b[J";
 	screen->Write(clear, sizeof clear - 1);
@@ -310,10 +315,6 @@ VideoStatus(const char *text)
 void
 host_frame(const uint8_t *pixels)
 {
-	if (!started) {
-		started = true;
-		start();
-	}
 	if (!pictures[PICTURES - 1])
 		return;
 	part_end(&core_clock, CORE);

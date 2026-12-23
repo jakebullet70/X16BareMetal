@@ -27,6 +27,10 @@ bool host_init(void);
 // Closes what host_init opened.
 void host_shutdown(void);
 
+// Sets up what host_frame needs. The core calls it before each frame, on the machine's core; only the
+// first call does anything. An error before it still shows on the Pi's screen.
+void host_draw_start(void);
+
 // Shows one frame. pixels holds 640 by 480 pixels, row by row from the top, 4 bytes a pixel: blue,
 // green, red, then a byte the host ignores. A host may wait for the display's vertical sync before
 // it returns; the SDL host does not.

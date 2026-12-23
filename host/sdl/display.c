@@ -1,5 +1,5 @@
-// The SDL host's display: host_init, host_shutdown, host_frame, host_mouse_grab, host_cursor,
-// host_title and host_ask_reset.
+// The SDL host's display: host_init, host_shutdown, host_draw_start, host_frame, host_mouse_grab,
+// host_cursor, host_title and host_ask_reset.
 // The window settings come from main.c's globals.
 // host_frame does not wait for the vertical sync; timing.c holds the speed on the PC.
 
@@ -78,6 +78,12 @@ host_shutdown(void)
 	window = NULL;
 	renderer = NULL;
 	texture = NULL;
+}
+
+// host_init has set up all that host_frame needs.
+void
+host_draw_start(void)
+{
 }
 
 void
