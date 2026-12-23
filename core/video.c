@@ -94,6 +94,14 @@ bool no_keyboard_capture = false;
 bool kernal_mouse_enabled = false;
 
 static uint8_t video_ram[0x20000];
+
+// X16BM: every write to video_ram goes through here.
+static inline void
+vram_write(uint32_t address, uint8_t value)
+{
+	video_ram[address & 0x1FFFF] = value;
+}
+
 static uint8_t palette[256 * 2];
 static uint8_t sprite_data[128][8];
 
@@ -295,7 +303,7 @@ video_reset()
 
 	// fill video RAM with random data
 	for (int i = 0; i < 128 * 1024; i++) {
-		video_ram[i] = rand();
+		vram_write(i, rand()); // X16BM
 	}
 
 	sprite_line_collisions = 0;
@@ -1521,7 +1529,7 @@ video_space_read_range(uint8_t* dest, uint32_t address, uint32_t size)
 void
 video_space_write(uint32_t address, uint8_t value)
 {
-	video_ram[address & 0x1FFFF] = value;
+	vram_write(address, value); // X16BM
 
 	if (address >= ADDR_PSG_START && address < ADDR_PSG_END) {
 		audio_render();
@@ -1542,15 +1550,15 @@ fx_video_space_write(uint32_t address, bool nibble, uint8_t value)
 	if (fx_4bit_mode) {
 		if (nibble) {
 			if (!fx_trans_writes || (value & 0x0f) > 0) {
-				video_ram[address & 0x1FFFF] = (video_ram[address & 0x1FFFF] & 0xf0) | (value & 0x0f);
+				vram_write(address, (video_ram[address & 0x1FFFF] & 0xf0) | (value & 0x0f)); // X16BM
 			}
 		} else {
 			if (!fx_trans_writes || (value & 0xf0) > 0) {
-				video_ram[address & 0x1FFFF] = (video_ram[address & 0x1FFFF] & 0x0f) | (value & 0xf0);
+				vram_write(address, (video_ram[address & 0x1FFFF] & 0x0f) | (value & 0xf0)); // X16BM
 			}
 		}
 	} else {
-		if (!fx_trans_writes || value > 0) video_ram[address & 0x1FFFF] = value;
+		if (!fx_trans_writes || value > 0) vram_write(address, value); // X16BM
 	}
 	if (address >= ADDR_PSG_START && address < ADDR_PSG_END) {
 		audio_render();
@@ -1570,13 +1578,13 @@ fx_vram_cache_write(uint32_t address, uint8_t value, uint8_t mask)
 	if (!fx_trans_writes || value > 0) {
 		switch (mask) {
 			case 0:
-				video_ram[address & 0x1FFFF] = value;
+				vram_write(address, value); // X16BM
 				break;
 			case 1:
-				video_ram[address & 0x1FFFF] = (video_ram[address & 0x1FFFF] & 0x0f) | (value & 0xf0);
+				vram_write(address, (video_ram[address & 0x1FFFF] & 0x0f) | (value & 0xf0)); // X16BM
 				break;
 			case 2:
-				video_ram[address & 0x1FFFF] = (video_ram[address & 0x1FFFF] & 0xf0) | (value & 0x0f);
+				vram_write(address, (video_ram[address & 0x1FFFF] & 0xf0) | (value & 0x0f)); // X16BM
 				break;
 			case 3:
 				// Do nothing
@@ -1920,16 +1928,16 @@ void video_write(uint8_t reg, uint8_t value) {
 				uint8_t mask = value >> 6;
 				switch (mask) {
 					case 0x00:
-						video_ram[io_addr[1] & 0x1FFFF] = (fx_cache[fx_cache_byte_index] & 0xc0) | (io_rddata[1] & 0x3f);
+						vram_write(io_addr[1], (fx_cache[fx_cache_byte_index] & 0xc0) | (io_rddata[1] & 0x3f)); // X16BM
 						break;
 					case 0x01:
-						video_ram[io_addr[1] & 0x1FFFF] = (fx_cache[fx_cache_byte_index] & 0x30) | (io_rddata[1] & 0xcf);
+						vram_write(io_addr[1], (fx_cache[fx_cache_byte_index] & 0x30) | (io_rddata[1] & 0xcf)); // X16BM
 						break;
 					case 0x02:
-						video_ram[io_addr[1] & 0x1FFFF] = (fx_cache[fx_cache_byte_index] & 0x0c) | (io_rddata[1] & 0xf3);
+						vram_write(io_addr[1], (fx_cache[fx_cache_byte_index] & 0x0c) | (io_rddata[1] & 0xf3)); // X16BM
 						break;
 					case 0x03:
-						video_ram[io_addr[1] & 0x1FFFF] = (fx_cache[fx_cache_byte_index] & 0x03) | (io_rddata[1] & 0xfc);
+						vram_write(io_addr[1], (fx_cache[fx_cache_byte_index] & 0x03) | (io_rddata[1] & 0xfc)); // X16BM
 						break;
 				}
 				break; // break out of the enclosing switch statement early, too

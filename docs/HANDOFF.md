@@ -487,6 +487,7 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
 | X16BareMetal kernels, Pi 4, Pi 4 with frame timing, Pi 3B and QEMU, and `build/x16bm.exe`, clean, side by side, timing split | All five at once, each with `make -j3` | 19.2 s for all |
 | X16BareMetal kernels, Pi 4, Pi 4 with frame timing, Pi 3B and QEMU, clean, side by side, settings file | All four at once, each with `make -j4` | 16.9 s for all |
 | X16BareMetal kernels, Pi 4 and Pi 4 with frame timing, clean, side by side, status line height | Both at once, each with `make -j8`, with both `make clean` | 13.6 s for both |
+| X16BareMetal kernels, Pi 4 and Pi 4 with frame timing, clean, and `build/x16bm.exe`, 1 object recompiled, side by side, `vram_write` | All three at once, the kernels with `make -j5` and the PC build with `make -j6`, with both `make clean` | 14.2 s for all |
 
 ## Open questions
 
@@ -716,8 +717,11 @@ rest: the 65C02, the VIAs, the X16's card and `host_poll`. The line starts at th
 The tests:
 
 - Shift+Ctrl+R at the prompt and in a running program boots 6502DOS again, and typing works after it.
-- In `SPRITEEDIT` the USB mouse moves the pointer the right way and its buttons work. It still works
-  after it is unplugged and plugged in again.
+- In `MOUSE.PRG`, in the X16's BASIC, the USB mouse moves the pointer the right way, and its buttons
+  and wheel work. It still works after it is unplugged and plugged in again. 6502DOS has no mouse
+  driver, so no 6502DOS program can test it.
+  On the PC, `MOUSE.BAS` reaches all four corners with `-capture`. Without it the pointer can stop
+  short: only movement inside the window counts, and the two pointers start in different places.
 - The date and time set with 6502DOS are there again after `SHUTDOWN` and a power cycle, and after a
   power cut a few seconds later.
 - `cpu`, `vera` and `sound` at the prompt and while `BEEP` or a tune plays.
@@ -743,8 +747,14 @@ The user reports that the NVRAM works on the Pi 4.
 
 `MUSIC.PRG` plays the YM2151 and sounds fine to the user, but the X16 runs at 99%: `cpu` 11.2, `vera`
 3.5, `sound` 1.0, `draw` 1.1, `rest` 0.0, `gaps` 10. Core 0 has no time to spare. PLAN phase 8a
-moves VERA's line drawing to core 2; its design is in PLAN section 3. None of it is built. Step 1 is
-next, on the user's word.
+moves VERA's line drawing to core 2; its design is in PLAN section 3.
+
+Phase 8a, step 1 is built and not yet run: in `core/video.c`, `vram_write` does every write to
+`video_ram`, at 12 places. The PC build and both Pi 4 kernels have it: 715,027, 868,384 and 870,624
+(`TIMING=1`) bytes, the same sizes as before the step. The Pi 3B, QEMU and `NOYM=1` kernels do not have
+it, and neither does the 32 GB SD card. The test: on the PC, 6502DOS in `BM.BAT` draws as before, and so
+does `BM.BAT -rom build\rom\X16.ROM -bas samples\SPRITES.BAS -run`. `-prg` does not work in this build,
+which has no host file system. No program in `samples/` uses VERA's FX, so its writes are not covered. Step 2 is next, on the user's word.
 
 At 1280 by 1024 the timing line covered the top 3 pixel rows of the X16's frame. Circle's
 `GetCharHeight` counts 3 rows of underline space below the font's 16. `host/circle/video.cpp` now uses
