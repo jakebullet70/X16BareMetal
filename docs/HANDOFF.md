@@ -491,6 +491,7 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
 | X16BareMetal kernels, Pi 4 and Pi 4 with frame timing, clean, `build/x16bm.exe`, partial, and `build/x16bm-draw.exe`, clean, side by side, draw queue | All four at once, the `DRAW=1` build with `make -j6` and the others with `make -j4`, with both `make clean` | 18.1 s for all |
 | X16BareMetal kernels, Pi 4 and Pi 4 with frame timing, clean, `build/x16bm.exe` and `build/x16bm-draw.exe`, partial, and `build/x16bm-check.exe`, clean, side by side, draw check | All five at once, the `CHECK=1` build with `make -j4` and the others with `make -j3`, with both `make clean` | 17.3 s for all |
 | The same five builds, `host_draw_start` | The same | 19.3 s for all |
+| The same five builds, sprite address wrap | The same | 16.8 s for all |
 
 ## Open questions
 
@@ -798,11 +799,16 @@ second thread. They are the same for 6502DOS with `HELP`, `DIR`, `SPRITEEDIT` an
 and sprite collisions; and for `-warp`. A queue of 64 messages gives the same. Without the wait at line
 480, the collision test fails. The threads ran on an x86 CPU, which does not test the Arm's weaker memory order.
 
-**Trap.** `render_sprite_line` in `core/video.c` reads past the end of `video_ram` for a sprite whose
-data runs over the top of video memory, as upstream does. Such a sprite's last pixels and its
-collisions come from whatever variable follows, so two builds, or two runs, can differ. Random VERA
-writes show it. With 64 KB of zeros after `video_ram`, 16 runs of random writes are the same in the
-normal build, `DRAW=1` and the threaded build. It is not fixed.
+`render_sprite_line` in `core/video.c` reads a sprite's data through `video_space_read_range`, so data
+that runs over the top of video memory goes on at address 0. Upstream reads past the end of
+`video_ram` there, and the sprite's pixels and collisions depend on the variable that follows. What
+the real VERA does there is not checked. The PC builds and both Pi 4 kernels have the change, at the
+same sizes as step 4. The kernels on the 32 GB SD card, the Pi 3B, the QEMU and the `NOYM=1` kernels
+do not. The test host gives the same frames for 28 runs of random VERA writes in the normal build,
+`DRAW=1` and the threaded build, and with the memory after `video_ram` filled with a non-zero byte. With
+that fill, the code before the change differs in 4 of 12 runs. A 64 by 8 sprite of 8 bits a pixel at
+`$1FFE0` shows its first 32 pixels from there and the rest from address 0. `SPRITES` and the
+collision test are the same in all builds.
 
 At 1280 by 1024 the timing line covered the top 3 pixel rows of the X16's frame. Circle's
 `GetCharHeight` counts 3 rows of underline space below the font's 16. `host/circle/video.cpp` now uses

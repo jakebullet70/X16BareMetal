@@ -660,17 +660,19 @@ render_sprite_line(const uint16_t y)
 		int16_t       eff_sx      = (props->hflip ? (props->sprite_width - 1) : 0);
 		const int16_t eff_sx_incr = props->hflip ? -1 : 1;
 
-		const uint8_t *bitmap_data = video_ram + props->sprite_address + (eff_sy << (props->sprite_width_log2 - (1 - props->color_mode)));
+		const uint32_t bitmap_addr = props->sprite_address + (eff_sy << (props->sprite_width_log2 - (1 - props->color_mode))); // X16BM
 
 		uint8_t unpacked_sprite_line[64];
 		const uint16_t width = (props->sprite_width<64? props->sprite_width : 64);
 		const uint8_t vram_fetch_mask = ((2 - props->color_mode) << 2) - 1;
 		if (props->color_mode == 0) {
 			// 4bpp
+			uint8_t bitmap_data[32]; // X16BM: the read wraps at the top of video memory.
+			video_space_read_range(bitmap_data, bitmap_addr & 0x1FFFF, width >> 1);
 			expand_4bpp_data(unpacked_sprite_line, bitmap_data, width);
 		} else {
 			// 8bpp
-			memcpy(unpacked_sprite_line, bitmap_data, width);
+			video_space_read_range(unpacked_sprite_line, bitmap_addr & 0x1FFFF, width); // X16BM
 		}
 
 		for (uint16_t sx = 0; sx < props->sprite_width; ++sx) {
