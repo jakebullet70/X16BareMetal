@@ -67,6 +67,14 @@ uint64_t host_micros(void);
 // Waits micros microseconds, or a little longer. The SDL host sleeps; the Pi host spins.
 void host_delay(uint64_t micros);
 
+#ifdef X16BM_TIMING
+// Times two parts of the core for the Pi's status line. host_ticks returns a fine clock, and
+// host_part adds the time since start to a part. The parts must not nest. Only the Pi host has them.
+enum { HOST_PART_VERA, HOST_PART_SOUND, HOST_PARTS };
+uint64_t host_ticks(void);
+void host_part(int part, uint64_t start);
+#endif
+
 // Opens the audio output for stereo signed 16-bit samples at rate per second, and starts it. device
 // names the output; NULL picks the default. The Pi host ignores device. The queue holds queue
 // stereo samples. An empty queue plays silence. Returns the rate the host gives, which may differ,

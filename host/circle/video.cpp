@@ -82,9 +82,9 @@ static volatile int status_new;	// status_text holds a line that core 1 has not 
 
 #ifdef X16BM_TIMING
 // The parts of a frame's time, in microseconds since the last status line. Each core times its own.
-// On core 0, CORE is the time outside host_frame less the wait in host_delay: the X16, the sound and
-// host_poll. DRAW is host_frame. On core 1, COPY is the copy, WAIT the vertical sync and SWAP the
-// flip. Its wait for a new picture is not counted.
+// On core 0, CORE is the time outside host_frame. It holds the wait in host_delay, VERA's lines and
+// the sound, which clock.cpp times. DRAW is host_frame. On core 1, COPY is the copy, WAIT the
+// vertical sync and SWAP the flip. Its wait for a new picture is not counted.
 enum { CORE, DRAW, COPY, WAIT, SWAP, PARTS };
 
 struct Clock
@@ -115,17 +115,29 @@ tenths(const Clock *clock, uint64_t sum)
 	return clock->frames ? (unsigned)(sum / clock->frames / 100) : 0;
 }
 
-// Writes the title, core 0's times in milliseconds and the gaps in the sound since the X16 started,
-// then clears the times. REST is the wait in host_delay, the time to spare at full speed. Runs on core 0.
+// Writes the title from its speed on, core 0's times in milliseconds and the gaps in the sound since
+// the X16 started, then clears the times. vera is the drawing of VERA's lines and sound the sound
+// chips and the mixing. cpu is the rest of the core: the 65C02, the VIAs, the X16's card and
+// host_poll. rest is the wait in host_delay, the time to spare at full speed. Runs on core 0.
 static void
 core_text(char *out, size_t size, const char *title)
 {
-	// The sum of CORE holds the wait too.
+	const char *speed = strchr(title, '(');
+	if (speed)
+		title = speed;
+	uint64_t vera_sum = PartTake(HOST_PART_VERA);
+	uint64_t sound_sum = PartTake(HOST_PART_SOUND);
+	uint64_t others = delay_sum + vera_sum + sound_sum;
+	// Before the first frame the parts can add up to more than CORE.
+	uint64_t cpu_sum = core_clock.sum[CORE] > others ? core_clock.sum[CORE] - others : 0;
 	unsigned rest = tenths(&core_clock, delay_sum);
-	unsigned core = tenths(&core_clock, core_clock.sum[CORE] - delay_sum);
+	unsigned cpu = tenths(&core_clock, cpu_sum);
+	unsigned vera = tenths(&core_clock, vera_sum);
+	unsigned sound = tenths(&core_clock, sound_sum);
 	unsigned draw = tenths(&core_clock, core_clock.sum[DRAW]);
-	snprintf(out, size, "%s core %u.%u draw %u.%u rest %u.%u gaps %u", title, core / 10, core % 10,
-		draw / 10, draw % 10, rest / 10, rest % 10, audio_gaps);
+	snprintf(out, size, "%s cpu %u.%u vera %u.%u sound %u.%u draw %u.%u rest %u.%u gaps %u", title,
+		cpu / 10, cpu % 10, vera / 10, vera % 10, sound / 10, sound % 10, draw / 10, draw % 10,
+		rest / 10, rest % 10, audio_gaps);
 	core_clock.sum[CORE] = core_clock.sum[DRAW] = 0;
 	core_clock.frames = 0;
 	delay_sum = 0;

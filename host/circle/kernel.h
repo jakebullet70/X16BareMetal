@@ -62,6 +62,9 @@ void VideoRun(void);
 // The time spent in host_delay, in microseconds, since the last status line. In clock.cpp.
 extern uint64_t delay_sum;
 
+// Returns the microseconds that host_part added to a part since the last call. In clock.cpp.
+uint64_t PartTake(int part);
+
 // How many times the sound queue ran dry since the X16 started. In audio.cpp.
 extern volatile unsigned audio_gaps;
 #endif

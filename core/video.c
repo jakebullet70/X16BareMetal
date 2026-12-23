@@ -1188,6 +1188,17 @@ update_isr_and_coll(uint16_t y, uint16_t compare)
 	}
 }
 
+#ifdef X16BM_TIMING // X16BM: times each line for the Pi's status line.
+static void
+render_line_timed(uint16_t y, float scan_pos_x)
+{
+	uint64_t start = host_ticks();
+	render_line(y, scan_pos_x);
+	host_part(HOST_PART_VERA, start);
+}
+#define render_line render_line_timed
+#endif
+
 bool
 video_step(float mhz, float steps, bool midline)
 {

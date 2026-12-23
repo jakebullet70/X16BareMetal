@@ -202,6 +202,19 @@ audio_step(int cpu_clocks)
 	}
 }
 
+#ifdef X16BM_TIMING // X16BM: times the sound for the Pi's status line.
+static void audio_render_all();
+
+void
+audio_render()
+{
+	uint64_t start = host_ticks();
+	audio_render_all();
+	host_part(HOST_PART_SOUND, start);
+}
+#define audio_render audio_render_all
+#endif
+
 void
 audio_render()
 {

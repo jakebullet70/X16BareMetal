@@ -476,6 +476,9 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
 | X16BareMetal kernel, Pi 4, clean, frame timing, reset key | In `host/circle`, `make clean TIMING=1`, then `make -j16 TIMING=1` | 8.7 s |
 | X16BareMetal kernel, Pi 4, clean, reset key | In `host/circle`, `make clean`, then `make -j16` | 8.5 s |
 | X16BareMetal kernel, Pi 3B, clean, reset key | In `host/circle`, `make clean PI3=1`, then `make -j16 PI3=1` | 8.5 s |
+| X16BareMetal kernel, Pi 4, clean, USB mouse | In `host/circle`, `make clean`, then `make -j16`; the same with `TIMING=1` | 8.6 s; 8.8 s |
+| X16BareMetal kernels, Pi 4 and Pi 4 with frame timing, clean, side by side, NVRAM file | Both at once, each with `make -j8` | 11.7 s for both |
+| X16BareMetal kernels, Pi 4, Pi 4 with frame timing, Pi 3B and QEMU, and `build/x16bm.exe`, clean, side by side, timing split | All five at once, each with `make -j3` | 19.2 s for all |
 
 ## Open questions
 
@@ -688,13 +691,27 @@ PLAN phase 6 is done. The X16's card stays an image file,
 a card for the other Pi. A new card takes 1.4 s in a folder. `CARD M: -timing` updated the 32 GB SD card in 0.6 s and kept its
 `SD.IMG`. The card is not yet booted since. No new card is made on a real drive yet.
 
-The reset key, Shift+Ctrl+R, is built and not yet run. The images are 850,048 (Pi 4), 850,176 (Pi 4,
-`TIMING=1`) and 830,512 (Pi 3B) bytes. The QEMU and `NOYM=1` images, `build/card`, `build/card3` and
-the 32 GB SD card do not have it. The test: `CARD M: -timing`, boot, then Shift+Ctrl+R at the prompt and
-in a running program boots 6502DOS again, and typing works after it.
+The reset key, the USB mouse, the saved clock, the NVRAM file and the timing split are built and not
+yet run. The images are 865,392 (Pi 4), 867,632 (Pi 4, `TIMING=1`), 845,920 (Pi 3B) and 834,272 (QEMU)
+bytes. The `NOYM=1` images, `build/card`, `build/card3` and the 32 GB SD card do not have them.
+`CARD M: -timing` puts the timing kernel on the card. The `kernel8-rpi4.img` on the card then stays the
+one from before these, to go back to.
 
-Next, proposed and not yet approved: a timing kernel that splits `core` into the 65C02, VERA's line
-drawing and the sound, to pick what moves to another core first.
+The status line of a `TIMING=1` kernel shows, in milliseconds a frame, `cpu`, `vera` and `sound` in place
+of `core`. `vera` is the drawing of VERA's lines, and `sound` the sound chips and the mixing. `cpu` is the
+rest: the 65C02, the VIAs, the X16's card and `host_poll`. The line starts at the speed.
+
+The tests:
+
+- Shift+Ctrl+R at the prompt and in a running program boots 6502DOS again, and typing works after it.
+- In `SPRITEEDIT` the USB mouse moves the pointer the right way and its buttons work. It still works
+  after it is unplugged and plugged in again.
+- The date and time set with 6502DOS are there again after `SHUTDOWN` and a power cycle, and after a
+  power cut a few seconds later.
+- `cpu`, `vera` and `sound` at the prompt and while `BEEP` or a tune plays.
+- The NVRAM needs the stock X16 ROM: 6502DOS does not use it.
+
+Next: the timing split picks what moves to another core first.
 These are for the Pi 3B, where core 0's work is not expected to fit in a frame. No Pi 3B is at hand
 to measure it.
 
