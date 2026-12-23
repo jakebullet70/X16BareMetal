@@ -4,7 +4,8 @@
 // the log and the core's output go to the serial port only.
 
 //
-// Core 0 runs the X16 and takes every interrupt. Core 1 runs VideoRun. Cores 2 and 3 sleep.
+// Core 0 runs the X16 and takes every interrupt. Core 1 runs VideoRun. With X16BM_DRAW, core 2 runs
+// DrawRun. The other cores sleep.
 //
 // Trap: Circle fills the one buffer for its firmware property calls before it takes the lock, so
 // two cores must not make those calls at the same time. From the X16's first frame, only core 1
@@ -58,11 +59,18 @@ void VideoStatus(const char *text);
 // Shows the frames that host_frame draws. Runs on core 1 and never returns.
 void VideoRun(void);
 
+#ifdef X16BM_DRAW
+// Draws VERA's lines and calls host_frame, through the core's video_draw. Runs on core 2 and never
+// returns.
+void DrawRun(void);
+#endif
+
 #ifdef X16BM_TIMING
 // The time spent in host_delay, in microseconds, since the last status line. In clock.cpp.
 extern uint64_t delay_sum;
 
-// Returns the microseconds that host_part added to a part since the last call. In clock.cpp.
+// Returns the microseconds that host_part added to a part since the last call, from any core. In
+// clock.cpp.
 uint64_t PartTake(int part);
 
 // How many times the sound queue ran dry since the X16 started. In audio.cpp.
@@ -110,6 +118,10 @@ public:
 	{
 		if (core == 1)
 			VideoRun();
+#ifdef X16BM_DRAW
+		if (core == 2)
+			DrawRun();
+#endif
 	}
 };
 

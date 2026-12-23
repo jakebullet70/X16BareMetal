@@ -10,8 +10,9 @@
 // copies the picture to the frame buffer, by DMA unless SCREEN_DMA_BURST_LENGTH is off, as in
 // QEMU.
 //
-// Core 0 draws and core 1 shows. host_frame draws a picture, hands it over and returns, so the
-// display never holds up the X16. VideoRun copies the picture, waits for the vertical sync and
+// One core draws and core 1 shows. Core 0 draws, or core 2 with X16BM_DRAW, whose DrawRun runs the
+// core's video_draw. host_frame draws a picture, hands it over and returns, so the display never
+// holds up the X16. VideoRun copies the picture, waits for the vertical sync and
 // shows it. A frame that core 1 has no time for is dropped; without a new one, the last one stays.
 
 #include <stdio.h>
@@ -42,7 +43,7 @@
 // One buffer on the display, one that the display may still be leaving, and one to copy into.
 #define BUFFERS 3
 
-// One picture for core 0 to draw in, one for core 1 to copy from, and one between them.
+// One picture for host_frame to draw in, one for core 1 to copy from, and one between them.
 #define PICTURES 3
 #define FRESH 4		// Set in spare while core 1 has not taken that picture.
 
@@ -71,7 +72,7 @@ static CCharGenerator *font;
 static uint32_t *status;	// One line of text, the buffer's width; 0 when it does not fit.
 static CDisplay::TArea status_area;	// Where the line goes in the top buffer.
 
-static unsigned drawing = 0;	// The picture that core 0 draws in.
+static unsigned drawing = 0;	// The picture that host_frame draws in.
 static volatile int spare = 1;	// The picture between the cores, plus FRESH. Each core swaps it for its own.
 static unsigned showing = 2;	// The picture that core 1 copies from.
 static unsigned filled;		// The buffer copied into last; 0 is the top one. For core 1.
@@ -81,11 +82,10 @@ static char status_text[STATUS_SIZE];
 static volatile int status_new;	// status_text holds a line that core 1 has not drawn.
 
 #ifdef X16BM_TIMING
-// The parts of a frame's time, in microseconds since the last status line. Each core times its own.
-// On core 0, CORE is the time outside host_frame. It holds the wait in host_delay, VERA's lines and
-// the sound, which clock.cpp times. DRAW is host_frame. On core 1, COPY is the copy, WAIT the
-// vertical sync and SWAP the flip. Its wait for a new picture is not counted.
-enum { CORE, DRAW, COPY, WAIT, SWAP, PARTS };
+// The parts of a frame's time on core 1, in microseconds since the last status line. COPY is the
+// copy, WAIT the vertical sync and SWAP the flip. The wait for a new picture is not counted.
+// clock.cpp times the parts on the other cores.
+enum { COPY, WAIT, SWAP, PARTS };
 
 struct Clock
 {
@@ -93,8 +93,9 @@ struct Clock
 	uint64_t start;		// 0 until the first call.
 	unsigned frames;
 };
-static Clock core_clock;	// For core 0.
 static Clock show_clock;	// For core 1.
+static uint64_t status_start;	// When the last status line was written. For core 0.
+static unsigned drawn;		// The frames host_frame drew since then. Two cores may use it.
 static bool status_over;	// The line goes over the top of the frame: the black has no room.
 static bool status_drawn;	// status holds a line. For core 1.
 
@@ -108,17 +109,19 @@ part_end(Clock *clock, unsigned part)
 	clock->start = now;
 }
 
-// Returns a sum's average for a frame, in tenths of a millisecond.
+// Returns the average for a frame, in tenths of a millisecond.
 static unsigned
-tenths(const Clock *clock, uint64_t sum)
+tenths(uint64_t sum, unsigned frames)
 {
-	return clock->frames ? (unsigned)(sum / clock->frames / 100) : 0;
+	return frames ? (unsigned)(sum / frames / 100) : 0;
 }
 
-// Writes the title from its speed on, core 0's times in milliseconds and the gaps in the sound since
-// the X16 started, then clears the times. vera is the drawing of VERA's lines and sound the sound
-// chips and the mixing. cpu is the rest of the core: the 65C02, the VIAs, the X16's card and
-// host_poll. rest is the wait in host_delay, the time to spare at full speed. Runs on core 0.
+// Writes the title from its speed on, the times in milliseconds and the gaps in the sound since the
+// X16 started, then clears the times. vera is the drawing of VERA's lines, draw is host_frame, and
+// sound the sound chips and the mixing. cpu is the rest of core 0's time: the 65C02, the VIAs, the
+// X16's card and host_poll. rest is the wait in host_delay, the time to spare at full speed. With
+// X16BM_DRAW, vera and draw are core 2's times, and cpu holds core 0's wait for core 2. Runs on
+// core 0.
 static void
 core_text(char *out, size_t size, const char *title)
 {
@@ -127,19 +130,25 @@ core_text(char *out, size_t size, const char *title)
 		title = speed;
 	uint64_t vera_sum = PartTake(HOST_PART_VERA);
 	uint64_t sound_sum = PartTake(HOST_PART_SOUND);
-	uint64_t others = delay_sum + vera_sum + sound_sum;
-	// Before the first frame the parts can add up to more than CORE.
-	uint64_t cpu_sum = core_clock.sum[CORE] > others ? core_clock.sum[CORE] - others : 0;
-	unsigned rest = tenths(&core_clock, delay_sum);
-	unsigned cpu = tenths(&core_clock, cpu_sum);
-	unsigned vera = tenths(&core_clock, vera_sum);
-	unsigned sound = tenths(&core_clock, sound_sum);
-	unsigned draw = tenths(&core_clock, core_clock.sum[DRAW]);
+	uint64_t draw_sum = PartTake(HOST_PART_FRAME);
+	uint64_t others = delay_sum + sound_sum;
+#ifndef X16BM_DRAW
+	others += vera_sum + draw_sum;
+#endif
+	uint64_t now = host_micros();
+	uint64_t all = now - status_start;
+	status_start = now;
+	// In the first line the parts can add up to more than the time since host_draw_start.
+	uint64_t cpu_sum = all > others ? all - others : 0;
+	unsigned frames = __atomic_exchange_n(&drawn, 0, __ATOMIC_RELAXED);
+	unsigned rest = tenths(delay_sum, frames);
+	unsigned cpu = tenths(cpu_sum, frames);
+	unsigned vera = tenths(vera_sum, frames);
+	unsigned sound = tenths(sound_sum, frames);
+	unsigned draw = tenths(draw_sum, frames);
 	snprintf(out, size, "%s cpu %u.%u vera %u.%u sound %u.%u draw %u.%u rest %u.%u gaps %u", title,
 		cpu / 10, cpu % 10, vera / 10, vera % 10, sound / 10, sound % 10, draw / 10, draw % 10,
 		rest / 10, rest % 10, audio_gaps);
-	core_clock.sum[CORE] = core_clock.sum[DRAW] = 0;
-	core_clock.frames = 0;
 	delay_sum = 0;
 }
 
@@ -150,9 +159,9 @@ core_text(char *out, size_t size, const char *title)
 static void
 show_text(CString *line)
 {
-	unsigned copy = tenths(&show_clock, show_clock.sum[COPY]);
-	unsigned wait = tenths(&show_clock, show_clock.sum[WAIT]);
-	unsigned swap = tenths(&show_clock, show_clock.sum[SWAP]);
+	unsigned copy = tenths(show_clock.sum[COPY], show_clock.frames);
+	unsigned wait = tenths(show_clock.sum[WAIT], show_clock.frames);
+	unsigned swap = tenths(show_clock.sum[SWAP], show_clock.frames);
 
 	// A mask of 0 leaves the firmware's flags as they are.
 	CBcmPropertyTags tags;
@@ -222,6 +231,9 @@ host_draw_start(void)
 	if (started)
 		return;
 	started = true;
+#ifdef X16BM_TIMING
+	status_start = host_micros();
+#endif
 
 	// Cursor invisible, cursor home, clear to the end of the screen.
 	static const char clear[] = "\x1b[?25l\x1b[H\x1b[J";
@@ -288,7 +300,8 @@ host_draw_start(void)
 	status_area.y2 = status_area.y1 + line_height - 1;
 }
 
-// Wakes core 1 after a change to spare or status_new.
+// Wakes the other cores: core 1 after a change to spare or status_new, core 2 after draw.h's queue
+// has more messages.
 static void
 wake(void)
 {
@@ -317,7 +330,9 @@ host_frame(const uint8_t *pixels)
 {
 	if (!pictures[PICTURES - 1])
 		return;
-	part_end(&core_clock, CORE);
+#ifdef X16BM_TIMING
+	uint64_t start = host_ticks();
+#endif
 
 	uint32_t *dst = pictures[drawing];
 	for (unsigned y = 0; y < rows; y++, pixels += SOURCE_WIDTH * 4)
@@ -331,10 +346,33 @@ host_frame(const uint8_t *pixels)
 	drawing = AtomicExchange(&spare, drawing | FRESH) & ~FRESH;
 	wake();
 #ifdef X16BM_TIMING
-	core_clock.frames++;
+	__atomic_fetch_add(&drawn, 1, __ATOMIC_RELAXED);
+	host_part(HOST_PART_FRAME, start);
 #endif
-	part_end(&core_clock, DRAW);
 }
+
+#ifdef X16BM_DRAW
+// In core/video.c.
+extern "C" void video_draw(void);
+
+void
+host_draw_wake(void)
+{
+	wake();
+}
+
+// Trap: video_draw runs here on core 2, and so does host_frame. Neither may call newlib or the
+// firmware.
+void
+DrawRun(void)
+{
+	for (;;) {
+		video_draw();
+		// An event sent since video_draw last read the queue ends the wait at once.
+		WaitForEvent();
+	}
+}
+#endif
 
 // Everything below runs on core 1. It does not call newlib, whose state belongs to core 0.
 

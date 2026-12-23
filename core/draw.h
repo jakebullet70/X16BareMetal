@@ -48,13 +48,15 @@ enum {
 #define DRAW_QUEUE_SIZE 16384 // a power of 2
 
 static uint32_t draw_queue[DRAW_QUEUE_SIZE];
-// The positions count messages and wrap at 32 bits.
-static uint32_t draw_head;    // The machine's side: the next message to write.
-static uint32_t draw_seen;    // The machine's side: draw_read when last loaded.
-static uint32_t draw_written; // Shared: the messages before it are ready to read.
-static uint32_t draw_read;    // Shared: the messages before it are applied.
+// The positions count messages and wrap at 32 bits. Each group has its own cache line, 64 bytes on the
+// Pi 3 and 4: two cores that write to one line slow each other down.
+#define OWN_CACHE_LINE _Alignas(64)
+static OWN_CACHE_LINE uint32_t draw_head;    // The machine's side: the next message to write.
+static uint32_t draw_seen;                    // The machine's side: draw_read when last loaded.
+static OWN_CACHE_LINE uint32_t draw_written; // Shared: the messages before it are ready to read.
+static OWN_CACHE_LINE uint32_t draw_read;    // Shared: the messages before it are applied.
 
-static uint8_t draw_video_ram[sizeof(video_ram)];
+static OWN_CACHE_LINE uint8_t draw_video_ram[sizeof(video_ram)];
 static uint8_t draw_palette[sizeof(palette)];
 static uint8_t draw_sprite_data[128][8];
 static uint8_t draw_reg_layer[2][7];

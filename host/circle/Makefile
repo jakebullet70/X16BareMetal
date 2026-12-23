@@ -9,6 +9,9 @@
 # NOYM=1 builds the core with X16BM_NO_YM, which leaves out the YM2151, and adds -noym to the
 # folder's name, as in build/circle-pi3-noym.
 #
+# DRAW=1 builds the kernel with X16BM_DRAW, which draws VERA's lines on core 2, and adds -draw to the
+# folder's name, before -timing.
+#
 # TIMING=1 builds the kernel with X16BM_TIMING, which adds the parts of a frame's time and the
 # gaps in the sound to the status line, and adds -timing to the folder's name.
 
@@ -26,6 +29,9 @@ OUT := $(ROOT)/build/circle
 endif
 ifeq ($(NOYM),1)
 OUT := $(OUT)-noym
+endif
+ifeq ($(DRAW),1)
+OUT := $(OUT)-draw
 endif
 ifeq ($(TIMING),1)
 OUT := $(OUT)-timing
@@ -46,6 +52,9 @@ include $(STDLIB)/Config.mk
 # Rules.mk puts DEFINE in CFLAGS, so this reaches the core and the kernel.
 ifeq ($(NOYM),1)
 DEFINE += -DX16BM_NO_YM
+endif
+ifeq ($(DRAW),1)
+DEFINE += -DX16BM_DRAW
 endif
 ifeq ($(TIMING),1)
 DEFINE += -DX16BM_TIMING

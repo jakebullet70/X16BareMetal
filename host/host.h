@@ -78,9 +78,10 @@ uint64_t host_micros(void);
 void host_delay(uint64_t micros);
 
 #ifdef X16BM_TIMING
-// Times two parts of the core for the Pi's status line. host_ticks returns a fine clock, and
-// host_part adds the time since start to a part. The parts must not nest. Only the Pi host has them.
-enum { HOST_PART_VERA, HOST_PART_SOUND, HOST_PARTS };
+// Times VERA's lines, the sound and host_frame for the Pi's status line. host_ticks returns a fine
+// clock, and host_part adds the time since start to a part. The parts must not nest. Any core may
+// call them. Only the Pi host has them.
+enum { HOST_PART_VERA, HOST_PART_SOUND, HOST_PART_FRAME, HOST_PARTS };
 uint64_t host_ticks(void);
 void host_part(int part, uint64_t start);
 #endif
