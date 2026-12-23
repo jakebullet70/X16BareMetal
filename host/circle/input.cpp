@@ -7,6 +7,8 @@
 //
 // mouse_report adds up the mouse's movement in interrupt context, and host_poll passes the sum on.
 //
+// InputUsage reads the keyboard for the boot menu, before the core runs.
+//
 // Shift+Ctrl+R resets the machine, as in host/sdl/events.c. POKE $9FB7,1 turns it off.
 
 #include <string.h>
@@ -208,11 +210,10 @@ send_repeat(void)
 		repeat_at = now + REPEAT_INTERVAL;
 }
 
-bool
-host_poll(void)
+// Finds the keyboard and the mouse after a device comes or goes.
+static void
+find_devices(void)
 {
-	static Report held;	// The last report the core got.
-
 	// True after a device comes or goes, and on the first call. The keyboard found at boot is
 	// there by then.
 	if (usb && usb->UpdatePlugAndPlay()) {
@@ -239,7 +240,33 @@ host_poll(void)
 			}
 		}
 	}
+}
 
+u8
+InputUsage(void)
+{
+	static Report before;
+
+	find_devices();
+	Report r;
+	while (next_report(&r)) {
+		u8 usage = 0;
+		for (unsigned i = 0; i < REPORT_KEYS && !usage; i++)
+			if (r.keys[i] && !memchr(before.keys, r.keys[i], REPORT_KEYS))
+				usage = r.keys[i];
+		before = r;
+		if (usage)
+			return usage;
+	}
+	return 0;
+}
+
+bool
+host_poll(void)
+{
+	static Report held;	// The last report the core got.
+
+	find_devices();
 	Report r;
 	while (next_report(&r)) {
 		// Modifiers first, so a key pressed in the same report gets them.

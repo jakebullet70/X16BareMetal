@@ -79,11 +79,20 @@ int KeyNumber(u8 usage);
 // the controller starts and before the core runs. Without it, host_poll delivers no keys.
 void InputAttach(CUSBHCIDevice *usb);
 
+// Returns the USB HID usage of a key that went down since the last call, or 0. The core does not get
+// that key. Call it after InputAttach and before the core runs.
+u8 InputUsage(void);
+
 // Reads x16bm.txt, in settings.cpp. Call it with the card mounted.
 void SettingsLoad(void);
 
 // Returns the path of the ROM to boot.
 char *SettingRom(void);
+
+// Lists the ROM files in the card's root on the screen and returns the path of the one picked, in
+// bootmenu.cpp. Without a key it returns rom after 10 seconds. With fewer than two ROM files it shows
+// nothing and returns rom. Call it before the core runs.
+char *BootMenu(CScreenDevice *screen, char *rom);
 
 // Keep the X16's clock in CLOCK.TXT, in datetime.cpp. Call ClockLoad with the card mounted, before
 // the core runs. host_poll calls ClockPoll, which saves the clock a second after the X16 sets it and
