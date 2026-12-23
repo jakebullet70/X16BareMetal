@@ -486,6 +486,7 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
 | X16BareMetal kernels, Pi 4 and Pi 4 with frame timing, clean, side by side, NVRAM file | Both at once, each with `make -j8` | 11.7 s for both |
 | X16BareMetal kernels, Pi 4, Pi 4 with frame timing, Pi 3B and QEMU, and `build/x16bm.exe`, clean, side by side, timing split | All five at once, each with `make -j3` | 19.2 s for all |
 | X16BareMetal kernels, Pi 4, Pi 4 with frame timing, Pi 3B and QEMU, clean, side by side, settings file | All four at once, each with `make -j4` | 16.9 s for all |
+| X16BareMetal kernels, Pi 4 and Pi 4 with frame timing, clean, side by side, status line height | Both at once, each with `make -j8`, with both `make clean` | 13.6 s for both |
 
 ## Open questions
 
@@ -724,6 +725,31 @@ The tests:
   `x16bm.txt`, and so does no key in 10 seconds.
 - `X16.ROM` boots to BASIC and reads the card. The NVRAM needs that ROM: 6502DOS does not use it.
 - The programs in `samples/`, in the X16's BASIC.
+
+On the Pi 4 the boot and the reset key pass. `X16.ROM` boots to BASIC, and `SOUND.PRG` loads from the
+X16's card and runs to its last line, `CHORD`. It sounds right. The timing
+line reads the same at the BASIC prompt and while `SOUND` runs: `cpu` 11.2, `vera` 3.5, `sound` 0.4,
+`draw` 1.2, `rest` 0.3, `gaps` 0, 1500 MHz, 72 to 73 C, at full speed. The line is longer than
+the 120 characters that fit, so its end is cut off and the throttle flags do not show.
+
+On the user's monitor the 1920 by 1080 picture is squeezed sideways. In the photos the panel's shape
+is near 5:4. The Linux appliance filled it because its `X16_DISPLAY=widescreen` stretches the X16's
+frame over the whole signal. The 32 GB card's `config.txt` now holds `hdmi_group=2` and
+`hdmi_mode=35`, DMT 1280 by 1024, and the frame fills the panel's width, with sound. The card's
+`config-1080p.txt` is the file from before. The frame buffer is 640 by 512.
+The status line then holds 80 characters.
+
+The user reports that the NVRAM works on the Pi 4.
+
+`MUSIC.PRG` plays the YM2151 and sounds fine to the user, but the X16 runs at 99%: `cpu` 11.2, `vera`
+3.5, `sound` 1.0, `draw` 1.1, `rest` 0.0, `gaps` 10. Core 0 has no time to spare. PLAN phase 8a
+moves VERA's line drawing to core 2; its design is in PLAN section 3. None of it is built. Step 1 is
+next, on the user's word.
+
+At 1280 by 1024 the timing line covered the top 3 pixel rows of the X16's frame. Circle's
+`GetCharHeight` counts 3 rows of underline space below the font's 16. `host/circle/video.cpp` now uses
+`GetUnderline`, 16 rows, which fit above the frame. Both Pi 4 kernels are built with it and not yet
+run: 868,384 and 870,624 (`TIMING=1`) bytes. The 32 GB SD card holds both, and its `config.txt` boots the timing one.
 
 `host/circle/bootmenu.cpp` is the boot menu. It shows only when the card's root holds two or more `.ROM`
 files. Shift+Ctrl+R boots the same ROM again, without the menu. The menu is built and not yet run. The

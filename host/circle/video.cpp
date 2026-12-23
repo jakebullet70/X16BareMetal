@@ -268,7 +268,8 @@ start(void)
 		display_width, display_height, width, height, cols, rows, area.x1, area.y1);
 
 	font = new CCharGenerator(Font8x16);
-	unsigned line_height = font->GetCharHeight();
+	// The glyphs without the underline space: 16 rows, which fit above the frame at 1280 by 1024.
+	unsigned line_height = font->GetUnderline();
 #ifdef X16BM_TIMING
 	status_over = area.y1 < line_height;
 #else
@@ -361,7 +362,7 @@ draw_status(void)
 #endif
 	const char *text = line;
 	unsigned width = status_area.x2 + 1;
-	unsigned line_height = font->GetCharHeight();
+	unsigned line_height = font->GetUnderline();
 	unsigned char_width = font->GetCharWidth();
 	for (size_t i = 0; i < (size_t)width * line_height; i++)
 		status[i] = OPAQUE;

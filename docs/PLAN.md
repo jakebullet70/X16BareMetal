@@ -124,8 +124,59 @@ The core calls into the host for output. The host calls three core entries for i
 
 ### Cores
 
-The 6502, VERA and the I/O chips run on one core. On the Pi, ymfm and the mixer move to a second
-core if the speed measured in phase 3 needs it.
+| Core | Runs now | Runs after phase 8a |
+|---|---|---|
+| 0 | The 6502, VERA, the I/O chips, sound and every interrupt | The same, without the drawing of VERA's lines |
+| 1 | The copy to the frame buffer and the vertical sync | The same |
+| 2 | Nothing | The drawing of VERA's lines, and `host_frame` |
+| 3 | Nothing | Nothing |
+
+### VERA's drawing on core 2
+
+Core 0 keeps VERA's registers, its memory, its address ports, FX, the scan position and the
+interrupts. Core 2 keeps its own copy of what the drawing reads: the 128 KB of video memory, the
+palette, the sprites, the layer registers and composer registers 0 to 7. Core 0 sends each change
+and each line through one queue, in the order they happen. Core 2 applies them in that order, so a
+line is drawn from the state it had on core 0, whatever the delay. The two cores share no other
+VERA state.
+
+A message is one 32-bit word: a 4-bit type and up to 28 bits of data.
+
+| Message | Data | Sent by |
+|---|---|---|
+| `RAM` | A 17-bit address, a byte | Every write to `video_ram` |
+| `PORT` | The same | A write that also reaches the palette or the sprites. It takes the place of `RAM`. |
+| `COMPOSER` | A register from 0 to 7, a byte | `video_write` |
+| `LAYER` | A layer, a register, a byte | `video_write` |
+| `LINE` | The 16-bit line, the scan position from 0 to 800, the warp skip flag | Each call of `render_line` |
+| `CLEAR` | None | The clearing of `framebuffer` when the video mode changes |
+| `FRAME` | The activity LED's level | `video_update` |
+
+- **The queue.** One core writes it and one reads it, so it needs no lock. It holds 16,384 messages,
+  64 KB. Core 0 makes its messages visible, and wakes core 2, at each `LINE` and `FRAME` and when
+  the queue is full. When the queue is full, core 0 waits.
+- **Order between the cores.** Core 0 stores the write position with release order and core 2 loads
+  it with acquire order. The read position works the same way in the other direction.
+- **Collisions.** The 6502 reads the sprite collisions of a frame after line 480 starts. There, core
+  0 waits until the queue is empty, then takes the collisions from core 2 and clears them.
+- **Reset.** `video_reset` waits until the queue is empty, then copies the state to core 2's side
+  itself. It sends no messages.
+- **The frame.** On `FRAME`, core 2 draws the activity LED and calls `host_frame`. Core 0 calls
+  `host_poll` and `timing_update` as before.
+- **Newlib.** Core 2 does not call newlib or the firmware. The set-up in `host_frame`'s first call,
+  `start` in `host/circle/video.cpp`, does both and stays on core 0.
+
+In `core/video.c` the drawing code, from `refresh_layer_properties` to `render_line`, stays where it
+is. A header before it renames the state it uses to core 2's copy, and one after it takes the names
+back. Each write site gets one marked line. `X16BM_DRAW` turns all of it on; without it the file works
+as it does now.
+
+`host.h` gets two calls. On the Pi, `host_draw_wake` wakes core 2, whose loop calls the core's
+`video_draw`. On the PC it calls `video_draw` at once, on the same thread. `host_draw_start` does
+the set-up for the first frame.
+
+What it frees on core 0 at the most, on the Pi 4 with `MUSIC` playing: `vera` 3.5 ms and `draw` 1.1 ms
+a frame. The queue and the wait at line 480 take some of it back. **Check** by the timing line in step 6.
 
 ### The X16's SD card
 
@@ -258,6 +309,33 @@ Done when: a 10-minute run holds 100% speed and logs no dropped frame.
 
 Done when: the 6502DOS bell and a YM2151 tune from the stock ROM play with no clicks.
 
+### Phase 8a: VERA's drawing on core 2
+
+Section 3 holds the design. Each step builds, and the kernel works as before until step 5.
+
+1. In `core/video.c`, send every write to `video_ram` through one function. Nothing else changes.
+2. Add the queue, the messages, core 2's copy of the state and `video_draw`, behind `X16BM_DRAW`.
+   Build the PC version with `make DRAW=1`. It draws on the same thread.
+3. Add `CHECK=1` to the PC build. After each frame, with the queue empty, it compares core 2's copy
+   with core 0's: the video memory, the palette, the sprites, the layer registers and composer
+   registers 0 to 7. The compare leaves out bit 7 of composer register 0, the field bit, which the
+   drawing does not read. It logs the first address that differs.
+4. On the Pi, move `start` out of `host_frame` into `host_draw_start`.
+5. Run `video_draw` on core 2 in the Pi build with `DRAW=1`.
+6. Fit the timing line to 80 characters. `vera` and `draw` are then core 2's times. A new number,
+   `stall`, is core 0's wait for the queue.
+7. Make `DRAW=1` the default, once the tests pass.
+
+The tests:
+
+- `MUSIC` and `SOUND` run at 100% with `gaps` at 0.
+- `SPRITES` and `MOUSE` look right.
+- A program with raster effects and one that reads sprite collisions act the same as in `REF.BAT`.
+- Shift+Ctrl+R works while a program draws.
+- `SHUTDOWN` shows "Safe to turn off the Pi".
+
+Done when: `MUSIC` holds 100% on the Pi 4 with `gaps` at 0, and `CHECK=1` logs no difference.
+
 ### Phase 9: gamepads and mouse
 
 1. Map Circle's gamepad state to the SNES pad bits `joystick.c` shifts out.
@@ -314,6 +392,8 @@ Answered:
 | The Pi is too slow. No speed is measured yet. | Phase 3 | A second core for sound; a faster Pi; skip frames. |
 | Circle's USB stack does not take the user's keyboard or pad. | Phases 5, 9 | Try another device; read Circle's device list. |
 | Pi 4 and Pi 5 video needs more than Circle's frame buffer for a tear-free frame. | Phases 4, 11 | Start on a Pi 3. BMC64's display code does not build for a 64-bit Pi 4 (section 7). |
+| The two copies of VERA's state differ, and a wrong picture shows with no message. | Phase 8a | `CHECK=1` on the PC compares them each frame. |
+| Heavy drawing on core 2 takes longer than a frame, and core 0 waits for it at line 480. | Phase 8a | Read `stall`; make the line drawing faster. |
 | A kept file drifts from upstream. | Each upstream release | Small marked changes; all host code outside `core/`. |
 | A power cut corrupts the X16's card. | Phase 6 | Flush each write. |
 | A fault shows nothing on screen and there is no serial port. | Phases 2 to 4 | A serial adapter; the activity LED; a log file on the card. |
