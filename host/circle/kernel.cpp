@@ -115,9 +115,13 @@ CKernel::Run(void)
 	ClockLoad();
 	VideoAttach(&m_screen, &m_tee);
 	static char name[] = "x16bm";
-	char *argv[] = { name, 0 };
+	// The core reads its 64 bytes of NVRAM from this file, and writes the file after a frame in
+	// which the X16 changed them.
+	static char option[] = "-nvram";
+	static char path[] = "NVRAM.BIN";
+	char *argv[] = { name, option, path, 0 };
 	atexit(finish);
-	int status = x16_main(1, argv);
+	int status = x16_main(3, argv);
 	m_logger.Write(from, LogNotice, "The core returned %d", status);
 	exit(status);
 }

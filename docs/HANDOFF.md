@@ -106,6 +106,9 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
   X16 sets it, every 10 minutes, and at a shutdown. The time the Pi is off is lost, and up to 10
   minutes more after a power cut. The file is 512 bytes, written in place. A shorter one, edited on
   the PC, works too. Circle's own clock is not set again when the X16 sets its clock.
+- The kernel starts the core with `-nvram NVRAM.BIN`, so the X16's 64 bytes of NVRAM are on the card.
+  The core writes the file after a frame in which the X16 changed them. 6502DOS does not use the
+  NVRAM. Without the file the bytes start at 0.
 - `host_file_write` on the Pi calls `fflush` after each write. The core writes `SD.IMG` in whole,
   aligned sectors, and FatFs passes such a sector straight to the card. `SD.IMG` stays open until
   power-off. Its size does not change, so its directory entry needs no update.
