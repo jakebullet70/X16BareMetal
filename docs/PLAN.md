@@ -124,12 +124,12 @@ The core calls into the host for output. The host calls three core entries for i
 
 ### Cores
 
-| Core | Runs now | Runs after phase 8a |
-|---|---|---|
-| 0 | The 6502, VERA, the I/O chips, sound and every interrupt | The same, without the drawing of VERA's lines |
-| 1 | The copy to the frame buffer and the vertical sync | The same |
-| 2 | Nothing | The drawing of VERA's lines, and `host_frame` |
-| 3 | Nothing | Nothing |
+| Core | Runs |
+|---|---|
+| 0 | The 6502, VERA without the drawing of its lines, the I/O chips, sound and every interrupt |
+| 1 | The copy to the frame buffer and the vertical sync |
+| 2 | The drawing of VERA's lines, and `host_frame`. With `DRAW=0`, nothing: core 0 does both. |
+| 3 | Nothing |
 
 ### VERA's drawing on core 2
 
@@ -324,7 +324,7 @@ Section 3 holds the design. Each step builds, and the kernel works as before unt
 5. Run `video_draw` on core 2 in the Pi build with `DRAW=1`.
 6. Fit the timing line to 80 characters. `vera` and `draw` are then core 2's times. A new number,
    `stall`, is core 0's wait for the queue.
-7. Make `DRAW=1` the default, once the tests pass.
+7. Make `DRAW=1` the default of the Pi build, once the tests pass. `DRAW=0` turns it off.
 
 The tests:
 
