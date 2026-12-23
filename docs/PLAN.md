@@ -354,6 +354,21 @@ Done when: a USB pad and a USB mouse work in an X16 program that reads them.
 
 Done when: a different ROM boots after an edit to `x16bm.txt`, with no rebuild.
 
+### Phase 10a: files over the network
+
+The boot menu's choice R receives files from the PC and writes them to the card, so a new kernel needs no
+card moved. It runs before the core starts and takes no time from the X16.
+
+1. The receiver, `host/circle/receive.cpp`, over Circle's TCP, and `SEND.BAT` on the PC. It uses the
+   Ethernet port. Test it in QEMU.
+2. The Pi's own Wi-Fi, through Circle's `addon/wlan`, when the card has a `wpa_supplicant.conf`. It joins
+   WPA2 networks. The card needs `brcmfmac43455-sdio.bin`, `.txt` and `.clm_blob` in a folder `firmware`; the
+   makefile in `addon/wlan/firmware` names their source. The user writes the network's name, its password and
+   the country into `wpa_supplicant.conf` on the card. That file never goes into git. QEMU has no Wi-Fi, so
+   only the Pi tests this step.
+
+Done when: `SEND.BAT` puts a new kernel on the Pi 4's card over Wi-Fi, and the Pi boots it.
+
 ### Phase 11: other Pi models
 
 1. Build for each remaining model. Run phase 3's benchmark on each.
@@ -372,11 +387,9 @@ Done when: each supported model has a measured speed in the README.
 
 1. Add a network. Circle has TCP/IP in `lib/net`, with DHCP, DNS, NTP, HTTP and TFTP, and drives the Pi 4's
    Ethernet port. Its `addon/wlan` adds the Pi's own Wi-Fi, which needs firmware files and a
-   `wpa_supplicant.conf` on the card. First pick what the network is for:
+   `wpa_supplicant.conf` on the card. Phase 10a sends files to the card. First pick what else the network is
+   for:
    - Set the X16's clock from an NTP server when the Pi starts. The Pi has no clock battery.
-   - Send kernels and ROMs from the PC to the Pi's card, with no card to move. Circle's
-     `addon/tftpfileserver` reads and writes a card's files over TFTP. As a choice in the boot menu it runs
-     before the core starts, and takes no time from the X16.
    - Let X16 programs go online. The core then needs an emulated network card. x16emu R49 has none.
 
    Circle's network tasks run on core 0, next to the X16. **Check** how much of a frame they take.

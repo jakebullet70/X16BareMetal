@@ -105,6 +105,23 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
   file to boot. Without the file, or when the ROM does not open, the X16 boots `6502DOS.ROM`. An
   unknown name is logged. `host/circle/x16bm.txt` is the copy for a new card. `CARD.BAT` never writes over
   the one on a card. The log goes to the serial port only once the first frame shows.
+- `host/circle/receive.cpp` is the boot menu's choice R. It starts Circle's scheduler and TCP/IP, gets an
+  address by DHCP under the name `x16bm`, shows it, and takes files on TCP port 6502. It uses the Ethernet
+  port; it has no Wi-Fi yet. A file goes to `RECEIVE.TMP` in the card's root, is read back and compared with
+  the PC's CRC-32, and then gets its name. The file it replaces stays with `.bak` after its name, one
+  generation. Escape restarts the Pi, but not while a file arrives. The only way out of this mode is a
+  restart. The menu, and R with it, shows only on a card with two or more `.ROM` files. Anyone on the network
+  can send files while the mode is on. Without R, the scheduler and the network do not start.
+- `SEND.BAT ADDRESS FILE...` sends files to that mode with `tools/send.py`. They go to the card's root under
+  their own names. The Pi restarts after the last one. It does not send an `SD.IMG`: the one on the card holds
+  the user's files. The PC opens the connection, so the Windows firewall needs no rule. TFTP answers from
+  another port, which the firewall blocks.
+- **Trap.** QEMU's network adapter, `-netdev user,id=n0,hostfwd=tcp:127.0.0.1:6502-:6502 -device
+  usb-net,netdev=n0`, sends the kernel's frames and loses the ones it should receive: DHCP gets no answer.
+  QEMU retries an empty bulk read by itself, after Circle has ended it. Circle's `doc/qemu.txt` names a patch
+  for QEMU. Without it, a test kernel needs two changes in Circle's `lib/usb`: `SetCompleteOnNAK` in
+  `usbrequest.cpp` does nothing, and `TransactionComplete` in `dwhcixferstagedata.cpp` clears the NAK bit when
+  the transfer is complete. The project's libraries do not have them.
 - `build/rom/X16.ROM`, not in git, is the stock ROM of x16emu R49, 262,144 bytes. `CARD.BAT` puts it on
   the card when it is there. PLAN phase 12 decides whether a release may hold it.
 - `host/circle/datetime.cpp` keeps the X16's clock in `CLOCK.TXT` on the card, as in
@@ -519,6 +536,7 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
 | The same ten builds, display set up before the sound | The same | 41.5 s for all |
 | X16BareMetal kernels, Pi 4 and QEMU, clean, side by side, gamepads | Both at once, each with `make -j6`, with both `make clean` | 15.0 s for both |
 | The same ten builds, gamepads | As for step 7 | 43.0 s for all |
+| The same ten builds, files over the network | As for step 7 | 43.4 s for all |
 
 ## Open questions
 
@@ -834,6 +852,21 @@ In QEMU the `DRAW=1` kernels start 6502DOS and run `DIR`, Shift+Ctrl+R restarts 
 card, and `POWEROFF` in the stock ROM ends with "Safe to turn off the Pi". The test host's
 frames are the same in the normal build, `DRAW=1`, `CHECK=1`, the threaded build and a queue of 64
 messages, for 8 runs of random VERA writes, `SPRITES`, `MUSIC`, raster effects and sprite collisions.
+
+PLAN phase 10a, step 1 is built: the boot menu's R receives files from the PC, and `SEND.BAT` sends them. All ten
+Pi kernels have it. The images are 977,200 (Pi 4), 979,888 (Pi 4, `TIMING=1`), 946,992 (Pi 3B) and 937,392 (QEMU) bytes,
+93 to 104 KB more than before, for Circle's TCP/IP. The 32 GB SD card does not have them. The user has no switch, so
+the Pi 4's Ethernet port stays untested, and the transfer reaches the user's Pi with step 2, the Wi-Fi.
+
+It passes in QEMU, in a test kernel with the two changes in the trap on QEMU's network above. There
+`SEND.BAT` sends the Pi 4 kernel, a ROM, an empty file, a file of 4 MB and four others. They are the same on
+the card image, the other files there are unchanged, and the kernel restarts. A wrong CRC, a transfer that breaks off, a PC
+that goes silent for 10 s, a folder's name and names the card does not take each give their message and leave
+the old file in place. Escape restarts the Pi with and without a network and does nothing during a transfer.
+In the menu, a number key and no key boot as before.
+
+On the Pi 4 without a network, R shows "Waiting for the network", and Escape restarts the Pi. The restart is not
+yet run on a Pi.
 
 PLAN phase 9, step 1 is built: the Pi kernels take USB gamepads. It passes in QEMU and is not yet run on a Pi
 or with a real pad. The images are 873,024 (Pi 4), 875,712 (Pi 4, `TIMING=1`), 853,504 (Pi 3B) and 843,968

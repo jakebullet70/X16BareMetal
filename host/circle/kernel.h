@@ -107,6 +107,10 @@ char *SettingRom(void);
 // nothing and returns rom. Call it before the core runs.
 char *BootMenu(CScreenDevice *screen, char *rom);
 
+// Takes files from the PC over the network and writes them to the card, in receive.cpp. Never returns: it
+// ends with a restart of the Pi. Call it with the card mounted, before the core runs.
+void ReceiveFiles(CScreenDevice *screen) NORETURN;
+
 // Keep the X16's clock in CLOCK.TXT, in datetime.cpp. Call ClockLoad with the card mounted, before
 // the core runs. host_poll calls ClockPoll, which saves the clock a second after the X16 sets it and
 // every 10 minutes. Call ClockSave last, when the core has ended.

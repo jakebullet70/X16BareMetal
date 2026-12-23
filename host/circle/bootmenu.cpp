@@ -1,4 +1,5 @@
-// The boot menu: BootMenu. It lists the ROM files in the card's root and waits for a number key.
+// The boot menu: BootMenu. It lists the ROM files in the card's root and waits for a number key, or for R,
+// which receives files from the PC.
 
 #include <string.h>
 #include <strings.h>
@@ -13,6 +14,7 @@
 #define SECONDS 10
 
 // USB HID usages. The keys 1 to 9 follow each other, on the main keys and on the keypad.
+#define USAGE_R 0x15
 #define USAGE_1 0x1E
 #define USAGE_ENTER 0x28
 #define USAGE_KEYPAD_ENTER 0x58
@@ -74,7 +76,7 @@ BootMenu(CScreenDevice *screen, char *rom)
 		line.Format("  %u  %s\n", i + 1, names[i]);
 		print(screen, line);
 	}
-	print(screen, "\n");
+	print(screen, "\n  R  Receive files from the PC\n\n");
 
 	uint64_t start = host_micros();
 	unsigned shown = 0;
@@ -92,7 +94,10 @@ BootMenu(CScreenDevice *screen, char *rom)
 				rom, shown);
 			print(screen, line);
 		}
-		choice = picked(InputUsage(), count, rom);
+		u8 usage = InputUsage();
+		if (usage == USAGE_R)
+			ReceiveFiles(screen);
+		choice = picked(usage, count, rom);
 	}
 	line.Format("\n\nBooting %s\n", choice);
 	print(screen, line);
