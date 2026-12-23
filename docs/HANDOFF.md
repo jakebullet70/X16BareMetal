@@ -704,7 +704,7 @@ and not yet run. The images are 867,904 (Pi 4), 868,096 (Pi 4, `TIMING=1`), 848,
 boots the new timing kernel and holds `x16bm.txt`, set to `6502DOS.ROM`, and `X16.ROM`. Its
 `kernel8-rpi4.img` is the one from before these, to go back to: `config.txt`'s `kernel=` line picks it.
 
-Windows logged event 51 for the card reader on 2026-12-23 at 8:11 and 8:26. No write was under way then
+Windows logged event 51 for the card reader on 2026-12-23 at 8:11, 8:26 and 8:44, the last as the card went in. No write was under way then
 from here. Every file on the card read back right after it, and `chkdsk` finds no problem. The cause is
 not known; pulling the card without ejecting it can give this event.
 
@@ -720,8 +720,22 @@ The tests:
 - The date and time set with 6502DOS are there again after `SHUTDOWN` and a power cycle, and after a
   power cut a few seconds later.
 - `cpu`, `vera` and `sound` at the prompt and while `BEEP` or a tune plays.
-- `rom=X16.ROM` in `x16bm.txt` boots the stock X16 ROM. The NVRAM needs that ROM: 6502DOS does not use
-  it.
+- The boot menu lists `6502DOS.ROM` and `X16.ROM`. A number key boots that ROM, Enter boots the one in
+  `x16bm.txt`, and so does no key in 10 seconds.
+- `X16.ROM` boots to BASIC and reads the card. The NVRAM needs that ROM: 6502DOS does not use it.
+- The programs in `samples/`, in the X16's BASIC.
+
+`host/circle/bootmenu.cpp` is the boot menu. It shows only when the card's root holds two or more `.ROM`
+files. Shift+Ctrl+R boots the same ROM again, without the menu. The menu is built and not yet run. The
+32 GB SD card boots the timing kernel with it. With it the images are 868,384 (Pi 4), 870,624 (Pi 4, `TIMING=1`),
+848,848 (Pi 3B) and 839,312 (QEMU) bytes. The four build side by side in 17.7 s. The kernel from before
+the menu boots 6502DOS on the Pi 4.
+
+`samples/` holds seven BASIC listings for the X16 ROM: `SOUND`, `MUSIC`, `MOUSE`, `KEYS`, `CLOCK`,
+`NVRAM` and `SPRITES`. `tools/mkbas.py build/rom/X16.ROM samples build/samples` turns them into `.PRG`
+files. Their tokens match the ROM's handlers and turn back into the listings. None is run yet.
+The 32 GB card's `SD.IMG` holds them in the folder `X16`; `LOAD"/X16/SOUND.PRG"` loads one.
+`build/card-backup/SD-2026-12-23-c.IMG` is that image from before the folder.
 
 Next: the timing split picks what moves to another core first.
 These are for the Pi 3B, where core 0's work is not expected to fit in a frame. No Pi 3B is at hand
