@@ -13,6 +13,8 @@ max_framebuffers=2
 hdmi_force_hotplug=1
 hdmi_group=1
 hdmi_mode=16
+# HDMI mode, which carries sound. In DVI mode there is none.
+hdmi_drive=2
 # The firmware ignores the TV's list of modes, its EDID, and takes the mode above.
 hdmi_ignore_edid=0xa5000080
 # Without this the firmware takes a border off the size it reports for a CEA mode.

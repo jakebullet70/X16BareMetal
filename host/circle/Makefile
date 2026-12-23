@@ -9,8 +9,8 @@
 # NOYM=1 builds the core with X16BM_NO_YM, which leaves out the YM2151, and adds -noym to the
 # folder's name, as in build/circle-pi3-noym.
 #
-# TIMING=1 builds the kernel with X16BM_TIMING, which adds the frame buffer's size and the parts of a
-# frame's time to the status line, and adds -timing to the folder's name.
+# TIMING=1 builds the kernel with X16BM_TIMING, which adds the parts of a frame's time and the
+# gaps in the sound to the status line, and adds -timing to the folder's name.
 
 HERE := $(abspath $(dir $(lastword $(MAKEFILE_LIST))))
 ROOT := $(abspath $(HERE)/../..)
@@ -52,7 +52,7 @@ DEFINE += -DX16BM_TIMING
 endif
 
 VPATH := $(HERE)
-OBJS := main.o kernel.o clock.o files.o input.o keymap.o log.o stubs.o video.o
+OBJS := main.o kernel.o audio.o clock.o files.o input.o keymap.o log.o stubs.o video.o
 
 include $(CIRCLEHOME)/Rules.mk
 
@@ -98,7 +98,7 @@ libx16core.a: $(X16_OBJS)
 
 # Rules.mk reads the image's prerequisites before LIBS is set here.
 $(TARGET).img: libx16core.a
-LIBS := libx16core.a $(CIRCLE_STDLIB_LIBS)
+LIBS := libx16core.a $(CIRCLEHOME)/lib/sound/libsound.a $(CIRCLE_STDLIB_LIBS)
 EXTRACLEAN := $(X16_OBJS) $(X16_OBJS:.o=.d)
 
 -include $(DEPS) $(X16_OBJS:.o=.d)

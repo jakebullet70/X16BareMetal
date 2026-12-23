@@ -115,8 +115,13 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
 - The Pi host has no Shift+Ctrl+R reset. On the PC, `host/sdl/events.c` handles it.
 - `host/circle/stubs.cpp` holds the other `host_*` calls. `host_ask_reset` logs its message and
   returns false. The rest do nothing. `host_start` and `host_init` return true.
-  `host_joystick_count` returns 0. `host_audio_open` returns the rate asked for, so the core runs
-  ymfm; the core exits when it returns 0. `host_audio_write` drops the samples.
+  `host_joystick_count` returns 0.
+- `host/circle/audio.cpp` holds the audio calls, over Circle's `CHDMISoundBaseDevice` at 48,000 Hz.
+  The core resamples to that rate. A ring of 2,048 stereo samples lies between `host_audio_write` and
+  `GetChunk`, which runs in an interrupt on core 0 every 8 ms. The ring plays silence until it is
+  half full, and again after it runs dry. When it overflows, the oldest samples go. Without HDMI
+  sound the X16 runs silent. `hdmi_drive=2` in both config files picks HDMI mode, which the driver
+  needs. The kernel links `lib/sound/libsound.a`.
 - `make -j16` in `host/circle` builds `build/circle/kernel8-rpi4.img` over `upstream/circle-stdlib`,
   825,256 bytes. `make -j16 QEMU=1` builds `build/circle-qemu/kernel8.img` over
   `upstream/circle-stdlib-qemu`, 746,048 bytes. `make -j16 PI3=1` builds
@@ -442,6 +447,12 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
 | X16BareMetal kernel, Pi 3B, clean, display on core 1 | In `host/circle`, `make clean PI3=1`, then `make -j16 PI3=1` | 8.8 s |
 | X16BareMetal kernel, Pi 3 QEMU, clean, display on core 1 | In `host/circle`, `make clean QEMU=1`, then `make -j16 QEMU=1` | 8.9 s |
 | X16BareMetal kernel, Pi 4, clean, frame timing, no YM2151, display on core 1 | In `host/circle`, `make clean NOYM=1 TIMING=1`, then `make -j16 NOYM=1 TIMING=1` | 8.5 s |
+| X16BareMetal kernel, Pi 4, clean, frame timing, HDMI sound | In `host/circle`, `make clean TIMING=1`, then `make -j16 TIMING=1` | 13.8 s, the first build of the day |
+| X16BareMetal kernel, Pi 4, clean, HDMI sound | In `host/circle`, `make clean`, then `make -j16` | 8.7 s |
+| X16BareMetal kernel, Pi 4, clean, frame timing, safe to turn off line | In `host/circle`, `make clean TIMING=1`, then `make -j16 TIMING=1` | 8.5 s |
+| X16BareMetal kernel, Pi 4, clean, safe to turn off line | In `host/circle`, `make clean`, then `make -j16` | 8.4 s |
+| X16BareMetal kernel, Pi 3B, clean, HDMI sound | In `host/circle`, `make clean PI3=1`, then `make -j16 PI3=1` | 8.7 s |
+| X16BareMetal kernel, Pi 3 QEMU, clean, HDMI sound | In `host/circle`, `make clean QEMU=1`, then `make -j16 QEMU=1` | 8.9 s |
 
 ## Open questions
 
@@ -566,8 +577,8 @@ The status line does not show: the boot log's letters are about twice as tall as
 the frame is at 1 time, and the display is taken to be 640 by 480. `config.txt` then held
 `hdmi_force_hotplug=1`, `hdmi_group=1` and `hdmi_mode=16`. It now adds
 `hdmi_ignore_edid=0xa5000080` and `disable_overscan=1`; with them the Pi 4 shows 1920 by 1080 and
-the status line. The tearing, key
-repeat, replugging the keyboard and the power-cut save are not yet reported.
+the status line. Key
+repeat, replugging the keyboard and the power-cut save pass.
 
 On the Pi 4, at the `C:\>` prompt at 1920 by 1080, the X16 runs at 33%. A frame takes, in
 milliseconds: `core` 13.5, `draw` 6.3, `wait` 13.5, `copy` 16.3 and `swap` 0.1. The total is three
@@ -619,24 +630,51 @@ Tearing while `DIR` scrolls is not yet reported. The kernel images are 832,192 (
 and not yet run. The `NOYM=1` kernels without `TIMING=1` are from before this step, and so are the kernels in
 `build/card3`. `build/card` and the 32 GB SD card hold the new Pi 4 kernels.
 
-The Pi 4 kernel with `NOYM=1 TIMING=1` is `build/circle-noym-timing/kernel8-rpi4.img`, 832,320 bytes,
-built and not yet run. The 32 GB SD card holds it as `kernel8-rpi4-noym-timing.img` and boots it.
-The YM2151's cost is the fall in `core` from 13.4 and the matching rise in `rest` from 2.3, with the
-X16 idle at the `C:\>` prompt.
+The Pi 4 kernel with `NOYM=1 TIMING=1` is `build/circle-noym-timing/kernel8-rpi4.img`, 832,320 bytes.
+The 32 GB SD card holds it as `kernel8-rpi4-noym-timing.img`. It has no HDMI sound. On the Pi 4 at the `C:\>`
+prompt it shows `core` 13.1 and `rest` 2.5, against 13.4 and 2.3 with the YM2151. The idle YM2151
+costs about 0.3 ms a frame. Its cost while it plays notes is not measured.
 
-Next, proposed and not yet approved: the sound moves to core 2, then VERA's line drawing to core 3.
+Sound over HDMI, PLAN phase 8 steps 1 to 3, runs on the Pi 4: `BEEP` sounds and `gaps` stays at 0. The kernel images are 850,048
+(Pi 4), 850,176 (Pi 4, `TIMING=1`), 830,528 (Pi 3B) and 818,880 (QEMU) bytes. `build/card` and the
+32 GB SD card hold the new Pi 4 kernel and `config.txt`. The Pi 3B and QEMU images are from before the
+"Safe to turn off the Pi" line below. The status line of a
+`TIMING=1` kernel now shows `gaps`, the times the sound ran dry since the X16 started, in place of
+the frame buffer's size. The test: `BEEP` at the prompt plays 880 Hz for about 0.1 s with no click,
+and `gaps` stays at 0 at full speed.
+
+`SHUTDOWN.COM` for 6502DOS is in `C:\dev\6502DOS\src\dos\SHUTDOWN.UXB` and
+`C:\dev\6502DOS\card\sys\SHUTDOWN.COM`, 1,670 bytes. It counts
+down 30 seconds first, and any key stops it. `-NOW` does not count. It powers off the X16
+through the SMC. The core then closes `SD.IMG` and calls `exit`. `finish` in `host/circle/kernel.cpp`
+runs from `exit` and writes "Safe to turn off the Pi" on the status line and in the log. On a
+`TIMING=1` kernel the timing numbers follow it. The last picture stays on the screen.
+
+On the Pi 4 the version before the countdown shut down, and a saved file was still there after the
+power was cut. The countdown is built and not yet run. The `SD.IMG` on the 32 GB SD card holds the
+version before it, 1,443 bytes, in `C:\sys`. `payload/SD.IMG` holds neither. That card's `SD.IMG` also
+holds the user's own files, so never overwrite it with the payload's copy, and back it up from the
+card before each change. `build/card-backup/SD-2026-12-23.IMG` is the image from before `SHUTDOWN.COM`
+and the user's later files. The test: `SHUTDOWN` counts down on one row, a key stops it, and with no
+key the X16 powers off after 30 s.
+
+Next, proposed and not yet approved: a timing kernel that splits `core` into the 65C02, VERA's line
+drawing and the sound, to pick what moves to another core first.
 These are for the Pi 3B, where core 0's work is not expected to fit in a frame. No Pi 3B is at hand
 to measure it.
 
 The user's 32 GB SD card, one FAT32 partition labelled `X16BM`, holds `build/card` without its no-YM
 kernel, and two more kernels, `kernel8-rpi4-timing.img` and `kernel8-rpi4-noym-timing.img`. Its
-`config.txt` boots `kernel8-rpi4-noym-timing.img`; the one in `build/card` boots `kernel8-rpi4.img`.
+`config.txt` boots `kernel8-rpi4-timing.img`, and its `SD.IMG` is the user's; the `config.txt` in `build/card` boots `kernel8-rpi4.img`.
 Every file read back from the card matches the PC's copy. Before it was formatted, both copies of
 its file table were damaged and Windows logged disk errors for it, event 51. The cause is not known:
 the card, the reader or the USB port. If the card fails again, test it in another reader first. The
 8 GB card holds the kernels from before the display moved to core 1.
 
-PLAN phase 6, step 3 is built and not yet run: `host_file_write` in `host/circle/files.cpp` flushes
+The user's tests on the Pi 4 pass: a held key repeats, the keyboard works after it is unplugged and
+plugged in again, and a file saved in 6502DOS is there after a power cut.
+
+PLAN phase 6, step 3 is built and works on the Pi 4: `host_file_write` in `host/circle/files.cpp` flushes
 each write. The kernel images are 828,576 (Pi 4), 791,184 (QEMU) and 808,784 (Pi 3B) bytes. The
 test: save a file in 6502DOS, wait for the prompt, cut the power, boot again; `DIR` must list the
 file and `TYPE` must show it. In QEMU, ending the QEMU process stands for the power cut. The

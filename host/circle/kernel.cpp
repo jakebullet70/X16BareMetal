@@ -1,6 +1,7 @@
 // The Pi kernel: Circle's devices, the log, the card, the ROM and the core.
 
 #include <stdio.h>
+#include <stdlib.h>
 #include <circle_glue.h>
 #include "kernel.h"
 
@@ -70,6 +71,15 @@ CKernel::Initialize(void)
 	return true;
 }
 
+// Runs from exit, which the core calls when the X16 powers off. The core has closed SD.IMG by
+// then. Core 1 still runs and draws the line. The Pi has no power switch of its own.
+static void
+finish(void)
+{
+	CLogger::Get()->Write(from, LogNotice, "Safe to turn off the Pi");
+	VideoStatus("Safe to turn off the Pi");
+}
+
 void
 CKernel::Run(void)
 {
@@ -104,6 +114,8 @@ CKernel::Run(void)
 	VideoAttach(&m_screen, &m_tee);
 	static char name[] = "x16bm";
 	char *argv[] = { name, 0 };
+	atexit(finish);
 	int status = x16_main(1, argv);
 	m_logger.Write(from, LogNotice, "The core returned %d", status);
+	exit(status);
 }

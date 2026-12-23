@@ -12,6 +12,8 @@ kernel=kernel8.img
 hdmi_force_hotplug=1
 hdmi_group=1
 hdmi_mode=16
+# HDMI mode, which carries sound. In DVI mode there is none.
+hdmi_drive=2
 # hdmi_mode=4 in place of mode 16 is CEA 1280 by 720 at 60 Hz, which shows the frame at 1 time.
 # hdmi_group=2 with hdmi_mode=4 is DMT 640 by 480 at 60 Hz, which the frame fills, with no status
 # line. Some TVs show black for it.

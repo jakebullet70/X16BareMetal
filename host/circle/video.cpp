@@ -115,8 +115,8 @@ tenths(const Clock *clock, uint64_t sum)
 	return clock->frames ? (unsigned)(sum / clock->frames / 100) : 0;
 }
 
-// Writes the title, the frame buffer's size and core 0's times in milliseconds, then clears them.
-// REST is the wait in host_delay, the time to spare at full speed. Runs on core 0.
+// Writes the title, core 0's times in milliseconds and the gaps in the sound since the X16 started,
+// then clears the times. REST is the wait in host_delay, the time to spare at full speed. Runs on core 0.
 static void
 core_text(char *out, size_t size, const char *title)
 {
@@ -124,8 +124,8 @@ core_text(char *out, size_t size, const char *title)
 	unsigned rest = tenths(&core_clock, delay_sum);
 	unsigned core = tenths(&core_clock, core_clock.sum[CORE] - delay_sum);
 	unsigned draw = tenths(&core_clock, core_clock.sum[DRAW]);
-	snprintf(out, size, "%s %ux%u core %u.%u draw %u.%u rest %u.%u", title, fb->GetWidth(),
-		fb->GetHeight(), core / 10, core % 10, draw / 10, draw % 10, rest / 10, rest % 10);
+	snprintf(out, size, "%s core %u.%u draw %u.%u rest %u.%u gaps %u", title, core / 10, core % 10,
+		draw / 10, draw % 10, rest / 10, rest % 10, audio_gaps);
 	core_clock.sum[CORE] = core_clock.sum[DRAW] = 0;
 	core_clock.frames = 0;
 	delay_sum = 0;

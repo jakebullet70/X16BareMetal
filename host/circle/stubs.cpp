@@ -1,12 +1,7 @@
 // The Pi host's calls that do nothing yet. PLAN phase 4 replaces host_init and host_shutdown,
-// phase 8 the audio calls, and phase 9 the game controller, mouse and pointer calls.
-//
-// host_audio_open returns the rate asked for, so the core runs its sound chips, and
-// host_audio_write drops the samples. The core exits when host_audio_open returns 0.
+// and phase 9 the game controller, mouse and pointer calls.
 
 #include "host.h"
-
-static uint32_t audio_queue;
 
 bool
 host_start(void)
@@ -69,36 +64,4 @@ host_joystick_close(int id)
 {
 	(void)id;
 	return false;
-}
-
-uint32_t
-host_audio_open(const char *device, uint32_t rate, uint32_t queue)
-{
-	(void)device;
-	audio_queue = queue;
-	return rate;
-}
-
-void
-host_audio_close(void)
-{
-}
-
-void
-host_audio_write(const int16_t *samples, uint32_t count)
-{
-	(void)samples;
-	(void)count;
-}
-
-void
-host_audio_list(void)
-{
-}
-
-// The queue is always empty.
-uint32_t
-host_audio_space(void)
-{
-	return audio_queue;
 }

@@ -61,6 +61,9 @@ void VideoRun(void);
 #ifdef X16BM_TIMING
 // The time spent in host_delay, in microseconds, since the last status line. In clock.cpp.
 extern uint64_t delay_sum;
+
+// How many times the sound queue ran dry since the X16 started. In audio.cpp.
+extern volatile unsigned audio_gaps;
 #endif
 
 // The usage of the modifier in bit 0 of a boot report's modifier byte. Bit n is this plus n.
