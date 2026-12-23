@@ -91,6 +91,9 @@ void InputAttach(CUSBHCIDevice *usb);
 // that key. Call it after InputAttach and before the core runs.
 u8 InputUsage(void);
 
+// Returns true when Shift+Ctrl+Escape or the X16's hard reboot ended the core. The Pi then restarts.
+bool InputRestart(void);
+
 // Give the USB gamepads to the core, in joystick.cpp. Call PadsFind after a USB device comes or goes.
 // Call PadsSend from host_poll.
 void PadsFind(void);

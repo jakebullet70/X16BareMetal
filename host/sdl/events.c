@@ -127,3 +127,10 @@ host_poll(void)
 	}
 	return true;
 }
+
+// The PC does not restart.
+bool
+host_reboot(void)
+{
+	return false;
+}

@@ -3,6 +3,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <circle_glue.h>
+#include <circle/startup.h>
 #include "kernel.h"
 
 #define DRIVE "SD:"
@@ -125,5 +126,11 @@ CKernel::Run(void)
 	atexit(finish);
 	int status = x16_main(sizeof argv / sizeof *argv - 1, argv);
 	m_logger.Write(from, LogNotice, "The core returned %d", status);
+	// The core has closed SD.IMG by now.
+	if (InputRestart()) {
+		ClockSave();
+		m_logger.Write(from, LogNotice, "Restarting the Pi");
+		reboot();
+	}
 	exit(status);
 }

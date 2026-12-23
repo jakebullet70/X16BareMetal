@@ -366,6 +366,8 @@ card moved. It runs before the core starts and takes no time from the X16.
    makefile in `addon/wlan/firmware` names their source. The user writes the network's name, its password and
    the country into `wpa_supplicant.conf` on the card. That file never goes into git. QEMU has no Wi-Fi, so
    only the Pi tests this step.
+3. The way back to the menu from a running X16: Shift+Ctrl+Escape and the X16's hard reboot restart the Pi.
+   `RESTART` sends the hard reboot, from BASIC and from 6502DOS.
 
 Done when: `SEND.BAT` puts a new kernel on the Pi 4's card over Wi-Fi, and the Pi boots it.
 

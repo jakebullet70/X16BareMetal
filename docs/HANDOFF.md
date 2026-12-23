@@ -114,14 +114,15 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
 - `host/circle/receive.cpp` is the boot menu's choice R. It starts Circle's scheduler and TCP/IP, gets an
   address by DHCP under the name `x16bm`, shows it, and takes files on TCP port 6502. It uses the Pi's own
   Wi-Fi when the card has a `wpa_supplicant.conf`, else the Ethernet port. The Wi-Fi is Circle's `addon/wlan`
-  with its WPA supplicant. It joins WPA2 networks, on 2.4 and 5 GHz, and logs each try to the screen. The
+  with its WPA supplicant. It joins WPA2 networks, on 2.4 and 5 GHz, and logs each try to the screen. A
+  `.conf` file without a country code, and a code that the chip refuses, each show what to change. The
   QEMU kernels leave it out: there the SD card is on the Wi-Fi chip's controller. A file goes to
   `RECEIVE.TMP` in the card's root, is read back and compared with the PC's CRC-32, and then gets its name.
   The file it replaces stays with `.bak` after its name, one generation. Escape restarts the Pi, but not while a file arrives. The only way out of this mode is a
   restart. The menu, and R with it, shows only on a card with two or more `.ROM` files. Anyone on the network
   can send files while the mode is on. Without R, the scheduler and the network do not start.
 - **Trap.** A kernel whose `_end` is past `0x480000` stops before it has a screen. The limit is
-  `KERNEL_MAX_SIZE`, 4 MB, in Circle's `Config.mk`. The largest kernel, `TIMING=1`, ends at `0x407DB8`.
+  `KERNEL_MAX_SIZE`, 4 MB, in Circle's `Config.mk`. The largest kernel, `TIMING=1`, ends at `0x408778`.
 - `SEND.BAT ADDRESS FILE...` sends files to that mode with `tools/send.py`. They go to the card's root under
   their own names. The Pi restarts after the last one. It does not send an `SD.IMG`: the one on the card holds
   the user's files. The PC opens the connection, so the Windows firewall needs no rule. TFTP answers from
@@ -183,6 +184,11 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
   Shift and a Ctrl held, and does not send the R. A held R resets once. `POKE $9FB7,1` turns the
   reset key off. After a power off the core has ended, so the key does nothing. On the PC,
   `host/sdl/events.c` handles it.
+- Shift+Ctrl+Escape restarts the Pi, which shows the boot menu again. `host_poll` returns false, the core
+  closes `SD.IMG` and returns, and `CKernel::Run` saves the clock and calls `reboot`. A write that the X16 has
+  not finished stays unfinished on its card. `POKE $9FB7,1` turns this key off too. The PC has no such key.
+- The X16's hard reboot, `I2CPOKE $42,1,1`, does the same through `host_reboot`, which `smc.c` calls. On the
+  PC `host_reboot` returns false, and the X16 resets. The stock ROM and 6502DOS do not send that command.
 - `host/circle/stubs.cpp` holds the other `host_*` calls. `host_ask_reset` logs its message and
   returns false. The rest do nothing. `host_start` and `host_init` return true.
 - `host/circle/audio.cpp` holds the audio calls, over Circle's `CHDMISoundBaseDevice` at 48,000 Hz.
@@ -348,7 +354,7 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
 - `host/host.h` declares the calls the core makes into the host: `host_start`, `host_stop`,
   `host_init`, `host_shutdown`, `host_draw_start`, `host_frame`, `host_mouse_grab`, `host_cursor`, `host_title`,
   `host_ask_reset`, `host_joystick_count`, `host_joystick_open`, `host_joystick_close`,
-  `host_poll`, `host_micros`, `host_delay`,
+  `host_poll`, `host_reboot`, `host_micros`, `host_delay`,
   `host_audio_open`, `host_audio_close`, `host_audio_write`, `host_audio_space`,
   `host_audio_list`, the `host_file_*` calls and `host_log`. `host/` is on the include path.
 - `host_audio_open` takes the device name, the rate and the queue length. `host_audio_write` drops
@@ -548,6 +554,10 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
 | The same ten builds, gamepads | As for step 7 | 43.0 s for all |
 | The same ten builds, files over the network | As for step 7 | 43.4 s for all |
 | The same ten builds, Wi-Fi | As for step 7 | 41.4 s for all |
+| The same ten builds, restart key | As for step 7 | 44.9 s for all |
+| The same ten builds, country message | As for step 7 | 41.7 s for all |
+| The same ten builds, hard reboot | As for step 7 | 40.3 s for all |
+| `build/x16bm.exe`, `build/x16bm-draw.exe` and `build/x16bm-check.exe`, partial, one after the other, hard reboot | `make -j8` for each | 21.9 s for all |
 
 ## Open questions
 
@@ -864,6 +874,25 @@ card, and `POWEROFF` in the stock ROM ends with "Safe to turn off the Pi". The t
 frames are the same in the normal build, `DRAW=1`, `CHECK=1`, the threaded build and a queue of 64
 messages, for 8 runs of random VERA writes, `SPRITES`, `MUSIC`, raster effects and sprite collisions.
 
+PLAN phase 10a, step 3 is built: Shift+Ctrl+Escape and the X16's hard reboot restart the Pi,
+and R says what to do about a country code that the Wi-Fi chip does not know. The images are 1,427,824 (Pi 4),
+1,430,512 (Pi 4, `TIMING=1`), 1,397,952 (Pi 3B) and 937,472 (QEMU) bytes. The 32 GB SD card has the Pi 4
+kernel, sent over Wi-Fi, and the one from step 2 as `kernel8-rpi4.img.bak`.
+
+`samples/RESTART.BAS` sends the hard reboot from BASIC. `RESTART.COM` for 6502DOS does the same. It is in
+`C:\dev\6502DOS\src\dos\RESTART.UXB` and `C:\dev\6502DOS\card\sys\RESTART.COM`, 1,165 bytes. It does not count
+down. Neither is on the 32 GB card's `SD.IMG`.
+
+On the Pi 4, Shift+Ctrl+Escape in 6502DOS and `I2CPOKE $42,1,1` in the X16's BASIC each bring the boot menu
+back, and the X16 boots and takes keys after them.
+
+The tests still open, on the Pi 4:
+
+- `RESTART` in 6502DOS, and `RESTART.PRG` in BASIC, once they are on the card.
+- A file saved just before a restart is still there after it, and the clock goes on from the restart's time.
+- With `country=UA` in `wpa_supplicant.conf`, R says that the chip does not know the code. With `country=XX` it
+  says that the settings have no country code.
+
 PLAN phase 10a, step 2 is done: the boot menu's R uses the Pi's own Wi-Fi when the card has a
 `wpa_supplicant.conf`. On the Pi 4 it joins the network and shows its address. `SEND.BAT` sends the kernel to it in
 1.1 s, and the Pi saves the file with the right CRC. QEMU has no Wi-Fi. The images are 1,425,280 (Pi 4), 1,428,032
@@ -875,12 +904,10 @@ read it, copy it or write over it. The card's `SD.IMG` has `GAMEPAD.PRG` in the 
 `SD-2026-12-23-g.IMG`.
 
 On the Pi 4 the Pi restarts by itself after `SEND.BAT`, and Escape on the R screen restarts it. R reaches "Ready"
-again after a restart with the power left on. A number key in the menu boots the X16 as before. The way back to
-the menu from a running X16 is the power switch.
+again after a restart with the power left on. A number key in the menu boots the X16 as before.
 
 The chip takes only the country codes in its `.clm_blob`. The Pi 4's has 117 countries, with `GB`, `US` and most of
-Europe, but not `UA`, `RU` or `BY`. A code it lacks logs `cmd 263 error status -2` and `wlcmd error` after
-"Setting country code to", and the Pi then waits for the network without end.
+Europe, but not `UA`, `RU` or `BY`. A code it lacks logs `cmd 263 error status -2` and `wlcmd error`.
 
 A wrong password logs "4-Way Handshake failed - pre-shared key may be incorrect". A line of the `.conf` file that
 does not parse shows on the screen as it is, which can be the password. `Invalid country code` and `no firmware
@@ -998,10 +1025,10 @@ files. Shift+Ctrl+R boots the same ROM again, without the menu. The menu is buil
 848,848 (Pi 3B) and 839,312 (QEMU) bytes. The four build side by side in 17.7 s. The kernel from before
 the menu boots 6502DOS on the Pi 4.
 
-`samples/` holds eight BASIC listings for the X16 ROM: `SOUND`, `MUSIC`, `MOUSE`, `KEYS`, `CLOCK`,
-`NVRAM`, `SPRITES` and `GAMEPAD`. `tools/mkbas.py build/rom/X16.ROM samples build/samples` turns them into `.PRG`
-files. Their tokens match the ROM's handlers and turn back into the listings. `KEYS`, `CLOCK` and `GAMEPAD`
-are not yet run on a Pi. The 32 GB card's `SD.IMG` holds all eight in the folder `X16`;
+`samples/` holds nine BASIC listings for the X16 ROM: `SOUND`, `MUSIC`, `MOUSE`, `KEYS`, `CLOCK`,
+`NVRAM`, `SPRITES`, `GAMEPAD` and `RESTART`. `tools/mkbas.py build/rom/X16.ROM samples build/samples` turns them
+into `.PRG` files. Their tokens match the ROM's handlers and turn back into the listings. `KEYS`, `CLOCK`,
+`GAMEPAD` and `RESTART` are not yet run on a Pi. The 32 GB card's `SD.IMG` holds the first eight in the folder `X16`;
 `LOAD"/X16/SOUND.PRG"` loads one.
 `build/card-backup/SD-2026-12-23-c.IMG` is that image from before the folder.
 

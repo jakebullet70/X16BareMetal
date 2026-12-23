@@ -10,6 +10,7 @@
 #include "smc.h"
 #include "glue.h"
 #include "i2c.h"
+#include "host.h" // X16BM
 #ifdef __EMSCRIPTEN__
 #include <emscripten.h>
 #endif
@@ -140,7 +141,8 @@ smc_write() {
 #endif
 				exit(0);
 			} else if (i2c_data[1] == 1) {
-				smc_requested_reset = true;
+				if (!host_reboot()) // X16BM: the Pi restarts as a whole.
+					smc_requested_reset = true;
 			}
 			break;
 		case 2:

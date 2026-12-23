@@ -9,7 +9,9 @@
 //
 // InputUsage reads the keyboard for the boot menu, before the core runs.
 //
-// Shift+Ctrl+R resets the machine, as in host/sdl/events.c. POKE $9FB7,1 turns it off.
+// Shift+Ctrl+R resets the machine, as in host/sdl/events.c. Shift+Ctrl+Escape ends the core, and the kernel
+// then restarts the Pi. POKE $9FB7,1 turns both off. The X16's hard reboot, I2CPOKE $42,1,1, restarts the Pi
+// too.
 
 #include <string.h>
 #include <circle/input/mouse.h>
@@ -30,7 +32,7 @@ extern "C" void mouse_move(int x, int y);
 extern "C" void mouse_set_wheel(int8_t y);
 extern "C" void mouse_send_state(void);
 
-// In core/main.c. disable_emu_cmd_keys is true when the X16 turns the reset key off.
+// In core/main.c. disable_emu_cmd_keys is true when the X16 turns the reset and restart keys off.
 extern "C" void machine_reset(void);
 extern "C" bool disable_emu_cmd_keys;
 
@@ -44,8 +46,9 @@ extern "C" bool disable_emu_cmd_keys;
 // The usage in every key byte when more keys are down than a report holds.
 #define USAGE_ROLLOVER 0x01
 
-// The reset key, and the bits of the left and right modifiers in a report.
+// The reset key and the restart key, and the bits of the left and right modifiers in a report.
 #define USAGE_R 0x15
+#define USAGE_ESCAPE 0x29
 #define CTRL_BITS 0x11
 #define SHIFT_BITS 0x22
 
@@ -74,6 +77,8 @@ static CMouseDevice *mouse;	// 0 when there is no mouse.
 
 static u8 repeat_usage;		// The key that repeats, or 0.
 static uint64_t repeat_at;	// The host_micros time of its next repeat.
+
+static bool restart;		// The core has to end, for a restart of the Pi.
 
 void
 InputAttach(CUSBHCIDevice *u)
@@ -174,12 +179,12 @@ send_missing(const Report &a, const Report &b, bool down)
 			handle_keyboard(down, KeyNumber(a.keys[i]));
 }
 
-// Returns true when R goes down between a and b with Shift and Ctrl held.
+// Returns true when the key goes down between a and b with Shift and Ctrl held.
 static bool
-reset_pressed(const Report &a, const Report &b)
+command_pressed(const Report &a, const Report &b, u8 usage)
 {
 	return !disable_emu_cmd_keys && (b.modifiers & CTRL_BITS) && (b.modifiers & SHIFT_BITS) &&
-		memchr(b.keys, USAGE_R, REPORT_KEYS) && !memchr(a.keys, USAGE_R, REPORT_KEYS);
+		memchr(b.keys, usage, REPORT_KEYS) && !memchr(a.keys, usage, REPORT_KEYS);
 }
 
 // Sets the key that repeats after the core got the change from a to b. The last key down repeats
@@ -264,19 +269,38 @@ InputUsage(void)
 }
 
 bool
+InputRestart(void)
+{
+	return restart;
+}
+
+bool
+host_reboot(void)
+{
+	restart = true;
+	return true;
+}
+
+bool
 host_poll(void)
 {
 	static Report held;	// The last report the core got.
 
+	if (restart)
+		return false;
 	find_devices();
 	Report r;
 	while (next_report(&r)) {
+		if (command_pressed(held, r, USAGE_ESCAPE)) {
+			host_reboot();
+			return false;
+		}
 		// Modifiers first, so a key pressed in the same report gets them.
 		for (unsigned i = 0; i < 8; i++)
 			if ((r.modifiers ^ held.modifiers) & 1 << i)
 				handle_keyboard(r.modifiers >> i & 1, KeyNumber(USAGE_MODIFIERS + i));
 		send_missing(held, r, false);
-		if (reset_pressed(held, r)) {
+		if (command_pressed(held, r, USAGE_R)) {
 			// The core does not get the R, and a held R does not reset again.
 			repeat_usage = 0;
 			machine_reset();

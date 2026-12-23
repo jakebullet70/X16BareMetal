@@ -16,7 +16,7 @@
 //
 // It uses the Pi's own Wi-Fi when wpa_supplicant.conf is in the card's root, else the Ethernet port. The
 // driver loads the Wi-Fi chip's program from the card's folder firmware. docs/HANDOFF.md names the files. The
-// network has to take WPA2, and the .conf file has to name the country.
+// network has to take WPA2, and the .conf file has to name a country that the chip knows.
 //
 // The network runs as Circle tasks, on core 0. Circle switches tasks only in a call that waits.
 
@@ -296,7 +296,55 @@ private:
 	CNetSubSystem *m_net;
 };
 
-// Starts the network. IsRunning says when it has an address. Returns 0 when it does not start; the log
+#ifdef HAS_WIFI
+// Reads the country code in wpa_supplicant.conf, two capital letters. Returns false when there is none, or
+// only the XX of the empty form.
+static bool
+read_country(char code[3])
+{
+	code[0] = 0;
+	FILE *f = fopen(WIFI_CONFIG, "r");
+	if (!f)
+		return false;
+	char line[256];
+	while (fgets(line, sizeof line, f))
+		sscanf(line, " country=%2[A-Z]", code);
+	fclose(f);
+	return strlen(code) == 2 && strcmp(code, "XX") != 0;
+}
+
+// Starts the Wi-Fi chip. Returns false when it does not start; the screen says why.
+static bool
+start_wifi(void)
+{
+	char country[3];
+	if (!read_country(country)) {
+		print("\nThe Wi-Fi settings have no country code. On the PC, open wpa_supplicant.conf\n"
+			"on the card and write your country's two capital letters, as in country=GB\n");
+		return false;
+	}
+	print("Starting the Wi-Fi\n");
+	CBcm4343Device *wifi = new CBcm4343Device(WIFI_FIRMWARE);
+	if (!wifi->Initialize()) {
+		CLogger::Get()->Write(from, LogError, "Cannot start the Wi-Fi with the files in %s",
+			WIFI_FIRMWARE);
+		return false;
+	}
+	// Trap: the supplicant sets the country too, but when the chip refuses it, the supplicant never joins
+	// and does not say so.
+	if (!wifi->Control("country %s", country)) {
+		CString line;
+		line.Format("\nThe Pi's Wi-Fi chip does not know the country code %s.\n"
+			"On the PC, open wpa_supplicant.conf on the card and use a nearby country's code.\n",
+			country);
+		print(line);
+		return false;
+	}
+	return true;
+}
+#endif
+
+// Starts the network. IsRunning says when it has an address. Returns 0 when it does not start; the screen
 // says why.
 static CNetSubSystem *
 start_network(void)
@@ -306,13 +354,8 @@ start_network(void)
 	FILINFO info;
 	if (f_stat(WIFI_CONFIG, &info) == FR_OK) {
 		type = NetDeviceTypeWLAN;
-		print("Starting the Wi-Fi\n");
-		CBcm4343Device *wifi = new CBcm4343Device(WIFI_FIRMWARE);
-		if (!wifi->Initialize()) {
-			CLogger::Get()->Write(from, LogError, "Cannot start the Wi-Fi with the files in %s",
-				WIFI_FIRMWARE);
+		if (!start_wifi())
 			return 0;
-		}
 	}
 #endif
 	CNetSubSystem *net = new CNetSubSystem(0, 0, 0, 0, HOSTNAME, type);

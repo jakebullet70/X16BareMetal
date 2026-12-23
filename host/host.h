@@ -71,6 +71,10 @@ bool host_joystick_close(int id);
 // quit.
 bool host_poll(void);
 
+// The X16 asks for a hard reboot. Returns true when the host restarts the computer: its next host_poll then
+// returns false. Returns false when the core has to reset the machine.
+bool host_reboot(void);
+
 // Returns a clock in microseconds. It starts at an arbitrary value and never goes back.
 uint64_t host_micros(void);
 
