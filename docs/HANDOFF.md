@@ -91,7 +91,7 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
   serial port, logger, interrupts, timer, EMMC and a `CConsole`. `CLogTee` writes each log line to
   the screen and the serial port. It logs the name of a device that fails to start. The `CConsole` reads the serial port and writes to
   `CLogTee`; `CGlueStdioInit` gives it newlib's stdin, stdout and stderr. The kernel mounts `SD:`
-  with FatFs, reads `SD:/6502DOS.ROM` through newlib's `fopen` and logs the byte count. It then
+  with FatFs, reads the ROM that `x16bm.txt` names through newlib's `fopen` and logs the byte count. It then
   calls `x16_main`, logs the value it returns, and halts.
 - The core's defaults open `6502DOS.ROM` and `SD.IMG`. FatFs takes a path with no drive on `SD:`.
 - `host/circle/clock.cpp` implements `host_micros` over `CTimer::GetClockTicks64`, Circle's 1 MHz
@@ -100,6 +100,12 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
   implements `host_log` through `CLogger`, from the source name `x16`, and `host_title` as
   `host_log`. The core sets the title every 5 s; with `-warp` it holds the speed as a percentage of
   8 MHz. circle-newlib's `lseek` takes an `int`, so a file past 2 GB cannot be seeked to its end.
+- `host/circle/settings.cpp` reads `x16bm.txt` on the card, one `name=value` a line. `rom=` names the ROM
+  file to boot. Without the file, or when the ROM does not open, the X16 boots `6502DOS.ROM`. An
+  unknown name is logged. `host/circle/x16bm.txt` is the copy for a new card. `CARD.BAT` never writes over
+  the one on a card. The log goes to the serial port only once the first frame shows.
+- `build/rom/X16.ROM`, not in git, is the stock ROM of x16emu R49, 262,144 bytes. `CARD.BAT` puts it on
+  the card when it is there. PLAN phase 12 decides whether a release may hold it.
 - `host/circle/datetime.cpp` keeps the X16's clock in `CLOCK.TXT` on the card, as in
   `2026-12-23 08:30:00`. The kernel sets Circle's clock from it before the core runs, and the core's
   `rtc_init` reads that. Without a valid file the clock starts at 2026-01-01. It is saved 1 s after the
@@ -479,6 +485,7 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
 | X16BareMetal kernel, Pi 4, clean, USB mouse | In `host/circle`, `make clean`, then `make -j16`; the same with `TIMING=1` | 8.6 s; 8.8 s |
 | X16BareMetal kernels, Pi 4 and Pi 4 with frame timing, clean, side by side, NVRAM file | Both at once, each with `make -j8` | 11.7 s for both |
 | X16BareMetal kernels, Pi 4, Pi 4 with frame timing, Pi 3B and QEMU, and `build/x16bm.exe`, clean, side by side, timing split | All five at once, each with `make -j3` | 19.2 s for all |
+| X16BareMetal kernels, Pi 4, Pi 4 with frame timing, Pi 3B and QEMU, clean, side by side, settings file | All four at once, each with `make -j4` | 16.9 s for all |
 
 ## Open questions
 
@@ -691,11 +698,15 @@ PLAN phase 6 is done. The X16's card stays an image file,
 a card for the other Pi. A new card takes 1.4 s in a folder. `CARD M: -timing` updated the 32 GB SD card in 0.6 s and kept its
 `SD.IMG`. The card is not yet booted since. No new card is made on a real drive yet.
 
-The reset key, the USB mouse, the saved clock, the NVRAM file and the timing split are built and not
-yet run. The images are 865,392 (Pi 4), 867,632 (Pi 4, `TIMING=1`), 845,920 (Pi 3B) and 834,272 (QEMU)
-bytes. The `NOYM=1` images, `build/card`, `build/card3` and the 32 GB SD card do not have them.
-`CARD M: -timing` puts the timing kernel on the card. The `kernel8-rpi4.img` on the card then stays the
-one from before these, to go back to.
+The reset key, the USB mouse, the saved clock, the NVRAM file, the timing split and `x16bm.txt` are built
+and not yet run. The images are 867,904 (Pi 4), 868,096 (Pi 4, `TIMING=1`), 848,368 (Pi 3B) and 836,720
+(QEMU) bytes. The `NOYM=1` images, `build/card` and `build/card3` do not have them. The 32 GB SD card
+boots the new timing kernel and holds `x16bm.txt`, set to `6502DOS.ROM`, and `X16.ROM`. Its
+`kernel8-rpi4.img` is the one from before these, to go back to: `config.txt`'s `kernel=` line picks it.
+
+Windows logged event 51 for the card reader on 2026-12-23 at 8:11 and 8:26. No write was under way then
+from here. Every file on the card read back right after it, and `chkdsk` finds no problem. The cause is
+not known; pulling the card without ejecting it can give this event.
 
 The status line of a `TIMING=1` kernel shows, in milliseconds a frame, `cpu`, `vera` and `sound` in place
 of `core`. `vera` is the drawing of VERA's lines, and `sound` the sound chips and the mixing. `cpu` is the
@@ -709,7 +720,8 @@ The tests:
 - The date and time set with 6502DOS are there again after `SHUTDOWN` and a power cycle, and after a
   power cut a few seconds later.
 - `cpu`, `vera` and `sound` at the prompt and while `BEEP` or a tune plays.
-- The NVRAM needs the stock X16 ROM: 6502DOS does not use it.
+- `rom=X16.ROM` in `x16bm.txt` boots the stock X16 ROM. The NVRAM needs that ROM: 6502DOS does not use
+  it.
 
 Next: the timing split picks what moves to another core first.
 These are for the Pi 3B, where core 0's work is not expected to fit in a frame. No Pi 3B is at hand

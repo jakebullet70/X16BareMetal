@@ -1,0 +1,7 @@
+# X16BareMetal's settings. It goes in the card's root. The Pi reads it when it starts.
+# A line that starts with # is off.
+
+# The ROM file on this card that the X16 boots. Without it, or when the file is not there, the X16
+# boots 6502DOS.ROM.
+rom=6502DOS.ROM
+# rom=X16.ROM

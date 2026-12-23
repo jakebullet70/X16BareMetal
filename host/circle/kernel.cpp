@@ -6,12 +6,11 @@
 #include "kernel.h"
 
 #define DRIVE "SD:"
-#define ROM_PATH DRIVE "/6502DOS.ROM"
 
 static const char from[] = "x16bm";
 
-// core/main.c's main, renamed by the makefile. The core's defaults read 6502DOS.ROM and SD.IMG
-// from SD:.
+// core/main.c's main, renamed by the makefile. The core's defaults read SD.IMG from
+// SD:.
 extern "C" int x16_main(int argc, char **argv);
 
 int
@@ -94,10 +93,12 @@ CKernel::Run(void)
 	}
 	m_logger.Write(from, LogNotice, "Mounted %s", DRIVE);
 
-	// newlib's fopen reaches the card through FatFs.
-	FILE *f = fopen(ROM_PATH, "rb");
+	// newlib's fopen reaches the card through FatFs. It takes a path with no drive on SD:.
+	SettingsLoad();
+	char *rom = SettingRom();
+	FILE *f = fopen(rom, "rb");
 	if (!f) {
-		m_logger.Write(from, LogError, "Cannot open %s", ROM_PATH);
+		m_logger.Write(from, LogError, "Cannot open %s", rom);
 		return;
 	}
 	static char buffer[4096];
@@ -106,7 +107,7 @@ CKernel::Run(void)
 	while ((n = fread(buffer, 1, sizeof buffer, f)) > 0)
 		total += n;
 	fclose(f);
-	m_logger.Write(from, LogNotice, "Read %s: %u bytes", ROM_PATH, (unsigned)total);
+	m_logger.Write(from, LogNotice, "Read %s: %u bytes", rom, (unsigned)total);
 
 	// The core logs its speed through host_title every 5 s.
 #ifdef X16BM_NO_YM
@@ -117,11 +118,12 @@ CKernel::Run(void)
 	static char name[] = "x16bm";
 	// The core reads its 64 bytes of NVRAM from this file, and writes the file after a frame in
 	// which the X16 changed them.
-	static char option[] = "-nvram";
-	static char path[] = "NVRAM.BIN";
-	char *argv[] = { name, option, path, 0 };
+	static char nvram_option[] = "-nvram";
+	static char nvram[] = "NVRAM.BIN";
+	static char rom_option[] = "-rom";
+	char *argv[] = { name, rom_option, rom, nvram_option, nvram, 0 };
 	atexit(finish);
-	int status = x16_main(3, argv);
+	int status = x16_main(sizeof argv / sizeof *argv - 1, argv);
 	m_logger.Write(from, LogNotice, "The core returned %d", status);
 	exit(status);
 }

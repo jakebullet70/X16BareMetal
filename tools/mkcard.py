@@ -8,7 +8,9 @@ for the Pi 4, or for the Pi 3B with -pi3. With -timing it gets the kernel built 
 its own name, and config.txt boots that one.
 
 SD.IMG, the X16's card, holds the user's files. It is copied from payload/ when the card has none.
-An SD.IMG on the card is never written. No file is deleted. A config.txt that differs is kept as
+x16bm.txt, the settings, is copied when the card has none. An SD.IMG or an x16bm.txt on the card is
+never written. No file is deleted. The stock X16 ROM goes on the card as X16.ROM when it is in
+build/rom/; it is not part of this project. A config.txt that differs is kept as
 config.bak, over the config.bak before it.
 
 A file that is already the same is not written. Then every file is read back past Windows' cache
@@ -29,6 +31,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FIRMWARE = "build/firmware/"
 ARMSTUB = "upstream/circle-stdlib/libs/circle/boot/armstub/armstub8-rpi4.bin"
 X16_CARD = "SD.IMG"
+SETTINGS = "x16bm.txt"
+X16_ROM = "build/rom/X16.ROM"
 REMOVABLE = 2                       # GetDriveTypeW's value for a removable drive
 
 # For each Pi: its boot files, its config file, its kernel's name, and its build folder.
@@ -110,6 +114,9 @@ def main():
     kernel_name = kernel.replace(".img", "-timing.img") if args.timing else kernel
     sources[kernel_name] = kernel_source
     sources[X16_CARD] = "payload/SD.IMG"
+    sources[SETTINGS] = "host/circle/x16bm.txt"
+    if os.path.isfile(os.path.join(ROOT, X16_ROM)):
+        sources["X16.ROM"] = X16_ROM
 
     # Every source is read before the card is touched.
     sources = {name: os.path.normpath(os.path.join(ROOT, path)) for name, path in sources.items()}
@@ -131,9 +138,10 @@ def main():
     built = time.strftime("%Y-%m-%d %H:%M", time.localtime(os.path.getmtime(sources[kernel_name])))
     print(f"{card}: Pi {'3B' if args.pi3 else '4'}, boots {kernel_name}, built {built}")
 
-    if os.path.exists(os.path.join(card, X16_CARD)):
-        del files[X16_CARD]
-        print(f"  kept     {X16_CARD}")
+    for name in (X16_CARD, SETTINGS):
+        if os.path.exists(os.path.join(card, name)):
+            del files[name]
+            print(f"  kept     {name}")
     for name, data in files.items():
         path = os.path.join(card, name)
         old = read(path) if os.path.exists(path) else None
