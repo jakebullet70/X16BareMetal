@@ -1420,6 +1420,9 @@ bool
 video_update()
 {
 	frame_done(activity_led); // X16BM
+#ifdef X16BM_CHECK // X16BM
+	draw_check();
+#endif
 
 	if (debugger_enabled && showDebugOnRender != 0) {
 		DEBUGRenderDisplay(SCREEN_WIDTH, SCREEN_HEIGHT);

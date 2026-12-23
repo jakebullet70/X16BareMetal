@@ -3,10 +3,17 @@
 #
 # DRAW=1 builds build/x16bm-draw.exe with X16BM_DRAW: the line drawing has its own copy of VERA's
 # state and gets every change through the queue in core/draw.h. It runs on the same thread.
+#
+# CHECK=1 builds build/x16bm-check.exe, the DRAW=1 build with X16BM_CHECK: it compares the two copies
+# of the state after each frame and logs the first difference.
 
 EXE := build/x16bm.exe
 OBJDIR := build/obj
-ifeq ($(DRAW),1)
+ifeq ($(CHECK),1)
+EXE := build/x16bm-check.exe
+OBJDIR := build/obj-check
+DEFINES := -DX16BM_DRAW -DX16BM_CHECK
+else ifeq ($(DRAW),1)
 EXE := build/x16bm-draw.exe
 OBJDIR := build/obj-draw
 DEFINES := -DX16BM_DRAW

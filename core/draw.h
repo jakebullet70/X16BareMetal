@@ -9,7 +9,7 @@
 //     draw_names.h and draw_names_end.h in video.c. The machine's side may touch it only after
 //     draw_wait, and before its next message.
 // A new write to video_ram, palette, sprite_data, reg_layer or reg_composer 0 to 7 needs its call
-// here too, or the two copies differ.
+// here too, or the two copies differ. X16BM_CHECK, with X16BM_DRAW, compares them after each frame.
 
 #ifndef DRAW_H
 #define DRAW_H
@@ -172,6 +172,68 @@ draw_copy(void)
 	memcpy(draw_reg_composer, reg_composer, sizeof(reg_composer));
 	refresh_palette();
 }
+
+#ifdef X16BM_CHECK
+
+#define DRAW_CHECK_REPORT 600 // frames between two count lines
+
+// Compares one part of the two copies. It logs the first byte that differs, once for each part.
+static bool
+draw_check_part(const char *name, const void *machine, const void *drawing, size_t size, bool *logged)
+{
+	const uint8_t *a = machine;
+	const uint8_t *b = drawing;
+
+	if (memcmp(a, b, size) == 0) {
+		return true;
+	}
+	if (!*logged) {
+		size_t i = 0;
+		while (a[i] == b[i]) {
+			i++;
+		}
+		printf("Draw check: %s differs at $%05X: machine $%02X, drawing $%02X\n", name, (unsigned)i, a[i], b[i]);
+		*logged = true;
+	}
+	return false;
+}
+
+// Compares the drawing's copy with the machine's. Call it on the machine's side after each frame.
+static void
+draw_check(void)
+{
+	static bool logged[5];
+	static uint32_t frames;
+	static uint32_t bad;
+	uint8_t machine[8];
+	uint8_t drawing[8];
+	bool same = true;
+
+	draw_wait();
+
+	// The drawing does not read bit 7 of register 0, the field bit, and no message carries it.
+	memcpy(machine, reg_composer, sizeof(machine));
+	memcpy(drawing, draw_reg_composer, sizeof(drawing));
+	machine[0] &= 0x7f;
+	drawing[0] &= 0x7f;
+
+	same &= draw_check_part("video memory", video_ram, draw_video_ram, sizeof(video_ram), &logged[0]);
+	same &= draw_check_part("palette", palette, draw_palette, sizeof(palette), &logged[1]);
+	same &= draw_check_part("sprites", sprite_data, draw_sprite_data, sizeof(sprite_data), &logged[2]);
+	same &= draw_check_part("layers", reg_layer, draw_reg_layer, sizeof(reg_layer), &logged[3]);
+	same &= draw_check_part("composer", machine, drawing, sizeof(machine), &logged[4]);
+
+	frames++;
+	if (!same) {
+		bad++;
+	}
+	if (frames == 1 || frames % DRAW_CHECK_REPORT == 0) {
+		printf("Draw check: %u frames, %u with a difference\n", (unsigned)frames, (unsigned)bad);
+	}
+	fflush(stdout);
+}
+
+#endif
 
 #endif
 

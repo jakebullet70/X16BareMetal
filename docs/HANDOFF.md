@@ -489,6 +489,7 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
 | X16BareMetal kernels, Pi 4 and Pi 4 with frame timing, clean, side by side, status line height | Both at once, each with `make -j8`, with both `make clean` | 13.6 s for both |
 | X16BareMetal kernels, Pi 4 and Pi 4 with frame timing, clean, and `build/x16bm.exe`, 1 object recompiled, side by side, `vram_write` | All three at once, the kernels with `make -j5` and the PC build with `make -j6`, with both `make clean` | 14.2 s for all |
 | X16BareMetal kernels, Pi 4 and Pi 4 with frame timing, clean, `build/x16bm.exe`, partial, and `build/x16bm-draw.exe`, clean, side by side, draw queue | All four at once, the `DRAW=1` build with `make -j6` and the others with `make -j4`, with both `make clean` | 18.1 s for all |
+| X16BareMetal kernels, Pi 4 and Pi 4 with frame timing, clean, `build/x16bm.exe` and `build/x16bm-draw.exe`, partial, and `build/x16bm-check.exe`, clean, side by side, draw check | All five at once, the `CHECK=1` build with `make -j4` and the others with `make -j3`, with both `make clean` | 17.3 s for all |
 
 ## Open questions
 
@@ -765,7 +766,20 @@ rename the state around the drawing code. Without `DRAW=1` the calls act at once
 kernels keep their sizes. The Pi's `Makefile` has no `DRAW` yet. The test: `set EMU=build\x16bm-draw.exe`
 in the command window, then `BM.BAT` as for step 1, with `SPRITES.BAS` and `MOUSE.BAS`; the picture is
 the same as without it, and Shift+Ctrl+R works. No program in `samples/` tests raster effects or
-sprite collisions. Step 3, `CHECK=1`, is next, on the user's word.
+sprite collisions.
+
+Phase 8a, step 3 is built and passes on the PC. `make -j16 CHECK=1` builds `build/x16bm-check.exe`, 718,742
+bytes, with its objects in `build/obj-check`. It is the `DRAW=1` build with `X16BM_CHECK`: after each
+frame `draw_check` in `core/draw.h` compares the two copies of the state. The console window shows
+"Draw check: 1 frames, 0 with a difference", then a new count each 600 frames. The first difference
+in the video memory, the palette, the sprites, the layers or the composer gives one line with its
+address and both bytes. The other builds keep their sizes. To run it: `set EMU=build\x16bm-check.exe`,
+then the same programs as for step 2; each count line ends in "0 with a difference". 6502DOS at its
+start, `SPRITES`, `MOUSE` with no mouse input, and a program with FX cache writes to the palette's and
+the sprites' addresses, layer writes, a VERA reset and `RESET` each ran 2,400 frames with no
+difference. A build with a wrong palette message logs it. The check does
+not cover the picture, the sprite collisions or the order of the messages within a frame. Step 4,
+`host_draw_start` on the Pi, is next, on the user's word.
 
 At 1280 by 1024 the timing line covered the top 3 pixel rows of the X16's frame. Circle's
 `GetCharHeight` counts 3 rows of underline space below the font's 16. `host/circle/video.cpp` now uses
