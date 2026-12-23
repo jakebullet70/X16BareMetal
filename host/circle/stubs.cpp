@@ -1,5 +1,5 @@
 // The Pi host's calls that do nothing yet. PLAN phase 4 replaces host_init and host_shutdown,
-// and phase 9 the game controller, mouse and pointer calls.
+// and phase 9 the game controller calls. The Pi has no mouse pointer of its own to grab, show or hide.
 
 #include "host.h"
 

@@ -1,12 +1,16 @@
-// The Pi host's input: host_poll. It hands the USB keyboard's key changes to the core.
+// The Pi host's input: host_poll. It hands the USB keyboard's key changes and the USB mouse to the
+// core.
 //
 // Circle passes each keyboard report to key_report in interrupt context. The core is not
 // reentrant, so key_report only queues the report, and host_poll finds the changes and calls the
 // core. A report holds every key that is down, not a change.
 //
+// mouse_report adds up the mouse's movement in interrupt context, and host_poll passes the sum on.
+//
 // Shift+Ctrl+R resets the machine, as in host/sdl/events.c. POKE $9FB7,1 turns it off.
 
 #include <string.h>
+#include <circle/input/mouse.h>
 #include <circle/spinlock.h>
 #include <circle/usb/usbkeyboard.h>
 #include "kernel.h"
@@ -14,6 +18,15 @@
 
 // In core/keyboard.c. Takes an X16 key number and ignores 0.
 extern "C" void handle_keyboard(bool down, int keynum);
+
+// In core/i2c.c. The buttons are 0 left, 1 right and 2 middle, the bit numbers of Circle's buttons.
+// A positive y moves down, and a positive wheel is a turn away from the user. mouse_send_state
+// queues one packet for the X16.
+extern "C" void mouse_button_down(int num);
+extern "C" void mouse_button_up(int num);
+extern "C" void mouse_move(int x, int y);
+extern "C" void mouse_set_wheel(int8_t y);
+extern "C" void mouse_send_state(void);
 
 // In core/main.c. disable_emu_cmd_keys is true when the X16 turns the reset key off.
 extern "C" void machine_reset(void);
@@ -41,10 +54,21 @@ struct Report
 };
 
 static CUSBHCIDevice *usb;
-static CSpinLock lock(IRQ_LEVEL);	// Guards the queue.
+static CSpinLock lock(IRQ_LEVEL);	// Guards the queue and mouse_now.
 static Report queue[QUEUE_SIZE];
 static unsigned head;	// Counts the reports put in. The index is the count modulo QUEUE_SIZE.
 static unsigned tail;	// Counts the reports taken out.
+
+#define MOUSE_BUTTONS 3
+
+struct Mouse
+{
+	unsigned buttons;	// Bit n is button n.
+	int x, y, wheel;	// The movement since host_poll last took it.
+	bool changed;		// A report came since then.
+};
+static Mouse mouse_now;
+static CMouseDevice *mouse;	// 0 when there is no mouse.
 
 static u8 repeat_usage;		// The key that repeats, or 0.
 static uint64_t repeat_at;	// The host_micros time of its next repeat.
@@ -76,6 +100,55 @@ key_report(unsigned char modifiers, const unsigned char keys[REPORT_KEYS], void 
 		tail++;
 	queue[head++ % QUEUE_SIZE] = r;
 	lock.Release();
+}
+
+// Adds a mouse report to mouse_now. Runs in interrupt context.
+static void
+mouse_report(unsigned buttons, int x, int y, int wheel, void *)
+{
+	lock.Acquire();
+	mouse_now.buttons = buttons;
+	mouse_now.x += x;
+	mouse_now.y += y;
+	mouse_now.wheel += wheel;
+	mouse_now.changed = true;
+	lock.Release();
+}
+
+// Lets go of every button when the mouse is unplugged. UpdatePlugAndPlay calls it.
+static void
+mouse_gone(CDevice *, void *)
+{
+	mouse = 0;
+	mouse_report(0, 0, 0, 0, 0);
+}
+
+// Passes the mouse's changes since the last call to the core, as one packet.
+static void
+send_mouse(void)
+{
+	static unsigned held;	// The buttons the core got last.
+
+	lock.Acquire();
+	Mouse m = mouse_now;
+	mouse_now.x = mouse_now.y = mouse_now.wheel = 0;
+	mouse_now.changed = false;
+	lock.Release();
+	if (!m.changed)
+		return;
+
+	for (int i = 0; i < MOUSE_BUTTONS; i++)
+		if ((m.buttons ^ held) & 1 << i) {
+			if (m.buttons & 1 << i)
+				mouse_button_down(i);
+			else
+				mouse_button_up(i);
+		}
+	held = m.buttons;
+	mouse_move(m.x, m.y);
+	if (m.wheel)
+		mouse_set_wheel(m.wheel > 127 ? 127 : m.wheel < -127 ? -127 : m.wheel);
+	mouse_send_state();
 }
 
 // Takes the oldest report. Returns false when the queue is empty.
@@ -154,6 +227,17 @@ host_poll(void)
 			static const unsigned char none[REPORT_KEYS] = {0};
 			key_report(0, none, 0);
 		}
+
+		// Trap: Circle takes a mouse's handler once and asserts on a second call, so a mouse
+		// that is still there is left alone. The overload without the last argument has the
+		// keyboard's trap too.
+		if (!mouse) {
+			mouse = (CMouseDevice *)CDeviceNameService::Get()->GetDevice("mouse1", FALSE);
+			if (mouse) {
+				mouse->RegisterRemovedHandler(mouse_gone);
+				mouse->RegisterStatusHandler(mouse_report, 0);
+			}
+		}
 	}
 
 	Report r;
@@ -174,5 +258,6 @@ host_poll(void)
 		held = r;
 	}
 	send_repeat();
+	send_mouse();
 	return true;
 }

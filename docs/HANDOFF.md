@@ -116,6 +116,10 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
   a call. These are the rates of the reference PC's Windows settings. The last key down repeats
   until it goes up or another key goes down. Modifiers do not repeat. When the keyboard is
   unplugged, every key goes up.
+- `host_poll` passes a USB mouse to the core: the buttons left, right and middle, the movement and
+  the wheel. Circle passes each report to `mouse_report` in interrupt context, which adds up the
+  movement. `host_poll` sends the sum as one packet a frame. A mouse can come and go at any time;
+  one that goes lets go of its buttons. Only the first mouse, `mouse1`, counts.
 - Shift+Ctrl+R resets the X16. `host_poll` calls the core's `machine_reset` when R goes down with a
   Shift and a Ctrl held, and does not send the R. A held R resets once. `POKE $9FB7,1` turns the
   reset key off. After a power off the core has ended, so the key does nothing. On the PC,
