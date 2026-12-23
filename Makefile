@@ -1,8 +1,16 @@
 # Builds build/x16bm.exe, the PC build of the core with the SDL back end.
 # Run it in the MSYS2 MINGW64 shell: make -j16
+#
+# DRAW=1 builds build/x16bm-draw.exe with X16BM_DRAW: the line drawing has its own copy of VERA's
+# state and gets every change through the queue in core/draw.h. It runs on the same thread.
 
 EXE := build/x16bm.exe
 OBJDIR := build/obj
+ifeq ($(DRAW),1)
+EXE := build/x16bm-draw.exe
+OBJDIR := build/obj-draw
+DEFINES := -DX16BM_DRAW
+endif
 
 CORE_C := $(wildcard core/*.c) core/cpu/fake6502.c
 CORE_CXX := core/ymglue.cpp core/extern/ymfm/src/ymfm_opm.cpp
@@ -23,8 +31,8 @@ INCLUDES := -Icore -Icore/extern/ymfm/src -Ihost -Istub
 OPT := -O3 -DNDEBUG -flto
 WARN := -Wall -Werror
 
-CFLAGS := -std=c11 $(OPT) $(WARN) $(INCLUDES) $(SDL_CFLAGS) -MMD -MP
-CXXFLAGS := -std=c++17 $(OPT) $(WARN) $(INCLUDES) $(SDL_CFLAGS) -MMD -MP
+CFLAGS := -std=c11 $(OPT) $(WARN) $(DEFINES) $(INCLUDES) $(SDL_CFLAGS) -MMD -MP
+CXXFLAGS := -std=c++17 $(OPT) $(WARN) $(DEFINES) $(INCLUDES) $(SDL_CFLAGS) -MMD -MP
 
 # -Wl,--subsystem,console comes after SDL_LIBS, which holds -mwindows.
 LDFLAGS := $(OPT) -static-libstdc++ -static-libgcc

@@ -10,6 +10,7 @@
 #include "glue.h"
 #include "host.h"
 #include "host_sdl.h"
+#include "video.h"
 
 #define FRAME_WIDTH 640
 #define FRAME_HEIGHT 480
@@ -87,6 +88,14 @@ host_frame(const uint8_t *pixels)
 	SDL_RenderCopy(renderer, texture, NULL, NULL);
 	SDL_RenderPresent(renderer);
 }
+
+#ifdef X16BM_DRAW
+void
+host_draw_wake(void)
+{
+	video_draw();
+}
+#endif
 
 void
 host_mouse_grab(bool grab, bool keys)

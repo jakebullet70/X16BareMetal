@@ -93,15 +93,7 @@ bool mouse_grabbed = false;
 bool no_keyboard_capture = false;
 bool kernal_mouse_enabled = false;
 
-static uint8_t video_ram[0x20000];
-
-// X16BM: every write to video_ram goes through here.
-static inline void
-vram_write(uint32_t address, uint8_t value)
-{
-	video_ram[address & 0x1FFFF] = value;
-}
-
+static uint8_t video_ram[0x20000]; // X16BM: write it with vram_write, in draw.h.
 static uint8_t palette[256 * 2];
 static uint8_t sprite_data[128][8];
 
@@ -212,6 +204,8 @@ static void video_space_read_range(uint8_t* dest, uint32_t address, uint32_t siz
 
 static void refresh_palette();
 
+#include "draw.h" // X16BM
+
 void
 mousegrab_toggle() {
 	mouse_grabbed = !mouse_grabbed;
@@ -224,6 +218,8 @@ mousegrab_toggle() {
 void
 video_reset()
 {
+	draw_wait(); // X16BM
+
 	// init I/O registers
 	memset(io_addr, 0, sizeof(io_addr));
 	memset(io_inc, 0, sizeof(io_inc));
@@ -303,8 +299,9 @@ video_reset()
 
 	// fill video RAM with random data
 	for (int i = 0; i < 128 * 1024; i++) {
-		vram_write(i, rand()); // X16BM
+		video_ram[i] = rand();
 	}
+	draw_copy(); // X16BM
 
 	sprite_line_collisions = 0;
 
@@ -423,6 +420,7 @@ calc_layer_map_addr_base2(const struct video_layer_properties *props, const int 
 //{
 //	return props->map_base + ((eff_y / props->tileh) * props->mapw + (eff_x / props->tilew)) * 2;
 //}
+#include "draw_names.h" // X16BM
 static void
 refresh_layer_properties(const uint8_t layer)
 {
@@ -1097,7 +1095,7 @@ render_line(uint16_t y, float scan_pos_x)
 		render_sprite_line(eff_y);
 	}
 
-	if (warp_mode && (frame_count & 63)) {
+	if (warp_skip()) { // X16BM
 		// sprites were needed for the collision IRQ, but we can skip
 		// everything else if we're in warp mode, most of the time
 		return;
@@ -1179,11 +1177,13 @@ render_line(uint16_t y, float scan_pos_x)
 
 	s_pos_x_p = s_pos_x;
 }
+#include "draw_names_end.h" // X16BM
 
 static void
 update_isr_and_coll(uint16_t y, uint16_t compare)
 {
 	if (y == SCREEN_HEIGHT) {
+		draw_wait(); // X16BM
 		if (sprite_line_collisions != 0) {
 			isr |= 4;
 		}
@@ -1205,6 +1205,69 @@ render_line_timed(uint16_t y, float scan_pos_x)
 	host_part(HOST_PART_VERA, start);
 }
 #define render_line render_line_timed
+#endif
+
+#ifdef X16BM_DRAW // X16BM: the drawing's side of draw.h.
+static void show_frame(uint8_t activity_led);
+
+#include "draw_names.h"
+static void
+draw_apply(uint32_t message)
+{
+	uint32_t address = (message >> 8) & 0x1FFFF;
+	uint8_t reg = (message >> 8) & 7;
+	uint8_t layer = (message >> 11) & 1;
+	uint8_t value = message;
+
+	switch (message >> 28) {
+		case DRAW_RAM:
+			video_ram[address] = value;
+			break;
+		case DRAW_PORT:
+			if (address < ADDR_PALETTE_END) {
+				palette[address & 0x1ff] = value;
+				video_palette.dirty = true;
+			} else {
+				sprite_data[(address >> 3) & 0x7f][address & 0x7] = value;
+				refresh_sprite_properties((address >> 3) & 0x7f);
+			}
+			break;
+		case DRAW_COMPOSER:
+			reg_composer[reg] = value;
+			if (reg == 0) {
+				video_palette.dirty = true;
+			}
+			break;
+		case DRAW_LAYER:
+			reg_layer[layer][reg] = value;
+			refresh_layer_properties(layer);
+			break;
+		case DRAW_LINE:
+			draw_skip = (message >> 26) & 1;
+			render_line(message & 0xffff, (message >> 16) & 0x3ff);
+			break;
+		case DRAW_CLEAR:
+			memset(framebuffer, 0x00, sizeof(framebuffer));
+			break;
+		case DRAW_FRAME:
+			show_frame(value);
+			break;
+	}
+}
+#include "draw_names_end.h"
+
+void
+video_draw(void)
+{
+	uint32_t pos = draw_read;
+	while (pos != __atomic_load_n(&draw_written, __ATOMIC_ACQUIRE)) {
+		draw_apply(draw_queue[pos & (DRAW_QUEUE_SIZE - 1)]);
+		__atomic_store_n(&draw_read, ++pos, __ATOMIC_RELEASE);
+	}
+}
+
+#undef render_line
+#define render_line draw_line
 #endif
 
 bool
@@ -1315,8 +1378,9 @@ video_save(struct host_file *f) // X16BM
 	host_file_write(f, &sprite_data[0], sizeof(sprite_data)); // X16BM
 }
 
-bool
-video_update()
+#include "draw_names.h" // X16BM
+static void
+show_frame(uint8_t activity_led) // X16BM: split from video_update. The parameter hides the global.
 {
 	// for activity LED, overlay red 8x4 square into top right of framebuffer
 	// for progressive modes, draw LED only on even scanlines
@@ -1349,6 +1413,13 @@ video_update()
 
 	// X16BM: the host shows the frame. The debugger no longer draws over it.
 	host_frame(framebuffer);
+}
+#include "draw_names_end.h" // X16BM
+
+bool
+video_update()
+{
+	frame_done(activity_led); // X16BM
 
 	if (debugger_enabled && showDebugOnRender != 0) {
 		DEBUGRenderDisplay(SCREEN_WIDTH, SCREEN_HEIGHT);
@@ -1361,6 +1432,8 @@ video_update()
 void
 video_end()
 {
+	draw_wait(); // X16BM
+
 	if (debugger_enabled) {
 		DEBUGFreeUI();
 	}
@@ -1514,6 +1587,7 @@ video_space_read(uint32_t address)
 	return video_ram[address & 0x1FFFF];
 }
 
+#include "draw_names.h" // X16BM: only the drawing calls it.
 static void
 video_space_read_range(uint8_t* dest, uint32_t address, uint32_t size)
 {
@@ -1525,6 +1599,7 @@ video_space_read_range(uint8_t* dest, uint32_t address, uint32_t size)
 		}
 	}
 }
+#include "draw_names_end.h" // X16BM
 
 void
 video_space_write(uint32_t address, uint8_t value)
@@ -1536,10 +1611,10 @@ video_space_write(uint32_t address, uint8_t value)
 		psg_writereg(address & 0x3f, value);
 	} else if (address >= ADDR_PALETTE_START && address < ADDR_PALETTE_END) {
 		palette[address & 0x1ff] = value;
-		video_palette.dirty = true;
+		palette_changed(address, value); // X16BM
 	} else if (address >= ADDR_SPRDATA_START && address < ADDR_SPRDATA_END) {
 		sprite_data[(address >> 3) & 0x7f][address & 0x7] = value;
-		refresh_sprite_properties((address >> 3) & 0x7f);
+		sprite_changed(address, value); // X16BM
 	}
 }
 
@@ -1565,10 +1640,10 @@ fx_video_space_write(uint32_t address, bool nibble, uint8_t value)
 		psg_writereg(address & 0x3f, value);
 	} else if (address >= ADDR_PALETTE_START && address < ADDR_PALETTE_END) {
 		palette[address & 0x1ff] = value;
-		video_palette.dirty = true;
+		palette_changed(address, value); // X16BM
 	} else if (address >= ADDR_SPRDATA_START && address < ADDR_SPRDATA_END) {
 		sprite_data[(address >> 3) & 0x7f][address & 0x7] = value;
-		refresh_sprite_properties((address >> 3) & 0x7f);
+		sprite_changed(address, value); // X16BM
 	}
 }
 
@@ -2050,15 +2125,15 @@ void video_write(uint8_t reg, uint8_t value) {
 				// progressive mode on, clear the framebuffer
 				if (((reg_composer[0] & 0x8) == 0 && (value & 0x8)) ||
 					((reg_composer[0] & 0x3) == 1 && (value & 0x3) > 1 && (value & 0x8))) {
-					memset(framebuffer, 0x00, SCREEN_WIDTH * SCREEN_HEIGHT * 4);
+					framebuffer_clear(); // X16BM
 				}
 
 				// interlace field bit is read-only
 				reg_composer[0] = (reg_composer[0] & ~0x7f) | (value & 0x7f);
-				video_palette.dirty = true;
 			} else {
 				reg_composer[i] = value;
 			}
+			composer_changed(i, value); // X16BM
 
 			switch (i) {
 				case 0x08: // DCSEL=2, $9F29
@@ -2171,7 +2246,7 @@ void video_write(uint8_t reg, uint8_t value) {
 		case 0x13:
 			video_step(MHZ, 0, true); // potential midline raster effect
 			reg_layer[0][reg - 0x0D] = value;
-			refresh_layer_properties(0);
+			layer_changed(0, reg - 0x0D, value); // X16BM
 			break;
 
 		case 0x14:
@@ -2183,7 +2258,7 @@ void video_write(uint8_t reg, uint8_t value) {
 		case 0x1A:
 			video_step(MHZ, 0, true); // potential midline raster effect
 			reg_layer[1][reg - 0x14] = value;
-			refresh_layer_properties(1);
+			layer_changed(1, reg - 0x14, value); // X16BM
 			break;
 
 		case 0x1B: audio_render(); pcm_write_ctrl(value); break;

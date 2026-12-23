@@ -16,6 +16,9 @@ void video_reset(void);
 bool video_step(float mhz, float steps, bool midline);
 bool video_update(void);
 void video_end(void);
+#ifdef X16BM_DRAW // X16BM: applies the messages in draw.h's queue, on the core that draws.
+void video_draw(void);
+#endif
 bool video_get_irq_out(void);
 struct host_file; // X16BM
 void video_save(struct host_file *f); // X16BM

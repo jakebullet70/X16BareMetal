@@ -32,6 +32,12 @@ void host_shutdown(void);
 // it returns; the SDL host does not.
 void host_frame(const uint8_t *pixels);
 
+#ifdef X16BM_DRAW
+// Has video_draw run, which applies the queued changes, draws the lines and calls host_frame. The
+// SDL host calls it before it returns. A host may run it on another core instead, but on one only.
+void host_draw_wake(void);
+#endif
+
 // Grabs the mouse when grab is true and releases it when false. While the mouse is grabbed, keys
 // also grabs the system's key shortcuts.
 void host_mouse_grab(bool grab, bool keys);

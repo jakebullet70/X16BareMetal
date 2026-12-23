@@ -488,6 +488,7 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
 | X16BareMetal kernels, Pi 4, Pi 4 with frame timing, Pi 3B and QEMU, clean, side by side, settings file | All four at once, each with `make -j4` | 16.9 s for all |
 | X16BareMetal kernels, Pi 4 and Pi 4 with frame timing, clean, side by side, status line height | Both at once, each with `make -j8`, with both `make clean` | 13.6 s for both |
 | X16BareMetal kernels, Pi 4 and Pi 4 with frame timing, clean, and `build/x16bm.exe`, 1 object recompiled, side by side, `vram_write` | All three at once, the kernels with `make -j5` and the PC build with `make -j6`, with both `make clean` | 14.2 s for all |
+| X16BareMetal kernels, Pi 4 and Pi 4 with frame timing, clean, `build/x16bm.exe`, partial, and `build/x16bm-draw.exe`, clean, side by side, draw queue | All four at once, the `DRAW=1` build with `make -j6` and the others with `make -j4`, with both `make clean` | 18.1 s for all |
 
 ## Open questions
 
@@ -749,12 +750,22 @@ The user reports that the NVRAM works on the Pi 4.
 3.5, `sound` 1.0, `draw` 1.1, `rest` 0.0, `gaps` 10. Core 0 has no time to spare. PLAN phase 8a
 moves VERA's line drawing to core 2; its design is in PLAN section 3.
 
-Phase 8a, step 1 is built and not yet run: in `core/video.c`, `vram_write` does every write to
-`video_ram`, at 12 places. The PC build and both Pi 4 kernels have it: 715,027, 868,384 and 870,624
+Phase 8a, step 1 is built: in `core/video.c`, `vram_write` does every write to `video_ram` but the
+fill in `video_reset`. The PC build and both Pi 4 kernels have it: 715,027, 868,384 and 870,624
 (`TIMING=1`) bytes, the same sizes as before the step. The Pi 3B, QEMU and `NOYM=1` kernels do not have
 it, and neither does the 32 GB SD card. The test: on the PC, 6502DOS in `BM.BAT` draws as before, and so
 does `BM.BAT -rom build\rom\X16.ROM -bas samples\SPRITES.BAS -run`. `-prg` does not work in this build,
-which has no host file system. No program in `samples/` uses VERA's FX, so its writes are not covered. Step 2 is next, on the user's word.
+which has no host file system. No program in `samples/` uses VERA's FX, so its writes are not covered.
+
+Phase 8a, step 2 is built and passes on the PC: 6502DOS, `SPRITES`, `MOUSE` and the reset. `make -j16 DRAW=1` builds `build/x16bm-draw.exe`, 717,152
+bytes, with its objects in `build/obj-draw`. `core/draw.h` holds the queue, the messages and the
+drawing's copy of the state. `video_draw` in `core/video.c` applies the messages, and `host_draw_wake`
+in `host/sdl/display.c` calls it on the same thread. `core/draw_names.h` and `core/draw_names_end.h`
+rename the state around the drawing code. Without `DRAW=1` the calls act at once, and the PC build and both Pi 4
+kernels keep their sizes. The Pi's `Makefile` has no `DRAW` yet. The test: `set EMU=build\x16bm-draw.exe`
+in the command window, then `BM.BAT` as for step 1, with `SPRITES.BAS` and `MOUSE.BAS`; the picture is
+the same as without it, and Shift+Ctrl+R works. No program in `samples/` tests raster effects or
+sprite collisions. Step 3, `CHECK=1`, is next, on the user's word.
 
 At 1280 by 1024 the timing line covered the top 3 pixel rows of the X16's frame. Circle's
 `GetCharHeight` counts 3 rows of underline space below the font's 16. `host/circle/video.cpp` now uses

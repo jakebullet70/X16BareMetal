@@ -145,7 +145,7 @@ A message is one 32-bit word: a 4-bit type and up to 28 bits of data.
 | Message | Data | Sent by |
 |---|---|---|
 | `RAM` | A 17-bit address, a byte | Every write to `video_ram` |
-| `PORT` | The same | A write that also reaches the palette or the sprites. It takes the place of `RAM`. |
+| `PORT` | The same | A write that also reaches the palette or the sprites. It follows the `RAM` message: with FX the two bytes can differ. |
 | `COMPOSER` | A register from 0 to 7, a byte | `video_write` |
 | `LAYER` | A layer, a register, a byte | `video_write` |
 | `LINE` | The 16-bit line, the scan position from 0 to 800, the warp skip flag | Each call of `render_line` |
@@ -168,8 +168,8 @@ A message is one 32-bit word: a 4-bit type and up to 28 bits of data.
 
 In `core/video.c` the drawing code, from `refresh_layer_properties` to `render_line`, stays where it
 is. A header before it renames the state it uses to core 2's copy, and one after it takes the names
-back. Each write site gets one marked line. `X16BM_DRAW` turns all of it on; without it the file works
-as it does now.
+back. `core/draw.h` holds the queue and the copy. Each write site gets one marked line. `X16BM_DRAW`
+turns all of it on; without it the file works as it does now.
 
 `host.h` gets two calls. On the Pi, `host_draw_wake` wakes core 2, whose loop calls the core's
 `video_draw`. On the PC it calls `video_draw` at once, on the same thread. `host_draw_start` does
