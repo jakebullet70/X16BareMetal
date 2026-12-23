@@ -91,6 +91,11 @@ void InputAttach(CUSBHCIDevice *usb);
 // that key. Call it after InputAttach and before the core runs.
 u8 InputUsage(void);
 
+// Give the USB gamepads to the core, in joystick.cpp. Call PadsFind after a USB device comes or goes.
+// Call PadsSend from host_poll.
+void PadsFind(void);
+void PadsSend(void);
+
 // Reads x16bm.txt, in settings.cpp. Call it with the card mounted.
 void SettingsLoad(void);
 

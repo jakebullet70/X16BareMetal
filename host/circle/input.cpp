@@ -1,5 +1,5 @@
 // The Pi host's input: host_poll. It hands the USB keyboard's key changes and the USB mouse to the
-// core.
+// core. joystick.cpp does the same for the gamepads.
 //
 // Circle passes each keyboard report to key_report in interrupt context. The core is not
 // reentrant, so key_report only queues the report, and host_poll finds the changes and calls the
@@ -210,7 +210,7 @@ send_repeat(void)
 		repeat_at = now + REPEAT_INTERVAL;
 }
 
-// Finds the keyboard and the mouse after a device comes or goes.
+// Finds the keyboard, the mouse and the gamepads after a device comes or goes.
 static void
 find_devices(void)
 {
@@ -239,6 +239,8 @@ find_devices(void)
 				mouse->RegisterStatusHandler(mouse_report, 0);
 			}
 		}
+
+		PadsFind();
 	}
 }
 
@@ -286,6 +288,7 @@ host_poll(void)
 	}
 	send_repeat();
 	send_mouse();
+	PadsSend();
 	ClockPoll();
 	return true;
 }

@@ -136,13 +136,28 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
   the wheel. Circle passes each report to `mouse_report` in interrupt context, which adds up the
   movement. `host_poll` sends the sum as one packet a frame. A mouse can come and go at any time;
   one that goes lets go of its buttons. Only the first mouse, `mouse1`, counts.
+- `host/circle/joystick.cpp` gives the USB gamepads to the core. Circle's `upad1` is port 1 and `upad2` is
+  port 2. A pad can come and go at any time. Circle passes each report to `pad_report` in interrupt
+  context, which keeps the buttons that are down, and `host_poll` passes them on once a frame. Circle
+  names the buttons of the PS3, PS4, Switch Pro, Xbox and some 8BitDo pads. They go by place: the lowest
+  of the four on an Xbox pad is the X16's B. On the Switch Pro they go by letter. On any other pad Circle
+  gives numbers, and the table `numbered` holds their order by USB vendor and product. A pad with no row there
+  gets the most common order in SDL's list. The hat and the left stick both work as the D-pad. On the PC
+  the stick does nothing.
+- **Trap.** Circle makes a mouse of a PS4 pad's touchpad. When it is found first it is `mouse1`, and a real
+  mouse does nothing. `CUSBGamePadPS4Device::DisableTouchpad`, called before USB starts, turns it off. The
+  kernel does not call it.
+- Circle asks an Xbox 360 pad for 14 bytes. By the length in its header the report has 20. In QEMU such a
+  pad's buttons do nothing. On a Pi that is not known.
+- **Trap.** In QEMU the kernel stops when a USB device is unplugged, a keyboard as well as a pad: "assertion
+  failed: pStageData != 0" in Circle's `dwhcidevice.cpp`, the driver for the Pi 3 and older. The Pi 4 uses
+  another driver.
 - Shift+Ctrl+R resets the X16. `host_poll` calls the core's `machine_reset` when R goes down with a
   Shift and a Ctrl held, and does not send the R. A held R resets once. `POKE $9FB7,1` turns the
   reset key off. After a power off the core has ended, so the key does nothing. On the PC,
   `host/sdl/events.c` handles it.
 - `host/circle/stubs.cpp` holds the other `host_*` calls. `host_ask_reset` logs its message and
   returns false. The rest do nothing. `host_start` and `host_init` return true.
-  `host_joystick_count` returns 0.
 - `host/circle/audio.cpp` holds the audio calls, over Circle's `CHDMISoundBaseDevice` at 48,000 Hz.
   The core resamples to that rate. A ring of 2,048 stereo samples lies between `host_audio_write` and
   `GetChunk`, which runs in an interrupt on core 0 every 8 ms. The ring plays silence until it is
@@ -502,6 +517,8 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
 | The same ten builds, step 6 | The same | 45.0 s for all |
 | X16BareMetal kernels, clean, side by side, step 7: Pi 4 with and without `DRAW=0`, `TIMING=1` and `NOYM=1`, except `DRAW=0` with `NOYM=1`; Pi 3B and QEMU with and without `NOYM=1` | All ten at once, each with `make -j2`, with `make clean` | 40.6 s for all |
 | The same ten builds, display set up before the sound | The same | 41.5 s for all |
+| X16BareMetal kernels, Pi 4 and QEMU, clean, side by side, gamepads | Both at once, each with `make -j6`, with both `make clean` | 15.0 s for both |
+| The same ten builds, gamepads | As for step 7 | 43.0 s for all |
 
 ## Open questions
 
@@ -818,16 +835,29 @@ card, and `POWEROFF` in the stock ROM ends with "Safe to turn off the Pi". The t
 frames are the same in the normal build, `DRAW=1`, `CHECK=1`, the threaded build and a queue of 64
 messages, for 8 runs of random VERA writes, `SPRITES`, `MUSIC`, raster effects and sprite collisions.
 
-Next is PLAN phase 9, step 1, gamepads, once the user has a USB pad at hand. On the Pi
-`host_joystick_count` returns 0, so the X16 sees no pad there yet. `samples/GAMEPAD.BAS` tests the pads. It
-draws a pad for ports 1 and 2 and for the keyboard joystick, `JOY(0)`. A button is reversed while it is down
-and stays green once it has worked. After the twelfth, "ALL 12 WORK" shows. The listing is not yet run. The test
-on the PC: `BM.BAT -rom build\rom\X16.ROM -bas samples\GAMEPAD.BAS -run`.
+PLAN phase 9, step 1 is built: the Pi kernels take USB gamepads. It passes in QEMU and is not yet run on a Pi
+or with a real pad. The images are 873,024 (Pi 4), 875,712 (Pi 4, `TIMING=1`), 853,504 (Pi 3B) and 843,968
+(QEMU) bytes. All ten kernels have it. The 32 GB SD card does not.
 
-- With no pad, the KEYBOARD block lights up for the arrow keys, Enter (START), left Shift (SELECT), Z (B),
-  X (A), A (Y), S (X), D (L) and C (R).
-- With a pad in the PC, the PORT 1 block lights up. No pad has been tried with `host/sdl/joystick.c` before.
-  The place of a button counts, not its letter: the lowest of the four on an Xbox pad is the X16's B.
+`samples/GAMEPAD.BAS` tests the pads. It draws a pad for ports 1 and 2 and for the keyboard joystick, `JOY(0)`.
+A button is reversed while it is down and stays green once it has worked. After the twelfth, "ALL 12 WORK"
+shows. It runs in QEMU in the stock ROM's BASIC. There a script outside the project plays the pad, on QEMU's
+device `usb-redir`. All 12 buttons work for the user's model, for the same with two axes and no hat, for a pad
+with no row in the table, for an Xbox 360 pad that sends the 14 bytes Circle asks for and for a Switch Pro.
+Two pads at once, a pad plugged in late and the boot menu with a pad work too. The listing also runs in the PC
+core without a window, typed in with `-bas`. There Z and Enter light B and START in the KEYBOARD block.
+
+The user's pad is a cheap SNES-style one, USB `0810:e501`, "usb gamepad". SDL and RetroArch give the same
+order for its buttons: X, A, B and Y are 0 to 3, L is 4, R is 6, SELECT 8 and START 9. The D-pad is the axes X
+and Y. The pad's own report descriptor is not read yet. `joystick.cpp` takes the first two axes of the report
+for X and Y. When the D-pad does nothing on the Pi, look at the descriptor first. The tests:
+
+- On the PC, `BM.BAT -rom build\rom\X16.ROM -bas samples\GAMEPAD.BAS -run`. With no pad, the KEYBOARD block
+  lights up for the arrow keys, Enter (START), left Shift (SELECT), Z (B), X (A), A (Y), S (X), D (L) and C
+  (R). With the pad in the PC, the PORT 1 block lights up. No pad has been tried with `host/sdl/joystick.c`
+  before.
+- On the Pi 4, in the X16's BASIC, `GAMEPAD.PRG` from the X16's card. Each button lights its own label in the
+  PORT 1 block, up to "ALL 12 WORK". Unplugged, the block shows "NO PAD". Plugged in again, the pad works.
 
 `CARD.BAT` keeps the card's own screen mode. On scratch folders the user's `config.txt` stays as it is byte for
 byte, and `-timing` changes only its `kernel=` line. Without both mode lines the card gets the project's
@@ -905,7 +935,7 @@ the menu boots 6502DOS on the Pi 4.
 `samples/` holds eight BASIC listings for the X16 ROM: `SOUND`, `MUSIC`, `MOUSE`, `KEYS`, `CLOCK`,
 `NVRAM`, `SPRITES` and `GAMEPAD`. `tools/mkbas.py build/rom/X16.ROM samples build/samples` turns them into `.PRG`
 files. Their tokens match the ROM's handlers and turn back into the listings. `KEYS`, `CLOCK` and `GAMEPAD`
-are not yet run on the Pi. The 32 GB card's `SD.IMG` holds all but `GAMEPAD` in the folder `X16`;
+are not yet run on a Pi. The 32 GB card's `SD.IMG` holds all but `GAMEPAD` in the folder `X16`;
 `LOAD"/X16/SOUND.PRG"` loads one.
 `build/card-backup/SD-2026-12-23-c.IMG` is that image from before the folder.
 
