@@ -3,6 +3,8 @@
 // Circle passes each keyboard report to key_report in interrupt context. The core is not
 // reentrant, so key_report only queues the report, and host_poll finds the changes and calls the
 // core. A report holds every key that is down, not a change.
+//
+// Shift+Ctrl+R resets the machine, as in host/sdl/events.c. POKE $9FB7,1 turns it off.
 
 #include <string.h>
 #include <circle/spinlock.h>
@@ -13,6 +15,10 @@
 // In core/keyboard.c. Takes an X16 key number and ignores 0.
 extern "C" void handle_keyboard(bool down, int keynum);
 
+// In core/main.c. disable_emu_cmd_keys is true when the X16 turns the reset key off.
+extern "C" void machine_reset(void);
+extern "C" bool disable_emu_cmd_keys;
+
 #define REPORT_KEYS 6
 #define QUEUE_SIZE 32	// A power of 2.
 
@@ -22,6 +28,11 @@ extern "C" void handle_keyboard(bool down, int keynum);
 
 // The usage in every key byte when more keys are down than a report holds.
 #define USAGE_ROLLOVER 0x01
+
+// The reset key, and the bits of the left and right modifiers in a report.
+#define USAGE_R 0x15
+#define CTRL_BITS 0x11
+#define SHIFT_BITS 0x22
 
 struct Report
 {
@@ -88,6 +99,14 @@ send_missing(const Report &a, const Report &b, bool down)
 			handle_keyboard(down, KeyNumber(a.keys[i]));
 }
 
+// Returns true when R goes down between a and b with Shift and Ctrl held.
+static bool
+reset_pressed(const Report &a, const Report &b)
+{
+	return !disable_emu_cmd_keys && (b.modifiers & CTRL_BITS) && (b.modifiers & SHIFT_BITS) &&
+		memchr(b.keys, USAGE_R, REPORT_KEYS) && !memchr(a.keys, USAGE_R, REPORT_KEYS);
+}
+
 // Sets the key that repeats after the core got the change from a to b. The last key down repeats
 // until it goes up or another key goes down. A modifier does not repeat, and one that goes down
 // stops the repeat.
@@ -144,8 +163,14 @@ host_poll(void)
 			if ((r.modifiers ^ held.modifiers) & 1 << i)
 				handle_keyboard(r.modifiers >> i & 1, KeyNumber(USAGE_MODIFIERS + i));
 		send_missing(held, r, false);
-		send_missing(r, held, true);
-		set_repeat(held, r);
+		if (reset_pressed(held, r)) {
+			// The core does not get the R, and a held R does not reset again.
+			repeat_usage = 0;
+			machine_reset();
+		} else {
+			send_missing(r, held, true);
+			set_repeat(held, r);
+		}
 		held = r;
 	}
 	send_repeat();

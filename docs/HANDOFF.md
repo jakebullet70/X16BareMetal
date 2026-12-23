@@ -116,7 +116,10 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
   a call. These are the rates of the reference PC's Windows settings. The last key down repeats
   until it goes up or another key goes down. Modifiers do not repeat. When the keyboard is
   unplugged, every key goes up.
-- The Pi host has no Shift+Ctrl+R reset. On the PC, `host/sdl/events.c` handles it.
+- Shift+Ctrl+R resets the X16. `host_poll` calls the core's `machine_reset` when R goes down with a
+  Shift and a Ctrl held, and does not send the R. A held R resets once. `POKE $9FB7,1` turns the
+  reset key off. After a power off the core has ended, so the key does nothing. On the PC,
+  `host/sdl/events.c` handles it.
 - `host/circle/stubs.cpp` holds the other `host_*` calls. `host_ask_reset` logs its message and
   returns false. The rest do nothing. `host_start` and `host_init` return true.
   `host_joystick_count` returns 0.
@@ -457,6 +460,9 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
 | X16BareMetal kernel, Pi 4, clean, safe to turn off line | In `host/circle`, `make clean`, then `make -j16` | 8.4 s |
 | X16BareMetal kernel, Pi 3B, clean, HDMI sound | In `host/circle`, `make clean PI3=1`, then `make -j16 PI3=1` | 8.7 s |
 | X16BareMetal kernel, Pi 3 QEMU, clean, HDMI sound | In `host/circle`, `make clean QEMU=1`, then `make -j16 QEMU=1` | 8.9 s |
+| X16BareMetal kernel, Pi 4, clean, frame timing, reset key | In `host/circle`, `make clean TIMING=1`, then `make -j16 TIMING=1` | 8.7 s |
+| X16BareMetal kernel, Pi 4, clean, reset key | In `host/circle`, `make clean`, then `make -j16` | 8.5 s |
+| X16BareMetal kernel, Pi 3B, clean, reset key | In `host/circle`, `make clean PI3=1`, then `make -j16 PI3=1` | 8.5 s |
 
 ## Open questions
 
@@ -668,6 +674,11 @@ PLAN phase 6 is done. The X16's card stays an image file,
 `SD.IMG` unchanged, and refused a fixed drive, an empty drive letter, a folder that is not a card and
 a card for the other Pi. A new card takes 1.4 s in a folder. `CARD M: -timing` updated the 32 GB SD card in 0.6 s and kept its
 `SD.IMG`. The card is not yet booted since. No new card is made on a real drive yet.
+
+The reset key, Shift+Ctrl+R, is built and not yet run. The images are 850,048 (Pi 4), 850,176 (Pi 4,
+`TIMING=1`) and 830,512 (Pi 3B) bytes. The QEMU and `NOYM=1` images, `build/card`, `build/card3` and
+the 32 GB SD card do not have it. The test: `CARD M: -timing`, boot, then Shift+Ctrl+R at the prompt and
+in a running program boots 6502DOS again, and typing works after it.
 
 Next, proposed and not yet approved: a timing kernel that splits `core` into the 65C02, VERA's line
 drawing and the sound, to pick what moves to another core first.
