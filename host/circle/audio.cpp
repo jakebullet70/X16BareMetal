@@ -81,6 +81,11 @@ static CSound *sound;	// 0 when there is no sound.
 
 // Without sound it still returns a rate, because the core exits on 0. Starting the driver makes a
 // firmware call, so this runs before the first frame, as the trap in kernel.h requires.
+//
+// Trap: the driver tells its two chunks apart by counting its interrupts. When core 0 keeps interrupts
+// off for longer than a chunk lasts, one can get lost. From then on GetChunk fills the chunk that is
+// playing, and the sound buzzes. Circle keeps interrupts off while it writes to the screen, so
+// host_draw_start, which clears the screen, runs before the driver starts.
 uint32_t
 host_audio_open(const char *device, uint32_t rate, uint32_t size)
 {
@@ -94,6 +99,8 @@ host_audio_open(const char *device, uint32_t rate, uint32_t size)
 	read_at = 0;
 	queued = 0;
 	playing = false;
+
+	host_draw_start();
 
 	// The first interrupt can come before Start returns, so the queue is ready by now.
 	CSound *s = new CSound;

@@ -1,7 +1,7 @@
 // The Pi kernel. It starts Circle's devices, logs to the screen and the serial port, mounts the
 // card's first FAT partition as SD:, and runs the core. The core's stdout and stderr go to the
-// screen and the serial port. From the core's first frame, the X16's picture holds the screen, and
-// the log and the core's output go to the serial port only.
+// screen and the serial port. When the core opens the sound, the screen turns black for the X16's
+// picture. From then on the log and the core's output go to the serial port only.
 
 //
 // Core 0 runs the X16 and takes every interrupt. Core 1 runs VideoRun. With X16BM_DRAW, core 2 runs
@@ -49,11 +49,11 @@ private:
 };
 
 // Gives host_frame, in video.cpp, the screen device to draw on and the tee that writes the log to
-// it. The first frame takes the screen from the tee. Call it before the core runs.
+// it. host_draw_start takes the screen from the tee. Call it before the core runs.
 void VideoAttach(CScreenDevice *screen, CLogTee *log);
 
 // Has core 1 write one line of text in the black above the frame, in place of the last. Does
-// nothing before the first frame or when the line does not fit. Call it on core 0.
+// nothing before host_draw_start or when the line does not fit. Call it on core 0.
 void VideoStatus(const char *text);
 
 // Shows the frames that host_frame draws. Runs on core 1 and never returns.

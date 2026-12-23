@@ -147,7 +147,12 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
   `GetChunk`, which runs in an interrupt on core 0 every 8 ms. The ring plays silence until it is
   half full, and again after it runs dry. When it overflows, the oldest samples go. Without HDMI
   sound the X16 runs silent. `hdmi_drive=2` in both config files picks HDMI mode, which the driver
-  needs. The kernel links `lib/sound/libsound.a`.
+  needs. The kernel links `lib/sound/libsound.a`. `host_audio_open` calls `host_draw_start` before it
+  starts the driver.
+- **Trap.** Circle's HDMI driver tells its two chunks apart by counting its interrupts. When core 0 keeps
+  interrupts off for longer than 8 ms, one can get lost. From then on `GetChunk` fills the chunk that is
+  playing, and the sound has a quiet buzz, 125 times a second, until the Pi restarts. A write to Circle's
+  screen device keeps interrupts off, so do not write to it once the sound runs.
 - `make -j16` in `host/circle` builds `build/circle/kernel8-rpi4.img` over `upstream/circle-stdlib`,
   825,256 bytes. `make -j16 QEMU=1` builds `build/circle-qemu/kernel8.img` over
   `upstream/circle-stdlib-qemu`, 746,048 bytes. `make -j16 PI3=1` builds
@@ -495,6 +500,7 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
 | X16BareMetal kernels, clean, side by side, step 5: Pi 4, `TIMING=1`, `DRAW=1`, `DRAW=1 TIMING=1`, QEMU `DRAW=1`, QEMU `DRAW=1 TIMING=1` and Pi 3B `DRAW=1`; and the three PC builds, partial, one after the other | All at once, each with `make -j3`, with `make clean` for the kernels | 32.3 s for all |
 | The same ten builds, step 6 | The same | 45.0 s for all |
 | X16BareMetal kernels, clean, side by side, step 7: Pi 4 with and without `DRAW=0`, `TIMING=1` and `NOYM=1`, except `DRAW=0` with `NOYM=1`; Pi 3B and QEMU with and without `NOYM=1` | All ten at once, each with `make -j2`, with `make clean` | 40.6 s for all |
+| The same ten builds, display set up before the sound | The same | 41.5 s for all |
 
 ## Open questions
 
@@ -787,7 +793,7 @@ not cover the picture, the sprite collisions or the order of the messages within
 
 Phase 8a, step 4 is built and passes in QEMU, not yet run on a Pi. `host_draw_start` in `host/circle/video.cpp` holds the
 set-up for the first frame, which `host_frame` did in its first call. `video_update` calls it on core 0
-before each frame, and only the first call does anything. On the PC it does nothing. The Pi 4 kernels are
+before each frame, and only the first call does anything. On the Pi `host_audio_open` makes that call. On the PC it does nothing. The Pi 4 kernels are
 868,480 and 870,720 (`TIMING=1`) bytes. The Pi 3B, QEMU and both Pi 4 `NOYM=1` kernels have it;
 the Pi 3B and QEMU `NOYM=1` kernels do not. In QEMU the log gives way to the X16's picture and Shift+Ctrl+R
 restarts it.
@@ -798,10 +804,8 @@ Phase 8a, step 5 is done: the user reports that all its tests pass on the Pi 4. 
 `build/circle-draw/kernel8-rpi4.img`, 872,624 bytes, and with `TIMING=1`
 `build/circle-draw-timing/kernel8-rpi4.img`, 873,168 bytes. `DRAW=1` also works with `PI3=1` and `QEMU=1`.
 In these kernels core 2 runs `DrawRun` in `host/circle/video.cpp`, which calls `video_draw` and sleeps
-until `host_draw_wake` sends an event. Without `DRAW=1`, core 0 draws as before; those Pi 4 kernels are
-868,480 and 871,072 (`TIMING=1`) bytes. The 32 GB SD card holds a `DRAW=1 TIMING=1` kernel as
-`kernel8-rpi4-draw-timing.img`, and its `config.txt` boots it. `CARD.BAT`
-does not copy a `DRAW=1` kernel.
+until `host_draw_wake` sends an event. The Pi 4 kernels in which core 0 draws are
+868,480 and 871,072 (`TIMING=1`) bytes.
 With `DRAW=1`, `vera` and `draw` in the timing line are core 2's times. `cpu` is what is left of the whole
 time between two status lines, in every `TIMING=1` kernel. While `MUSIC` plays on the Pi 4 the line shows `cpu` 11.1,
 `vera` 3.5, `sound` 1.0, `draw` 1.3, `rest` 4.5, `gaps` 0 and `copy` 4.1. That `cpu` holds core 0's wait
@@ -813,15 +817,31 @@ card, and `POWEROFF` in the stock ROM ends with "Safe to turn off the Pi". The t
 frames are the same in the normal build, `DRAW=1`, `CHECK=1`, the threaded build and a queue of 64
 messages, for 8 runs of random VERA writes, `SPRITES`, `MUSIC`, raster effects and sprite collisions.
 
-Phase 8a, step 7 is built: the Pi kernels draw on core 2 by default. `make` in `host/circle` builds
+The static in the Pi 4's sound is fixed: the user reports that it is gone. The display is now set up before
+the sound starts. The likely cause is the lost interrupt in the trap on `host/circle/audio.cpp` above. The
+screen was cleared at the end of the X16's first frame, after the sound had started, with interrupts off for
+an estimated 11 to 19 ms at 1280 by 1024. The cause comes from reading the code; it is not measured on the Pi.
+By that estimate the fault can miss some starts. The user did not say how many starts the test had. All ten Pi
+kernels are rebuilt, at the same sizes as step 7's. The 32 GB SD card boots the new `kernel8-rpi4.img`. Its
+other kernels do not have the fix. `build/card-backup/kernel8-rpi4-step7.img` is the same kernel without it.
+If static comes back, compare with `BM.BAT -rom build\rom\X16.ROM -bas samples\MUSIC.BAS -run` on the PC:
+noise that is there too is the emulated YM2151's own.
+
+Phase 8a is done. `MUSIC` holds 100% on the Pi 4 with `gaps` at 0 (step 6), and `CHECK=1` logs no
+difference on the PC (step 3). With the fix for the static, the user reports that `DIR` in 6502DOS,
+`SPRITES` and Shift+Ctrl+R are good on the Pi 4.
+
+Phase 8a, step 7 is done: the Pi kernels draw on core 2 by default. `make` in `host/circle` builds
 `build/circle/kernel8-rpi4.img` that way. `DRAW=0` gives the drawing back to core 0 and adds `-nodraw` to
 the folder's name, as in `build/circle-nodraw-timing`. The PC build still needs `DRAW=1`; there the drawing
 runs on the same thread. The images are 872,624 (Pi 4), 875,312 (Pi 4, `TIMING=1`), 853,088 (Pi 3B) and
 841,504 (QEMU) bytes, and differ from step 6's `DRAW=1` images only in the build time they hold. With
 `DRAW=0` the Pi 4 ones are 868,480 and 871,152 (`TIMING=1`) bytes. The `NOYM=1` kernels are rebuilt too.
 Nothing builds into the folders with `-draw` in their names any more. `CARD.BAT` copies the new kernels.
-`build/card`, `build/card3` and the 32 GB SD card do not have them; the card boots step 6's
-`kernel8-rpi4-draw-timing.img`, which is the same code as the new `TIMING=1` kernel. No kernel with core 2's
+`build/card` and `build/card3` do not have them. On the Pi 4 the user hears a little low static in the sound
+of step 7's `kernel8-rpi4.img`. The 32 GB SD card also holds step 6's `kernel8-rpi4-draw-timing.img`, the same code as step 7's `TIMING=1` kernel.
+**Trap.** The card's `config.txt` has the user's 1280 by 1024 mode, `hdmi_group=2` and `hdmi_mode=35`.
+`CARD.BAT` replaces it with the 1080p one and keeps the old one as `config.bak`. No kernel with core 2's
 drawing has run on a Pi 3B.
 **Trap.** `make` does not see a changed `DRAW` default. Run `make clean` first in a folder with older objects.
 
@@ -836,7 +856,7 @@ A `!` after the temperature means that a throttle flag is set or that the flags 
 the end of that line is cut off at 80 characters.
 In `core/draw.h`, `draw_drain` holds both of the queue's waits and times them.
 The `TIMING=1` kernels are 875,312 (Pi 4, `DRAW=1`), 871,152 (Pi 4) and 844,176 (QEMU, `DRAW=1`) bytes; the
-others keep their sizes. The 32 GB SD card boots the Pi 4 one with `DRAW=1`.
+others keep their sizes. The 32 GB SD card holds the Pi 4 one with `DRAW=1`.
 
 A test host with no window, outside the project, compared a hash of every frame, the CPU's state and
 the X16's low memory between the normal build, `DRAW=1`, `CHECK=1` and `DRAW=1` with `video_draw` on a
@@ -879,7 +899,7 @@ to measure it.
 
 The user's 32 GB SD card, one FAT32 partition labelled `X16BM`, holds `build/card` without its no-YM
 kernel, and three more kernels, `kernel8-rpi4-timing.img`, `kernel8-rpi4-draw-timing.img` and
-`kernel8-rpi4-noym-timing.img`. Its `config.txt` boots `kernel8-rpi4-draw-timing.img`, and its `SD.IMG` is the user's; the `config.txt` in `build/card` boots `kernel8-rpi4.img`.
+`kernel8-rpi4-noym-timing.img`. Its `config.txt` boots `kernel8-rpi4.img`, and its `SD.IMG` is the user's; the `config.txt` in `build/card` boots `kernel8-rpi4.img`.
 Every file read back from the card matches the PC's copy. Before it was formatted, both copies of
 its file table were damaged and Windows logged disk errors for it, event 51. The cause is not known:
 the card, the reader or the USB port. If the card fails again, test it in another reader first. The
