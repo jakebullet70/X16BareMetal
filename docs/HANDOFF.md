@@ -11,6 +11,10 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
   checked out at branch `3.6`, commit `9820e93`.
 - `payload/` holds 6502DOS 0.1.3 Beta 3: `6502DOS.ROM`, `SD.IMG`, `LICENSE` and `NOTICE`, copied
   from `C:\dev\6502DOS\build\release`.
+- `CARD.BAT` makes or updates the Pi's SD card with `tools/mkcard.py`: `CARD M:` for the Pi 4,
+  `CARD M: -pi3` for the Pi 3B. `-timing` adds the `TIMING=1` kernel and boots it. It takes a
+  removable FAT32 drive or a folder. It never writes an `SD.IMG` that is on the card, and it reads
+  every file back past the cache. It keeps a `config.txt` that differs as `config.bak`.
 - `tools/mksd.py` is a copy from `C:\dev\6502DOS\tools`.
 - `REF.BAT` runs the payload in the PC's x16emu R49 on a copy of the card, `build\REF.IMG`.
 - `NEW.BAT` runs the payload the same way in `upstream\x16-emulator\build\x16emu.exe`, on
@@ -651,12 +655,19 @@ runs from `exit` and writes "Safe to turn off the Pi" on the status line and in 
 `TIMING=1` kernel the timing numbers follow it. The last picture stays on the screen.
 
 On the Pi 4 the version before the countdown shut down, and a saved file was still there after the
-power was cut. The countdown is built and not yet run. The `SD.IMG` on the 32 GB SD card holds the
-version before it, 1,443 bytes, in `C:\sys`. `payload/SD.IMG` holds neither. That card's `SD.IMG` also
+power was cut. The countdown is built and not yet run. The `SD.IMG` on the 32 GB SD card holds it
+in `C:\sys`. `payload/SD.IMG` has no `SHUTDOWN.COM`. That card's `SD.IMG` also
 holds the user's own files, so never overwrite it with the payload's copy, and back it up from the
-card before each change. `build/card-backup/SD-2026-12-23.IMG` is the image from before `SHUTDOWN.COM`
+card before each change. `build/card-backup/SD-2026-12-23-b.IMG` is the image from before the
+countdown, with the user's files. `build/card-backup/SD-2026-12-23.IMG` is the image from before `SHUTDOWN.COM`
 and the user's later files. The test: `SHUTDOWN` counts down on one row, a key stops it, and with no
 key the X16 powers off after 30 s.
+
+PLAN phase 6 is done. The X16's card stays an image file,
+`SD.IMG`. On scratch folders the script made a Pi 4 and a Pi 3B card, updated the Pi 4 card with its
+`SD.IMG` unchanged, and refused a fixed drive, an empty drive letter, a folder that is not a card and
+a card for the other Pi. A new card takes 1.4 s in a folder. `CARD M: -timing` updated the 32 GB SD card in 0.6 s and kept its
+`SD.IMG`. The card is not yet booted since. No new card is made on a real drive yet.
 
 Next, proposed and not yet approved: a timing kernel that splits `core` into the 65C02, VERA's line
 drawing and the sound, to pick what moves to another core first.

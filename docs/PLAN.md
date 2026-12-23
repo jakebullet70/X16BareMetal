@@ -129,7 +129,7 @@ core if the speed measured in phase 3 needs it.
 
 ### The X16's SD card
 
-Two ways to hold it. Phase 6 picks one.
+Two ways to hold it. The project uses the image file.
 
 | Way | For | Against |
 |---|---|---|
@@ -295,7 +295,6 @@ Done when: each supported model has a measured speed in the README.
 | # | Question | Blocks |
 |---|---|---|
 | 1 | Buy a USB serial adapter, 3.3 V logic, for the Pi's UART? The user has none. Section 7 says what it is for. | Phase 2, softly |
-| 2 | The X16's card: an image file or a raw partition? | Phase 6 |
 | 3 | A menu like BMC64's, or a config file only? | Phase 10 |
 | 4 | When to `git init`, and is the repo public? | Any commit |
 
@@ -303,6 +302,7 @@ Answered:
 
 | Question | Answer |
 |---|---|
+| The X16's card | An image file, `SD.IMG`. |
 | The first target | The Pi 4. The user owns one. |
 | The ROMs of the first release | Both: 6502DOS and the stock X16 ROM. The YM2151 is in scope. |
 | A Linux build first | Done. `C:\dev\CmdrX16\X16RasPiEmulation` ships x16emu R49 on DietPi for the Pi 4 (section 7). |
