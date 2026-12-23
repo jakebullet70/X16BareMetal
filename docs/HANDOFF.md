@@ -493,6 +493,7 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
 | The same five builds, `host_draw_start` | The same | 19.3 s for all |
 | The same five builds, sprite address wrap | The same | 16.8 s for all |
 | X16BareMetal kernels, clean, side by side, step 5: Pi 4, `TIMING=1`, `DRAW=1`, `DRAW=1 TIMING=1`, QEMU `DRAW=1`, QEMU `DRAW=1 TIMING=1` and Pi 3B `DRAW=1`; and the three PC builds, partial, one after the other | All at once, each with `make -j3`, with `make clean` for the kernels | 32.3 s for all |
+| The same ten builds, step 6 | The same | 45.0 s for all |
 
 ## Open questions
 
@@ -792,26 +793,38 @@ restarts it.
 The 32 GB SD card holds both of step 4's Pi 4 kernels. The test on the Pi 4: the boot text gives way to the X16's picture, with
 the status line above it, as before, and Shift+Ctrl+R works.
 
-Phase 8a, step 5 is built and passes in QEMU, not yet run on a Pi. `make DRAW=1` in `host/circle` builds
+Phase 8a, step 5 is done: the user reports that all its tests pass on the Pi 4. `make DRAW=1` in `host/circle` builds
 `build/circle-draw/kernel8-rpi4.img`, 872,624 bytes, and with `TIMING=1`
 `build/circle-draw-timing/kernel8-rpi4.img`, 873,168 bytes. `DRAW=1` also works with `PI3=1` and `QEMU=1`.
 In these kernels core 2 runs `DrawRun` in `host/circle/video.cpp`, which calls `video_draw` and sleeps
 until `host_draw_wake` sends an event. Without `DRAW=1`, core 0 draws as before; those Pi 4 kernels are
-868,480 and 871,072 (`TIMING=1`) bytes. The 32 GB SD card holds the timing one as
+868,480 and 871,072 (`TIMING=1`) bytes. The 32 GB SD card holds a `DRAW=1 TIMING=1` kernel as
 `kernel8-rpi4-draw-timing.img`, and its `config.txt` boots it. `CARD.BAT`
 does not copy a `DRAW=1` kernel.
-The timing line has the same names. With `DRAW=1`, `vera` and `draw` are core 2's times, and `cpu` holds
-core 0's wait for core 2, which step 6 splits off as `stall`. `cpu` is now what is left of the whole time
-between two status lines, in every `TIMING=1` kernel.
+With `DRAW=1`, `vera` and `draw` in the timing line are core 2's times. `cpu` is what is left of the whole
+time between two status lines, in every `TIMING=1` kernel. While `MUSIC` plays on the Pi 4 the line shows `cpu` 11.1,
+`vera` 3.5, `sound` 1.0, `draw` 1.3, `rest` 4.5, `gaps` 0 and `copy` 4.1. That `cpu` holds core 0's wait
+for core 2.
 In `core/draw.h` the queue's positions have a cache line each. On the PC, with `video_draw` on a second
 thread, that gives `SPRITES` 277 frames a second in place of 235, and `MUSIC` 258 in place of 253.
 In QEMU the `DRAW=1` kernels start 6502DOS and run `DIR`, Shift+Ctrl+R restarts it, `SPRITES` runs from the X16's
 card, and `POWEROFF` in the stock ROM ends with "Safe to turn off the Pi". The test host's
 frames are the same in the normal build, `DRAW=1`, `CHECK=1`, the threaded build and a queue of 64
 messages, for 8 runs of random VERA writes, `SPRITES`, `MUSIC`, raster effects and sprite collisions.
-The test on the Pi 4, with the `DRAW=1 TIMING=1` kernel: `MUSIC` runs at 100% with `rest` above 0 and
-`gaps` still, `SPRITES` and `MOUSE` look right, Shift+Ctrl+R works while `SPRITES` runs, and `SHUTDOWN` ends with
-"Safe to turn off the Pi". Step 6, the timing line and `stall`, is next, on the user's word.
+
+Phase 8a, step 6 is built and not yet run, on a Pi or in QEMU. The timing line on the screen is, for example,
+`100% cpu 11.1 stall 0.0 snd 1.0 rest 4.5 gaps 0 vera 3.5 draw 1.3 60C`. `snd` is the sound chips and
+the mixing. `stall` is core 0's wait for core 2; only a kernel with `DRAW=1` shows it, and `cpu` no longer holds it.
+A `!` after the temperature means that a throttle flag is set or that the flags cannot be read. With 99.9 for each time and
+9999 gaps the line holds 78 characters. The log on the serial port gets the longer line, with `copy`, `wait`,
+`swap`, `shown`, the clock and the flags. "Safe to turn off the Pi" takes the place of the speed, and
+the end of that line is cut off at 80 characters.
+In `core/draw.h`, `draw_drain` holds both of the queue's waits and times them.
+The `TIMING=1` kernels are 875,312 (Pi 4, `DRAW=1`), 871,152 (Pi 4) and 844,176 (QEMU, `DRAW=1`) bytes; the
+others keep their sizes. The 32 GB SD card boots the Pi 4 one with `DRAW=1`.
+The test on the Pi 4, with the `DRAW=1 TIMING=1` kernel: the whole line shows, up to the temperature, while
+`MUSIC` and `SPRITES` run, and `stall` is read in both. Step 7, `DRAW=1` as the default, is next, on the
+user's word.
 
 A test host with no window, outside the project, compared a hash of every frame, the CPU's state and
 the X16's low memory between the normal build, `DRAW=1`, `CHECK=1` and `DRAW=1` with `video_draw` on a

@@ -79,6 +79,22 @@ draw_publish(void)
 	host_draw_wake();
 }
 
+// Hands over the messages, then returns when at most most of them are left to apply.
+static void
+draw_drain(uint32_t most)
+{
+	draw_publish();
+#ifdef X16BM_TIMING
+	uint64_t start = host_ticks();
+#endif
+	do {
+		draw_seen = __atomic_load_n(&draw_read, __ATOMIC_ACQUIRE);
+	} while (draw_head - draw_seen > most);
+#ifdef X16BM_TIMING
+	host_part(HOST_PART_STALL, start);
+#endif
+}
+
 // Returns when video_draw has applied every message.
 static void
 draw_wait(void)
@@ -86,10 +102,7 @@ draw_wait(void)
 	if (draw_seen == draw_head) {
 		return;
 	}
-	draw_publish();
-	do {
-		draw_seen = __atomic_load_n(&draw_read, __ATOMIC_ACQUIRE);
-	} while (draw_seen != draw_head);
+	draw_drain(0);
 }
 
 static inline void
@@ -98,10 +111,7 @@ draw_send(uint32_t type, uint32_t data)
 	if (draw_head - draw_seen == DRAW_QUEUE_SIZE) {
 		draw_seen = __atomic_load_n(&draw_read, __ATOMIC_ACQUIRE);
 		if (draw_head - draw_seen == DRAW_QUEUE_SIZE) {
-			draw_publish();
-			do {
-				draw_seen = __atomic_load_n(&draw_read, __ATOMIC_ACQUIRE);
-			} while (draw_head - draw_seen == DRAW_QUEUE_SIZE);
+			draw_drain(DRAW_QUEUE_SIZE - 1);
 		}
 	}
 	draw_queue[draw_head++ & (DRAW_QUEUE_SIZE - 1)] = type << 28 | data;

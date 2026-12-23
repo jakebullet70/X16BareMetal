@@ -116,23 +116,34 @@ tenths(uint64_t sum, unsigned frames)
 	return frames ? (unsigned)(sum / frames / 100) : 0;
 }
 
-// Writes the title from its speed on, the times in milliseconds and the gaps in the sound since the
-// X16 started, then clears the times. vera is the drawing of VERA's lines, draw is host_frame, and
-// sound the sound chips and the mixing. cpu is the rest of core 0's time: the 65C02, the VIAs, the
-// X16's card and host_poll. rest is the wait in host_delay, the time to spare at full speed. With
-// X16BM_DRAW, vera and draw are core 2's times, and cpu holds core 0's wait for core 2. Runs on
-// core 0.
+// Writes the speed, the times in milliseconds a frame and the gaps in the sound since the X16
+// started, then clears the times. In place of the speed it writes a title that is not the core's.
+//   - Core 0: cpu is the 65C02, the VIAs, the X16's card and host_poll. stall, with X16BM_DRAW only,
+//     is the wait for core 2. sound is the sound chips and the mixing. rest is the wait in
+//     host_delay, the time to spare at full speed.
+//   - Core 2 with X16BM_DRAW, or core 0: vera is the drawing of VERA's lines, and draw is host_frame.
+// Trap: a display 640 pixels wide shows 80 characters, and show_text adds up to 5. Runs on core 0.
 static void
 core_text(char *out, size_t size, const char *title)
 {
-	const char *speed = strchr(title, '(');
-	if (speed)
+	// The core's title is "Commander X16 (87%)", with no percentage at full speed.
+	static const char name[] = "Commander X16";
+	char speed[16] = "100%";
+	if (strncmp(title, name, sizeof name - 1) == 0) {
+		int percent;
+		if (sscanf(title + sizeof name - 1, " (%d%%", &percent) == 1)
+			snprintf(speed, sizeof speed, "%d%%", percent);
 		title = speed;
+	}
+
 	uint64_t vera_sum = PartTake(HOST_PART_VERA);
 	uint64_t sound_sum = PartTake(HOST_PART_SOUND);
 	uint64_t draw_sum = PartTake(HOST_PART_FRAME);
 	uint64_t others = delay_sum + sound_sum;
-#ifndef X16BM_DRAW
+#ifdef X16BM_DRAW
+	uint64_t stall_sum = PartTake(HOST_PART_STALL);
+	others += stall_sum;
+#else
 	others += vera_sum + draw_sum;
 #endif
 	uint64_t now = host_micros();
@@ -146,16 +157,22 @@ core_text(char *out, size_t size, const char *title)
 	unsigned vera = tenths(vera_sum, frames);
 	unsigned sound = tenths(sound_sum, frames);
 	unsigned draw = tenths(draw_sum, frames);
-	snprintf(out, size, "%s cpu %u.%u vera %u.%u sound %u.%u draw %u.%u rest %u.%u gaps %u", title,
-		cpu / 10, cpu % 10, vera / 10, vera % 10, sound / 10, sound % 10, draw / 10, draw % 10,
-		rest / 10, rest % 10, audio_gaps);
+	char stall_text[24] = "";
+#ifdef X16BM_DRAW
+	unsigned stall = tenths(stall_sum, frames);
+	snprintf(stall_text, sizeof stall_text, " stall %u.%u", stall / 10, stall % 10);
+#endif
+	snprintf(out, size, "%s cpu %u.%u%s snd %u.%u rest %u.%u gaps %u vera %u.%u draw %u.%u", title,
+		cpu / 10, cpu % 10, stall_text, sound / 10, sound % 10, rest / 10, rest % 10, audio_gaps,
+		vera / 10, vera % 10, draw / 10, draw % 10);
 	delay_sum = 0;
 }
 
-// Adds core 1's times in milliseconds, the frames it showed, the CPU's measured clock, its
-// temperature and the firmware's throttle flags, then clears the times. In the flags, bit 0 is low
-// voltage now, bit 1 a capped clock, bit 2 throttled and bit 3 the soft temperature limit. Bits 16
-// to 19 say the same has happened since the Pi started. Runs on core 1.
+// Logs the line with core 1's times in milliseconds, the frames it showed, the CPU's measured clock,
+// its temperature and the firmware's throttle flags, then clears the times. In the flags, bit 0 is
+// low voltage now, bit 1 a capped clock, bit 2 throttled and bit 3 the soft temperature limit. Bits
+// 16 to 19 say the same has happened since the Pi started. To the line itself, for the screen, it
+// adds only the temperature, with a ! when a flag is set or the flags cannot be read. Runs on core 1.
 static void
 show_text(CString *line)
 {
@@ -173,12 +190,15 @@ show_text(CString *line)
 	throttled.nValue = 0;
 	if (!tags.GetTag(PROPTAG_GET_THROTTLED, &throttled, sizeof throttled, 4))
 		throttled.nValue = 0xFFFFFFFF;
+	unsigned heat = CCPUThrottle::Get()->GetTemperature();
+
+	CLogger::Get()->Write(from, LogNotice,
+		"%s copy %u.%u wait %u.%u swap %u.%u shown %u %u MHz %u C flags %x", (const char *)*line,
+		copy / 10, copy % 10, wait / 10, wait % 10, swap / 10, swap % 10, show_clock.frames,
+		(unsigned)(clock.nRate / 1000000), heat, (unsigned)throttled.nValue);
 
 	CString text;
-	text.Format(" copy %u.%u wait %u.%u swap %u.%u shown %u %u MHz %u C flags %x", copy / 10,
-		copy % 10, wait / 10, wait % 10, swap / 10, swap % 10, show_clock.frames,
-		(unsigned)(clock.nRate / 1000000), CCPUThrottle::Get()->GetTemperature(),
-		(unsigned)throttled.nValue);
+	text.Format(" %uC%s", heat, throttled.nValue ? "!" : "");
 	line->Append(text);
 
 	show_clock.sum[COPY] = show_clock.sum[WAIT] = show_clock.sum[SWAP] = 0;
@@ -396,7 +416,6 @@ draw_status(void)
 	status_lock.Release();
 #ifdef X16BM_TIMING
 	show_text(&line);
-	CLogger::Get()->Write(from, LogNotice, "%s", (const char *)line);
 	status_drawn = true;
 #endif
 	const char *text = line;
