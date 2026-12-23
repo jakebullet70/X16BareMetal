@@ -17,6 +17,8 @@
 bool nvram_dirty = false;
 uint8_t nvram[0x40];
 
+bool rtc_changed = false; // X16BM: the X16 set the clock. The host clears it.
+
 static bool running;
 static bool vbaten;
 static bool h24;
@@ -75,6 +77,18 @@ rtc_init(bool set_system_time)
 		month = 1;
 		year = 0;
 	}
+}
+
+// X16BM: gives the host the clock, to save it.
+void
+rtc_get(struct tm *tm)
+{
+	tm->tm_sec = seconds;
+	tm->tm_min = minutes;
+	tm->tm_hour = hours;
+	tm->tm_mday = day;
+	tm->tm_mon = month - 1;
+	tm->tm_year = year + 100;
 }
 
 static uint8_t days_per_month[] = { 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 };
@@ -207,6 +221,7 @@ rtc_read() {
 void
 rtc_write() {
 	//    printf("RTC WRITE $%02X, $%02X\n", a, v);
+	if (i2c_data[0] < 7) rtc_changed = true; // X16BM
 	switch (i2c_data[0]) {
 		case 0:
 			running = !!(i2c_data[1] & 0x80);

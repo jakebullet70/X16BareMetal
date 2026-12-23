@@ -76,6 +76,13 @@ int KeyNumber(u8 usage);
 // the controller starts and before the core runs. Without it, host_poll delivers no keys.
 void InputAttach(CUSBHCIDevice *usb);
 
+// Keep the X16's clock in CLOCK.TXT, in datetime.cpp. Call ClockLoad with the card mounted, before
+// the core runs. host_poll calls ClockPoll, which saves the clock a second after the X16 sets it and
+// every 10 minutes. Call ClockSave last, when the core has ended.
+void ClockLoad(void);
+void ClockPoll(void);
+void ClockSave(void);
+
 // Starts cores 1 to 3. A core whose Run returns sleeps.
 class CCores : public CMultiCoreSupport
 {

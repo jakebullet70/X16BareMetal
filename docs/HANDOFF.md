@@ -100,6 +100,12 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
   implements `host_log` through `CLogger`, from the source name `x16`, and `host_title` as
   `host_log`. The core sets the title every 5 s; with `-warp` it holds the speed as a percentage of
   8 MHz. circle-newlib's `lseek` takes an `int`, so a file past 2 GB cannot be seeked to its end.
+- `host/circle/datetime.cpp` keeps the X16's clock in `CLOCK.TXT` on the card, as in
+  `2026-12-23 08:30:00`. The kernel sets Circle's clock from it before the core runs, and the core's
+  `rtc_init` reads that. Without a valid file the clock starts at 2026-01-01. It is saved 1 s after the
+  X16 sets it, every 10 minutes, and at a shutdown. The time the Pi is off is lost, and up to 10
+  minutes more after a power cut. The file is 512 bytes, written in place. A shorter one, edited on
+  the PC, works too. Circle's own clock is not set again when the X16 sets its clock.
 - `host_file_write` on the Pi calls `fflush` after each write. The core writes `SD.IMG` in whole,
   aligned sectors, and FatFs passes such a sector straight to the card. `SD.IMG` stays open until
   power-off. Its size does not change, so its directory entry needs no update.

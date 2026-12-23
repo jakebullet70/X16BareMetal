@@ -259,5 +259,6 @@ host_poll(void)
 	}
 	send_repeat();
 	send_mouse();
+	ClockPoll();
 	return true;
 }

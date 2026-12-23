@@ -76,6 +76,7 @@ CKernel::Initialize(void)
 static void
 finish(void)
 {
+	ClockSave();
 	CLogger::Get()->Write(from, LogNotice, "Safe to turn off the Pi");
 	VideoStatus("Safe to turn off the Pi");
 }
@@ -111,6 +112,7 @@ CKernel::Run(void)
 #ifdef X16BM_NO_YM
 	m_logger.Write(from, LogNotice, "This build leaves out the YM2151");
 #endif
+	ClockLoad();
 	VideoAttach(&m_screen, &m_tee);
 	static char name[] = "x16bm";
 	char *argv[] = { name, 0 };
