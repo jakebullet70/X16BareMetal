@@ -14,7 +14,8 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
 - `CARD.BAT` makes or updates the Pi's SD card with `tools/mkcard.py`: `CARD M:` for the Pi 4,
   `CARD M: -pi3` for the Pi 3B. `-timing` adds the `TIMING=1` kernel and boots it. It takes a
   removable FAT32 drive or a folder. It never writes an `SD.IMG` that is on the card, and it reads
-  every file back past the cache. It keeps a `config.txt` that differs as `config.bak`.
+  every file back past the cache. The card's own screen mode, `hdmi_group` and `hdmi_mode`, goes into the
+  new `config.txt`. It keeps a `config.txt` that differs as `config.bak`.
 - `tools/mksd.py` is a copy from `C:\dev\6502DOS\tools`.
 - `REF.BAT` runs the payload in the PC's x16emu R49 on a copy of the card, `build\REF.IMG`.
 - `NEW.BAT` runs the payload the same way in `upstream\x16-emulator\build\x16emu.exe`, on
@@ -817,6 +818,22 @@ card, and `POWEROFF` in the stock ROM ends with "Safe to turn off the Pi". The t
 frames are the same in the normal build, `DRAW=1`, `CHECK=1`, the threaded build and a queue of 64
 messages, for 8 runs of random VERA writes, `SPRITES`, `MUSIC`, raster effects and sprite collisions.
 
+Next is PLAN phase 9, step 1, gamepads, once the user has a USB pad at hand. On the Pi
+`host_joystick_count` returns 0, so the X16 sees no pad there yet. `samples/GAMEPAD.BAS` tests the pads. It
+draws a pad for ports 1 and 2 and for the keyboard joystick, `JOY(0)`. A button is reversed while it is down
+and stays green once it has worked. After the twelfth, "ALL 12 WORK" shows. The listing is not yet run. The test
+on the PC: `BM.BAT -rom build\rom\X16.ROM -bas samples\GAMEPAD.BAS -run`.
+
+- With no pad, the KEYBOARD block lights up for the arrow keys, Enter (START), left Shift (SELECT), Z (B),
+  X (A), A (Y), S (X), D (L) and C (R).
+- With a pad in the PC, the PORT 1 block lights up. No pad has been tried with `host/sdl/joystick.c` before.
+  The place of a button counts, not its letter: the lowest of the four on an Xbox pad is the X16's B.
+
+`CARD.BAT` keeps the card's own screen mode. On scratch folders the user's `config.txt` stays as it is byte for
+byte, and `-timing` changes only its `kernel=` line. Without both mode lines the card gets the project's
+mode. The script is not yet run on the 32 GB SD card since. The test: `CARD M:` prints "kept the screen mode in
+config.txt" and "same config.txt".
+
 The static in the Pi 4's sound is fixed: the user reports that it is gone. The display is now set up before
 the sound starts. The likely cause is the lost interrupt in the trap on `host/circle/audio.cpp` above. The
 screen was cleared at the end of the X16's first frame, after the sound had started, with interrupts off for
@@ -840,9 +857,7 @@ runs on the same thread. The images are 872,624 (Pi 4), 875,312 (Pi 4, `TIMING=1
 Nothing builds into the folders with `-draw` in their names any more. `CARD.BAT` copies the new kernels.
 `build/card` and `build/card3` do not have them. On the Pi 4 the user hears a little low static in the sound
 of step 7's `kernel8-rpi4.img`. The 32 GB SD card also holds step 6's `kernel8-rpi4-draw-timing.img`, the same code as step 7's `TIMING=1` kernel.
-**Trap.** The card's `config.txt` has the user's 1280 by 1024 mode, `hdmi_group=2` and `hdmi_mode=35`.
-`CARD.BAT` replaces it with the 1080p one and keeps the old one as `config.bak`. No kernel with core 2's
-drawing has run on a Pi 3B.
+No kernel with core 2's drawing has run on a Pi 3B.
 **Trap.** `make` does not see a changed `DRAW` default. Run `make clean` first in a folder with older objects.
 
 Phase 8a, step 6 is done: the user reports that all its tests pass on the Pi 4. The whole line shows at 100%
@@ -887,10 +902,11 @@ files. Shift+Ctrl+R boots the same ROM again, without the menu. The menu is buil
 848,848 (Pi 3B) and 839,312 (QEMU) bytes. The four build side by side in 17.7 s. The kernel from before
 the menu boots 6502DOS on the Pi 4.
 
-`samples/` holds seven BASIC listings for the X16 ROM: `SOUND`, `MUSIC`, `MOUSE`, `KEYS`, `CLOCK`,
-`NVRAM` and `SPRITES`. `tools/mkbas.py build/rom/X16.ROM samples build/samples` turns them into `.PRG`
-files. Their tokens match the ROM's handlers and turn back into the listings. None is run yet.
-The 32 GB card's `SD.IMG` holds them in the folder `X16`; `LOAD"/X16/SOUND.PRG"` loads one.
+`samples/` holds eight BASIC listings for the X16 ROM: `SOUND`, `MUSIC`, `MOUSE`, `KEYS`, `CLOCK`,
+`NVRAM`, `SPRITES` and `GAMEPAD`. `tools/mkbas.py build/rom/X16.ROM samples build/samples` turns them into `.PRG`
+files. Their tokens match the ROM's handlers and turn back into the listings. `KEYS`, `CLOCK` and `GAMEPAD`
+are not yet run on the Pi. The 32 GB card's `SD.IMG` holds all but `GAMEPAD` in the folder `X16`;
+`LOAD"/X16/SOUND.PRG"` loads one.
 `build/card-backup/SD-2026-12-23-c.IMG` is that image from before the folder.
 
 Next: the timing split picks what moves to another core first.

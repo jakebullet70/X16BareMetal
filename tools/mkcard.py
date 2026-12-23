@@ -10,8 +10,11 @@ its own name, and config.txt boots that one.
 SD.IMG, the X16's card, holds the user's files. It is copied from payload/ when the card has none.
 x16bm.txt, the settings, is copied when the card has none. An SD.IMG or an x16bm.txt on the card is
 never written. No file is deleted. The stock X16 ROM goes on the card as X16.ROM when it is in
-build/rom/; it is not part of this project. A config.txt that differs is kept as
-config.bak, over the config.bak before it.
+build/rom/; it is not part of this project.
+
+A card's own screen mode, the lines hdmi_group and hdmi_mode of its config.txt, goes into the new
+config.txt. Delete config.txt from the card to get the project's mode. A config.txt that differs is
+kept as config.bak, over the config.bak before it.
 
 A file that is already the same is not written. Then every file is read back past Windows' cache
 and compared. The script does not format a card or build a kernel.
@@ -22,6 +25,7 @@ Exit status 1 when something is missing, CARD is refused, or a file does not rea
 import argparse
 import ctypes
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -34,6 +38,7 @@ X16_CARD = "SD.IMG"
 SETTINGS = "x16bm.txt"
 X16_ROM = "build/rom/X16.ROM"
 REMOVABLE = 2                       # GetDriveTypeW's value for a removable drive
+MODE = (rb"(?m)^hdmi_group=\d+", rb"(?m)^hdmi_mode=\d+")
 
 # For each Pi: its boot files, its config file, its kernel's name, and its build folder.
 PI4 = ([FIRMWARE + "start4.elf", FIRMWARE + "fixup4.dat", FIRMWARE + "bcm2711-rpi-4-b.dtb",
@@ -57,6 +62,16 @@ def write(path, data):
         file.flush()
         os.fsync(file.fileno())
     os.replace(temporary, path)
+
+
+def keep_mode(new, old):
+    """Return new, a config.txt, with the screen mode of old. When old lacks one of the two lines,
+    return new as it is: a group and a mode only mean something together."""
+    found = [re.findall(line, old) for line in MODE]
+    if all(found):
+        for line, values in zip(MODE, found):
+            new = re.sub(line, values[-1], new)
+    return new
 
 
 def card_folder(name):
@@ -142,6 +157,11 @@ def main():
         if os.path.exists(os.path.join(card, name)):
             del files[name]
             print(f"  kept     {name}")
+    if os.path.exists(os.path.join(card, "config.txt")):
+        kept = keep_mode(files["config.txt"], read(os.path.join(card, "config.txt")))
+        if kept != files["config.txt"]:
+            files["config.txt"] = kept
+            print("  kept     the screen mode in config.txt")
     for name, data in files.items():
         path = os.path.join(card, name)
         old = read(path) if os.path.exists(path) else None

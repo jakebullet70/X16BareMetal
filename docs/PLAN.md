@@ -368,6 +368,18 @@ Done when: each supported model has a measured speed in the README.
 3. Add the licence files and the upstream notices.
 4. Make the release card image, on the user's word.
 
+### After the first release
+
+1. Add a network. Circle has TCP/IP in `lib/net`, with DHCP, DNS, NTP, HTTP and TFTP, and drives the Pi 4's
+   Ethernet port. Its `addon/wlan` adds the Pi's own Wi-Fi, which needs firmware files and a
+   `wpa_supplicant.conf` on the card. First pick what the network is for:
+   - Set the X16's clock from an NTP server when the Pi starts. The Pi has no clock battery.
+   - Send kernels and ROMs from the PC to the Pi's card, with no card to move. Circle's
+     `addon/tftpfileserver` reads and writes a card's files over TFTP.
+   - Let X16 programs go online. The core then needs an emulated network card. x16emu R49 has none.
+
+   Circle's network tasks run on core 0, next to the X16. **Check** how much of a frame they take.
+
 ## 5. Open questions
 
 | # | Question | Blocks |
