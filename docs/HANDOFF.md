@@ -579,14 +579,86 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
 | The same ten builds, a card for each ROM | As for step 7 | 44.2 s for all |
 | The same ten builds, `keyboard=` | As for step 7 | 42.8 s for all |
 | The same ten builds, big files over Wi-Fi | As for step 7 | 42.3 s for all |
+| The same ten builds, read-ahead | As for step 7 | 43.0 s for all |
+| The same ten builds, `audio_step` | As for step 7 | 44.1 s for all |
+| The three PC builds, partial, one after the other, `audio_step` | `make -j8` for each | 19.0 s for all |
+| The same ten builds, `i2c_step` once an instruction, with three test runs beside them | As for step 7 | 47.0 s for all |
+| The three PC builds, partial, one after the other, `i2c_step` once an instruction | `make -j8` for each | 18.3 s for all |
+| The same ten builds, `video_step`, with five other builds beside them | As for step 7 | 67.4 s for all |
+| The three PC builds, partial, one after the other, `video_step` | `make -j8` for each | 18.5 s for all |
+| The same ten builds, `vera_spi_step`, with test runs beside them | As for step 7 | 71.8 s for all |
+| The three PC builds, partial, one after the other, `vera_spi_step`, with two test builds beside them | `make -j8` for each | 23.4 s for all |
+| The same ten builds, `-abufs 16` | As for step 7 | 45.0 s for all |
 | `build/VERANDA.IMG`, 162 files | The `mksd.py` command above | 0.4 s |
 | `build/X16.IMG`, 4,601 files, with its folder | `git archive`, then the `mksd.py` command in "Resume here" | 38.1 s |
 
 ## Open questions and to-do
 
-**To do.** On the Pi 4 with `speed=10`, the X16 slows down to about 89% while Veranda starts, and the sound stutters.
-The cause is not known. A start with `speed=8` shows whether the CPU speed is what makes the difference. A start on the
-`TIMING=1` kernel shows which part of the frame takes the time, and `gaps` counts the breaks in the sound.
+**The speed to use is 8 MHz**, a real X16's speed and the default of `speed=`. 10 MHz stays as an option.
+
+**To do, for the Pi 3B.** Build the X16 core for the Pi with `-flto`, as the PC build does. `emulator_loop` calls about ten
+small functions in other files after each instruction. Circle's `Rules.mk` links with `$(LD)` directly. How much time it
+saves is not measured.
+
+On the Pi 4 with `speed=10` and the kernel of commit `0676df6`, the X16 slows down to about 89% while Veranda starts, and the
+sound stutters. The changes below bring it to 100%, with a small stutter left. With `speed=8`, from `build/card-speed8/x16bm.txt`, the start is fine. A start with `speed=10` on the `TIMING=1` kernel
+shows which part of the frame takes the time, and `gaps` counts the breaks in the sound. On that kernel, the quiet desktop
+after the start shows 100%, `cpu` 11.4, `stall` 0.0, `snd` 0.3, `rest` 4.9, `gaps` 32, `vera` 7.8, `draw` 0.9 and 64C.
+During the start it shows 90%, `cpu` 18.4, `stall` 0.0, `snd` 0.4, `rest` 0.1, `gaps` 32, `vera` 4.7, `draw` 1.0 and 63C.
+So the time goes into `cpu`, which holds the X16's card. A frame has 16.7 ms.
+
+The reads from the Pi's card are a small part of it. Without a read-ahead, each sector that the X16 reads is a read of its
+own, and core 0 waits for it. `loadBlock` in `core/sdcard.c` seeks before each sector. newlib's `fseek` drops its buffer for a file opened with
+`r+b`, and that buffer is 512 bytes.
+
+The read-ahead runs on the Pi 4. During Veranda's start it shows 92%, `cpu` 17.8, `stall` 0.0, `snd` 0.4, `rest` 0.1,
+`gaps` 30, `vera` 4.9, `draw` 1.1 and 60C, so it does not cure the slowdown. After two reads that go on from the one before, `host_file_read` in
+`host/circle/files.cpp` reads up to 32 KB from the Pi's card and serves the next reads from memory. `host_file_write` still
+puts whole sectors on the card at once, and copies them into that memory. The images are 1,440,224 (Pi 4), 1,442,896
+(Pi 4, `TIMING=1`), 1,410,352 (Pi 3B) and 949,872 (QEMU) bytes.
+
+`audio_step` in `core/audio.c` runs after each X16 instruction. Upstream it divides three times. Two of the results change
+only with `MHZ`, and `audio_init` now works them out. A multiplication and a comparison take the third's place, except when
+the sound buffer is full. The positions come out the same. It is on the 32 GB SD card, in the `TIMING=1` kernel. During
+Veranda's start it shows 94% and `cpu` 17.4, so the slowdown is smaller and still there. The Pi 4 and QEMU images keep
+their sizes; the Pi 3B one is 1,412,400 bytes.
+
+With two more changes, the `TIMING=1` kernel shows 99% and `cpu` 16.2 during Veranda's start. The sound still stutters a
+little:
+
+- `emulator_loop` in `core/main.c` calls `i2c_step` once after each instruction. Upstream calls it once for each clock. Only the
+  first call can find a changed port.
+- `video_step` in `core/video.c` multiplies by `pixels_per_clock`, which `video_init` works out from `MHZ`. Upstream
+  divides by `mhz` in each call.
+
+On the PC, the test host with no window gives the same result before and after the three changes in `core/`: each frame, the
+CPU's state, the X16's memory, the sound samples, the NVRAM and the card image. The normal and the `DRAW=1` build
+both pass. The 25 runs have 33,500 frames in all: Veranda's start and a folder opened with the mouse, 6502DOS with `DIR`,
+ten programs from `samples/` and the test host, and speeds of 1, 3, 7, 8, 9 and 10 MHz. The test host gives the X16's random
+start memory a fixed seed and its clock a fixed time. A build with a wrong sound clock and half of the `i2c_step` calls fails the
+runs it was given. `pixels_per_clock` gives the same positions as the division in 100 million steps at each speed from 1 to 10 MHz.
+The PC does not show the Pi's speed.
+
+`vera_spi_step` in `core/vera_spi.c` counts whole CPU clocks while a byte is on its way to or from the X16's card. Upstream
+adds up SPI clocks and divides by `mhz` after each instruction. A byte ends at the same instruction at each speed from 1 to
+10 MHz. At 15, 30 and 35 MHz, upstream's rounding ends some bytes at another instruction. With whole clocks, the
+`TIMING=1` kernel shows 100% and `cpu` 16.2 during Veranda's start, and the sound still stutters a little. The
+image sizes stay the same.
+
+The status line's times are averages over 5 s, so it does not show a single slow frame. The sound queue plays from
+half full. The core's default of 8 buffers of 256 samples is 42 ms, so a delay of more than about 21 ms can empty it.
+`host/circle/kernel.cpp` passes `-abufs 16`, which doubles both times. The sound then comes about 21 ms later than with 8.
+The change is on the 32 GB SD card, in the `TIMING=1` kernel. Veranda's start shows 100% and `cpu` 16.1, and the desktop
+after it `cpu` 10.0. The sound still stutters a little, and `gaps` is 8 after the start. The images are 1,440,240 (Pi 4), 1,442,912
+(Pi 4, `TIMING=1`), 1,412,416 (Pi 3B) and 949,888 (QEMU) bytes.
+
+The same test on the PC passes with the `vera_spi_step` change too, in 31 runs: the 25 above, Veranda at 6 and 9 MHz and 6502DOS at 3, 6, 7 and
+9 MHz. The four runs with a faulty build fail when a byte takes twice as long, and pass when it ends one clock early or late.
+So the runs do not show an error of one clock. Three million bytes with random instruction lengths, at each speed from 1 to
+10 MHz, all end at the same instruction with both counters.
+
+After these tests, the 32 GB SD card gets the Pi 4 kernel without `TIMING=1` and `build/card-speed8/x16bm.txt`, which differs
+from `build/card-x16/x16bm.txt` only in `speed=8`. The test still open, with both: Veranda starts and its sound is clean.
 
 PLAN section 5 lists the open questions. None blocks phase 0. The target is the Pi 3B. The Pi 4 kernel still
 builds. Both ROMs are in scope.
@@ -914,19 +986,16 @@ card of `docs/NETWORK.md`, which the core does not have. The tests still to do:
   then `BOOT`. On a `TIMING=1` kernel, the speed stays at 100% and `gaps` at 0.
 
 PLAN phase 10, step 1 has its last setting: `keyboard=` in `x16bm.txt` names the X16's keyboard layout, one of the
-28 names that the stock ROM's `KEYMAP` takes. It is built and not yet run. The kernel puts the layout's place in the
+28 names that the stock ROM's `KEYMAP` takes. It works on the Pi 4: with `keyboard=DE-DE`, the Y key in BASIC types Z.
+The kernel puts the layout's place in the
 core's `keymap`, which the ROM reads from `$9FBD` when it starts. The images are 1,437,984 (Pi 4), 1,440,656 (Pi 4,
 `TIMING=1`), 1,410,160 (Pi 3B) and 947,632 (QEMU) bytes. `build/card-keyboard/x16bm.txt` is for the test and has
-`keyboard=DE-DE`. `build/card-menu/x16bm.txt` is the same file with `keyboard=ABC/X16`.
+`keyboard=DE-DE`. `build/card-x16/x16bm.txt` is the same file with `keyboard=ABC/X16`, and is on the 32 GB SD card.
 
 The ROM takes the layout from the NVRAM first, and from `$9FBD` when the NVRAM has none. The X16's `MENU` saves one
 there, and the 32 GB SD card has an `NVRAM.BIN`. 6502DOS decodes the keys itself, in a US layout.
 
-The tests, on the Pi 4, with that kernel:
-
-- With `keyboard=DE-DE`, the Y key in the X16's BASIC types Z, and the Z key types Y.
-- With `keyboard=ABC/X16`, Y types Y.
-- With `keyboard=XX`, the text above the boot menu says "cannot use keyboard=XX".
+The test still open, on the Pi 4: with `keyboard=XX`, the text above the boot menu says "cannot use keyboard=XX".
 
 `x16bm.txt` can give a ROM a card image of its own: `card.X16.ROM=VERANDA.IMG` is the card when the X16 boots
 `X16.ROM`. Every other ROM uses `card=`, and so does this one when its image does not open. Up to 9 ROMs can have such
@@ -950,7 +1019,7 @@ its programs in another collection. `X16.IMG` stays out of git and out of a rele
 
 `build/card-x16/x16bm.txt` has `card=SD.IMG`, `card.X16.ROM=X16.IMG` and `card.VERANDA.ROM=VERANDA.IMG`. The 32 GB SD
 card has that file and the kernel of the fix below, sent over Wi-Fi. Its `kernel8-rpi4.img.bak` is the kernel with
-`keyboard=` and without the fix, and its `x16bm.txt.bak` is an earlier `build/card-menu/x16bm.txt`, with no `keyboard=` line.
+`keyboard=` and without the fix, and its `x16bm.txt.bak` is `build/card-speed8/x16bm.txt`.
 
 `X16.IMG` went to the Pi twice. Each time all of it was sent in 240 s, and 19 s later the PC's connection broke off
 with error 10054. A likely cause is `same` in `host/circle/receive.cpp`. It reads the whole file back from the card and

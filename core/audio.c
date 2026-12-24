@@ -88,6 +88,9 @@ static uint32_t vera_samps_per_host_samps = 0;
 static uint32_t ym_samps_per_host_samps = 0;
 static uint32_t fs_samps_per_host_samps = 0;
 static uint32_t limiter_amp = 0;
+// X16BM: VERA_SAMP_CLKS_PER_CPU_CLK and YM_SAMP_CLKS_PER_CPU_CLK, from audio_init. MHZ must not change after it.
+static uint32_t vera_step = 0;
+static uint32_t ym_step = 0;
 
 static int16_t psg_buf[2 * SAMPLES_PER_BUFFER];
 static int16_t pcm_buf[2 * SAMPLES_PER_BUFFER];
@@ -147,6 +150,8 @@ audio_init(const char *dev_name, int num_audio_buffers)
 	vera_samps_per_host_samps = ((25000000ULL << SAMP_POS_FRAC_BITS) / 512 / host_sample_rate);
 	ym_samps_per_host_samps = ((3579545ULL << SAMP_POS_FRAC_BITS) / 64 / host_sample_rate);
 	fs_samps_per_host_samps = vera_samps_per_host_samps;
+	vera_step = VERA_SAMP_CLKS_PER_CPU_CLK; // X16BM
+	ym_step = YM_SAMP_CLKS_PER_CPU_CLK; // X16BM
 	vera_samp_pos_rd = 0;
 	vera_samp_pos_wr = 0;
 	vera_samp_pos_hd = 0;
@@ -192,11 +197,12 @@ audio_step(int cpu_clocks)
 
 	while (cpu_clocks > 0) {
 		// Only the source with the higest sample rate (YM2151) is needed for calculation
-		uint32_t max_cpu_clks_ym = ((ym_samp_pos_rd - ym_samp_pos_hd - (1 << SAMP_POS_FRAC_BITS)) & SAMP_POS_MASK_FRAC) / YM_SAMP_CLKS_PER_CPU_CLK;
-		uint32_t max_cpu_clks = AUDIO_MIN(cpu_clocks, max_cpu_clks_ym); // X16BM
-		vera_samp_pos_hd = (vera_samp_pos_hd + max_cpu_clks * VERA_SAMP_CLKS_PER_CPU_CLK) & SAMP_POS_MASK_FRAC;
-		ym_samp_pos_hd = (ym_samp_pos_hd + max_cpu_clks * YM_SAMP_CLKS_PER_CPU_CLK) & SAMP_POS_MASK_FRAC;
-		fs_samp_pos_hd = (fs_samp_pos_hd + max_cpu_clks * FS_SAMP_CLKS_PER_CPU_CLK) & SAMP_POS_MASK_FRAC;
+		// X16BM: this runs after each instruction, and divides only when the clocks do not fit.
+		uint32_t room = (ym_samp_pos_rd - ym_samp_pos_hd - (1 << SAMP_POS_FRAC_BITS)) & SAMP_POS_MASK_FRAC;
+		uint32_t max_cpu_clks = (uint64_t)cpu_clocks * ym_step <= room ? (uint32_t)cpu_clocks : room / ym_step;
+		vera_samp_pos_hd = (vera_samp_pos_hd + max_cpu_clks * vera_step) & SAMP_POS_MASK_FRAC; // X16BM
+		ym_samp_pos_hd = (ym_samp_pos_hd + max_cpu_clks * ym_step) & SAMP_POS_MASK_FRAC; // X16BM
+		fs_samp_pos_hd = (fs_samp_pos_hd + max_cpu_clks * vera_step) & SAMP_POS_MASK_FRAC; // X16BM
 		cpu_clocks -= max_cpu_clks;
 		if (cpu_clocks > 0) audio_render();
 	}

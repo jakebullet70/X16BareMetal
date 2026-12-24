@@ -1713,9 +1713,7 @@ emulator_loop(void *param)
 			new_frame |= video_step(MHZ, clocks, false);
 		}
 
-		for (uint32_t i = 0; i < clocks; i++) {
-			i2c_step();
-		}
+		i2c_step(); // X16BM: once. The port changes only within an instruction, so more calls find nothing new.
 		rtc_step(clocks);
 
 		if (!headless) {

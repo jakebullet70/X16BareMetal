@@ -6,13 +6,14 @@
 #include <stdbool.h>
 #include "sdcard.h"
 
-#define SPI_CLOCK_RATE_MHZ 12.5f
+// X16BM: a byte takes 10 clocks of 12.5 MHz, which is 4/5 of a microsecond. outcounter counts the CPU's
+// clocks since the byte started.
 
 bool ss;
 bool busy;
 bool autotx;
 uint8_t sending_byte, received_byte;
-float outcounter;
+uint32_t outcounter;
 
 void
 vera_spi_init()
@@ -27,8 +28,9 @@ void
 vera_spi_step(int mhz, int clocks)
 {
 	if (busy) {
-		outcounter += (float)clocks * SPI_CLOCK_RATE_MHZ / (float)mhz;
-		if (outcounter >= 10) { // A value of 9 here is closer to reality, but hardware
+		outcounter += clocks; // X16BM
+		if (outcounter * 5 >= (uint32_t)mhz * 4) { // X16BM: 10 SPI clocks
+		                        // A value of 9 here is closer to reality, but hardware
 		                        // can take slightly longer depending on clock-alignment.
 								// 10 cycles here should be safe and won't succeed in emulation
 								// while failing on hardware.

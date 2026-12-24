@@ -185,6 +185,7 @@ static const uint8_t vera_version_string[] = {'V',
 float vga_scan_pos_x;
 uint16_t vga_scan_pos_y;
 float ntsc_half_cnt;
+static double pixels_per_clock; // X16BM: PIXEL_FREQ / MHZ, from video_init. MHZ must not change after it.
 uint16_t ntsc_scan_pos_y;
 int frame_count = 0;
 
@@ -317,6 +318,7 @@ video_reset()
 bool
 video_init(int window_scale, float screen_x_scale, char *quality, bool fullscreen, float opacity)
 {
+	pixels_per_clock = PIXEL_FREQ / MHZ; // X16BM
 	video_reset();
 
 	// X16BM: the host opens the window. Of the arguments, video_init uses only fullscreen.
@@ -1278,7 +1280,7 @@ video_step(float mhz, float steps, bool midline)
 	uint16_t y = 0;
 	bool ntsc_mode = reg_composer[0] & 2;
 	bool new_frame = false;
-	vga_scan_pos_x += PIXEL_FREQ * steps / mhz;
+	vga_scan_pos_x += steps * pixels_per_clock; // X16BM: this runs after each instruction, so no division.
 	if (vga_scan_pos_x > VGA_SCAN_WIDTH) {
 		vga_scan_pos_x -= VGA_SCAN_WIDTH;
 		if (!ntsc_mode) {
@@ -1300,7 +1302,7 @@ video_step(float mhz, float steps, bool midline)
 			render_line(vga_scan_pos_y - VGA_Y_OFFSET, vga_scan_pos_x);
 		}
 	}
-	ntsc_half_cnt += PIXEL_FREQ * steps / mhz;
+	ntsc_half_cnt += steps * pixels_per_clock; // X16BM
 	if (ntsc_half_cnt > NTSC_HALF_SCAN_WIDTH) {
 		ntsc_half_cnt -= NTSC_HALF_SCAN_WIDTH;
 		if (ntsc_mode) {

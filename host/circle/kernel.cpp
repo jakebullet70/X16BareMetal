@@ -150,12 +150,15 @@ CKernel::Run(void)
 	m_logger.Write(from, LogNotice, "The X16's card is %s", card);
 	// host_audio_open, in audio.cpp, gets this option's value.
 	static char sound_option[] = "-sound";
+	// The length of the sound queue, in buffers of 256 samples. The sound comes out half a queue late.
+	static char buffers_option[] = "-abufs";
+	static char buffers[] = "16";
 	static char speed_option[] = "-mhz";
 	char *speed = SettingSpeed();
 	m_logger.Write(from, LogNotice, "The X16 runs at %s MHz", speed);
 	keymap = SettingKeyboard();
 	char *argv[] = { name, rom_option, rom, card_option, card, sound_option, SettingSound(),
-		speed_option, speed, nvram_option, nvram, 0 };
+		buffers_option, buffers, speed_option, speed, nvram_option, nvram, 0 };
 	atexit(finish);
 	int status = x16_main(sizeof argv / sizeof *argv - 1, argv);
 	m_logger.Write(from, LogNotice, "The core returned %d", status);
