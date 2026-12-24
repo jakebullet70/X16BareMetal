@@ -1,4 +1,4 @@
-X16BareMetal 0.1.0 Beta 1, for the Raspberry Pi 4
+X16BareMetal 0.1.0 Beta 2, for the Raspberry Pi 4
 =================================================
 
 A Commander X16 emulator with no operating system under it. The Pi
@@ -40,6 +40,40 @@ The stock ROM is not in this zip. To add it:
 
 With two or more .ROM files on the card, a menu at power on asks which
 one to boot.
+
+
+Veranda, a graphical desktop
+----------------------------
+
+Veranda is a desktop with windows and a mouse, for the stock X16 ROM.
+It is a project of its own and not in this zip:
+https://github.com/veranda-x16/veranda
+
+You need X16.ROM on the card, as above, a USB mouse, and Python 3 on
+the PC.
+
+1. Make a new folder on the PC, such as C:\MYCARD.
+2. Download the file that ends in -sdcard.zip from
+   https://github.com/veranda-x16/veranda/releases
+   and unzip it to that folder.
+3. Download mksd.py from
+   https://github.com/jakebullet70/X16BareMetal/tree/main/tools
+4. In a command window, in the folder with mksd.py, type:
+
+     python mksd.py C:\MYCARD VERANDA.IMG --clusters 127006
+
+5. Copy VERANDA.IMG to the root of the Pi's card.
+6. Open x16bm.txt on the Pi's card with a text editor. Add this line:
+
+     card.X16.ROM=VERANDA.IMG
+
+7. Start the Pi and pick X16.ROM in the menu. Then type:
+
+     DOS"CD:VERANDA"
+     BOOT
+
+Veranda's network programs do not work here. They need a network card
+that the emulator does not have.
 
 
 Keys
@@ -91,7 +125,8 @@ x16bm.txt would replace your settings.
 What is not finished
 --------------------
 
-- USB gamepads are not yet tested on a real Pi.
+- The USB joystick of THEC64 Mini works. Other joysticks and gamepads
+  are not yet tested on a real Pi.
 - The Pi has no clock battery. The X16's clock stops while the Pi is
   off.
 - Cartridges, MIDI, the serial port and the host file system are left
@@ -107,7 +142,7 @@ X16BareMetal is under the GNU General Public License, version 3, in
 the file LICENSE. It comes with no warranty.
 
 The source code is at https://github.com/jakebullet70/X16BareMetal,
-under the tag v0.1.0-beta1. Its README names the libraries, where they
+under the tag v0.1.0-beta2. Its README names the libraries, where they
 come from, and how to build the kernel.
 
 The emulator is x16emu, by Michael Steil, Frank van den Hoef, Stephen

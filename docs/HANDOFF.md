@@ -16,13 +16,15 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
   removable FAT32 drive or a folder. It never writes an `SD.IMG` that is on the card, and it reads
   every file back past the cache. The card's own screen mode, `hdmi_group` and `hdmi_mode`, goes into the
   new `config.txt`. It keeps a `config.txt` that differs as `config.bak`.
-- `tools/mkrelease.py 0.1.0-beta1` makes `build/release/X16BareMetal-0.1.0-beta1-pi4.zip`, 2,476,858 bytes, in
-  1.0 s. Its files go in the root of a FAT32 card. It holds 24 files: the Pi 4's boot files, the kernel,
+- `tools/mkrelease.py VERSION` makes the zip for the Pi 4. 0.1.0 Beta 1 is
+  `build/release/X16BareMetal-0.1.0-beta1-pi4.zip`, 2,476,858 bytes, made in 1.0 s. Its files go in the root of a FAT32 card. It holds 24 files: the Pi 4's boot files, the kernel,
   `config.txt`, `x16bm.txt`, 6502DOS, `INSTALL.TXT`, `LICENSE` and the folder `licenses`. The stock ROM and the
   Wi-Fi chip's files are not in it. The kernel is the one of commit `3faafda` that runs on the Pi 4. The script
   stops when a file in `core/`, `host/` or `stub/` is newer than the kernel or not committed. `release/` holds
-  `INSTALL.TXT` and the Plan 9 notice. `INSTALL.TXT` names the tag `v0.1.0-beta1`, which is on GitHub.
-  The zip is on the releases page on GitHub, and its download is the same as the file here. `INSTALL.TXT` gives the screen mode for a screen that squeezes the picture.
+  `INSTALL.TXT` and the Plan 9 notice. The zip is at the tag `v0.1.0-beta1`, which is on GitHub.
+  `INSTALL.TXT` is now the text for 0.1.0 Beta 2, with how to add Veranda. It names the tag `v0.1.0-beta2`, which does not exist
+  yet, so the script stops for `0.1.0-beta1`.
+  The Beta 1 zip is on the releases page on GitHub, and its download is the same as the file here.
 - The 8 GB card is the beta's test card: the zip's files and the stock ROM as `X16.ROM`. Its `config.txt` holds
   `hdmi_group=2` and `hdmi_mode=35` for the user's monitor. The release's mode, 1920 by 1080, starts on the
   Pi 4 and is squeezed there. It has `build/X16.IMG`, with `card.X16.ROM=X16.IMG` in its `x16bm.txt`, so the X16 has
@@ -620,8 +622,8 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
 
 **To do: a drop folder for the X16's cards.** The user's own files go into an image with `tools/mksd.py` only, which needs
 Python and makes the whole image again. 7-Zip reads an image and cannot write one. With a folder `SD` for `SD.IMG` and `X16` for
-`X16.IMG` on the Pi's card, the Pi copies the files into the image when it starts. The plan is not written. A trap: `SD.IMG` has
-6016 clusters, and FatFs takes that for FAT16 and does not mount it.
+`X16.IMG` on the Pi's card, the Pi copies the files into the image when it starts. `docs/DROP.md` is the plan, for 0.1.0 Beta 2.
+No step of it is built.
 
 **To do: the X16's card in a USB card reader.** `card=USB` in `x16bm.txt` gives the X16 a real SD card in a reader on the
 Pi, in place of an image file. The X16's ROM has the FAT32 code, so `core/sdcard.c` needs only 512-byte sectors, by
