@@ -89,7 +89,16 @@ Close the emulator first. It writes to the image while it runs.
 Use it in x16emu
 ----------------
 
+An image for the X16's ROM:
+
   x16emu -sdcard X16.IMG
+
+An image for 6502DOS:
+
+  x16emu -rom 6502DOS.ROM -sdcard SD.IMG
+
+6502DOS.ROM is in the zip of X16BareMetal, at
+https://github.com/jakebullet70/X16BareMetal/releases
 
 
 Use it on the Pi
