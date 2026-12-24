@@ -577,7 +577,10 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
 | The same ten builds, restart key fixes | As for step 7 | 46.7 s for all |
 | The three PC builds, partial, one after the other, `$9FB7` fix | `make -j8` for each | 27.0 s for all |
 | The same ten builds, a card for each ROM | As for step 7 | 44.2 s for all |
+| The same ten builds, `keyboard=` | As for step 7 | 42.8 s for all |
+| The same ten builds, big files over Wi-Fi | As for step 7 | 42.3 s for all |
 | `build/VERANDA.IMG`, 162 files | The `mksd.py` command above | 0.4 s |
+| `build/X16.IMG`, 4,601 files, with its folder | `git archive`, then the `mksd.py` command in "Resume here" | 38.1 s |
 
 ## Open questions and to-do
 
@@ -910,14 +913,56 @@ card of `docs/NETWORK.md`, which the core does not have. The tests still to do:
 - On the Pi 4, a program from `/VERANDA/APPS`, one with sound, and Veranda > Shut down... In BASIC, `DOS"CD:VERANDA"`,
   then `BOOT`. On a `TIMING=1` kernel, the speed stays at 100% and `gaps` at 0.
 
+PLAN phase 10, step 1 has its last setting: `keyboard=` in `x16bm.txt` names the X16's keyboard layout, one of the
+28 names that the stock ROM's `KEYMAP` takes. It is built and not yet run. The kernel puts the layout's place in the
+core's `keymap`, which the ROM reads from `$9FBD` when it starts. The images are 1,437,984 (Pi 4), 1,440,656 (Pi 4,
+`TIMING=1`), 1,410,160 (Pi 3B) and 947,632 (QEMU) bytes. `build/card-keyboard/x16bm.txt` is for the test and has
+`keyboard=DE-DE`. `build/card-menu/x16bm.txt` is the same file with `keyboard=ABC/X16`.
+
+The ROM takes the layout from the NVRAM first, and from `$9FBD` when the NVRAM has none. The X16's `MENU` saves one
+there, and the 32 GB SD card has an `NVRAM.BIN`. 6502DOS decodes the keys itself, in a US layout.
+
+The tests, on the Pi 4, with that kernel:
+
+- With `keyboard=DE-DE`, the Y key in the X16's BASIC types Z, and the Z key types Y.
+- With `keyboard=ABC/X16`, Y types Y.
+- With `keyboard=XX`, the text above the boot menu says "cannot use keyboard=XX".
+
 `x16bm.txt` can give a ROM a card image of its own: `card.X16.ROM=VERANDA.IMG` is the card when the X16 boots
 `X16.ROM`. Every other ROM uses `card=`, and so does this one when its image does not open. Up to 9 ROMs can have such
 a line. `SettingCard` in `host/circle/settings.cpp` takes the ROM and returns its card. It works on the Pi 4 for `VERANDA.ROM`. The images
 are 1,437,456 (Pi 4), 1,440,128 (Pi 4, `TIMING=1`), 1,409,632 (Pi 3B) and 947,168 (QEMU) bytes, and hold the two fixes
 of the restart key below. `build/card-roms/x16bm.txt` has `rom=6502DOS.ROM`, `card=SD.IMG`,
-`card.X16.ROM=VERANDA.IMG` and `speed=10`. The 32 GB SD card has the kernel, sent over Wi-Fi. Its
-`kernel8-rpi4.img.bak` is the kernel with the two fixes and no `card.` lines, and its `x16bm.txt.bak` is
-`build/card-roms/x16bm.txt`.
+`card.X16.ROM=VERANDA.IMG` and `speed=10`.
+
+`build/X16.IMG` is the X16's standard SD card with XFMGR2 on it, 337,265,664 bytes. The standard card's files are
+`sdcard_root` of `github.com/cx16forum/sdcard` at `8a17146`, which has no releases. `C:\8bitProgramming\x16_sdcard` is a
+clone of it. XFMGR2 is build 197, from `C:\dev\CmdrX16\dos_tools\XFMGR2\release\XFMGR-197.ZIP`, laid out as its installer
+does it: `/XFMGR` and the launcher `/XT`. The image comes from the folder `build/x16-card` with
+`tools/mksd.py build/x16-card build/X16.IMG --sectors-per-cluster 8 --clusters 81920`. 7-Zip reads every file back
+the same.
+
+**Trap.** Git on this PC gives text files CRLF line ends in a clone. The files of `build/x16-card` come from
+`git -c core.autocrlf=false -c core.eol=lf archive HEAD sdcard_root`, which keeps them as they are in the repository.
+
+The licence of that collection allows a download for one's own use on an X16 or the official emulator. It does not allow
+its programs in another collection. `X16.IMG` stays out of git and out of a release.
+
+`build/card-x16/x16bm.txt` has `card=SD.IMG`, `card.X16.ROM=X16.IMG` and `card.VERANDA.ROM=VERANDA.IMG`. The 32 GB SD
+card has that file and the kernel of the fix below, sent over Wi-Fi. Its `kernel8-rpi4.img.bak` is the kernel with
+`keyboard=` and without the fix, and its `x16bm.txt.bak` is an earlier `build/card-menu/x16bm.txt`, with no `keyboard=` line.
+
+`X16.IMG` went to the Pi twice. Each time all of it was sent in 240 s, and 19 s later the PC's connection broke off
+with error 10054. A likely cause is `same` in `host/circle/receive.cpp`. It reads the whole file back from the card and
+gives the network no time, so the PC gets no answer and gives up. The image is on the card all the same, and
+`X16.IMG.bak` is probably a second copy. The boot text says "Cannot open X16.IMG" when it is not there.
+
+On the Pi 4, `X16.ROM` in the boot menu starts with `X16.IMG`, and `LOAD"/XT"`, then `RUN`, starts XFMGR2.
+
+The fix is on the card and not yet tested. `same` calls the scheduler's `Yield` after each 64 KB, and `tools/send.py` waits one
+second more for each MB of the file. The images have the sizes of the `keyboard=` build.
+
+The test still open: `tools/send.py` sends `build/X16.IMG` to the Pi 4 and ends with "saved and checked".
 
 A copy of a ROM under another name is one more line in the boot menu, with a card of its own. `build/card-menu` holds
 `VERANDA.ROM`, a copy of `X16.ROM`, and an `x16bm.txt` with `card=SD.IMG` and `card.VERANDA.ROM=VERANDA.IMG`. The menu
@@ -934,7 +979,6 @@ Veranda's desktop with nothing typed.
 The tests still open, on the Pi 4, with that kernel and `build/card-menu/x16bm.txt`:
 
 - `6502DOS.ROM` in the boot menu gives the shell, and `DIR` lists the files of `SD.IMG`.
-- `X16.ROM` in the boot menu gives BASIC, and `DOS"$"` lists the files of `SD.IMG`.
 
 The restart key has two fixes, built and not yet run: the trap about `$9FB7` above, and Shift+Ctrl+Escape after a power
 off. The images are 1,437,328 (Pi 4), 1,440,016 (Pi 4, `TIMING=1`), 1,407,456 (Pi 3B) and 946,976 (QEMU) bytes. The
@@ -949,8 +993,7 @@ reads no key. The user found the cause of the second: a wireless mouse. Without 
 
 PLAN phase 10, step 1 has its fourth setting: `speed=` in `x16bm.txt` is the speed of the X16's CPU in MHz, a whole
 number from 1 to 10. The kernel gives it to the core as `-mhz`. It runs on the Pi 4. The images are 1,437,232
-(Pi 4), 1,439,920 (Pi 4, `TIMING=1`), 1,407,360 (Pi 3B) and 946,944 (QEMU) bytes. The keyboard layout of that step has
-no setting yet.
+(Pi 4), 1,439,920 (Pi 4, `TIMING=1`), 1,407,360 (Pi 3B) and 946,944 (QEMU) bytes.
 
 **Trap.** The emulated SD card is busy for 10 SPI clocks a byte at 12.5 MHz, which is 0.8 CPU cycles for each MHz of
 the CPU. The stock ROM's fast read loop, in ROM bank 3 at `$E64A`, takes a byte every 9 cycles and does not check, so it

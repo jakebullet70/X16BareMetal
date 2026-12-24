@@ -24,3 +24,11 @@ sound=hdmi
 # it is 8. When the Pi cannot keep up, the X16 slows down and its sound breaks up.
 speed=8
 # speed=10
+
+# The keyboard's layout, by the name that the X16's KEYMAP takes. Without this line it is ABC/X16, the US layout.
+# A layout saved from the X16's MENU wins over this line. 6502DOS has the US layout only. The names:
+#   ABC/X16 EN-US/INT EN-GB SV-SE DE-DE DA-DK IT-IT PL-PL NB-NO HU-HU
+#   ES-ES FI-FI PT-BR CS-CZ JA-JP FR-FR DE-CH EN-US/DVO ET-EE FR-BE
+#   EN-CA IS-IS PT-PT HR-HR SK-SK SL-SI LV-LV LT-LT
+keyboard=ABC/X16
+# keyboard=DE-DE

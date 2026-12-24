@@ -123,6 +123,9 @@ char *SettingSound(void);
 // Returns the speed of the X16's CPU in MHz, a whole number.
 char *SettingSpeed(void);
 
+// Returns the place of the keyboard layout in the stock ROM's table, which the ROM reads from $9FBD.
+unsigned SettingKeyboard(void);
+
 // Lists the ROM files in the card's root on the screen and returns the path of the one picked, in
 // bootmenu.cpp. Without a key it returns rom after 10 seconds. With fewer than two ROM files it shows
 // nothing and returns rom. Call it before the core runs.

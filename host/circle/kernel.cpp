@@ -17,6 +17,9 @@ static const char from[] = "x16bm";
 // core/main.c's main, renamed by the makefile.
 extern "C" int x16_main(int argc, char **argv);
 
+// core/main.c. The X16 reads it from $9FBD.
+extern "C" uint8_t keymap;
+
 int
 CLogTee::Write(const void *buffer, size_t count)
 {
@@ -150,6 +153,7 @@ CKernel::Run(void)
 	static char speed_option[] = "-mhz";
 	char *speed = SettingSpeed();
 	m_logger.Write(from, LogNotice, "The X16 runs at %s MHz", speed);
+	keymap = SettingKeyboard();
 	char *argv[] = { name, rom_option, rom, card_option, card, sound_option, SettingSound(),
 		speed_option, speed, nvram_option, nvram, 0 };
 	atexit(finish);

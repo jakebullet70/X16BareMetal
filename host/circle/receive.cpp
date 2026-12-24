@@ -156,6 +156,9 @@ same(unsigned size, u32 crc)
 	while ((result = f_read(&file, buffer, CHUNK, &got)) == FR_OK && got) {
 		sum = crc_add(sum, buffer, got);
 		total += got;
+		// Trap: without this the network stops until the whole file is read. The PC then gets no answer
+		// to its last data, and breaks the connection after 19 s.
+		CScheduler::Get()->Yield();
 	}
 	f_close(&file);
 	return result == FR_OK && total == size && sum == crc;

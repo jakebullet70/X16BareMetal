@@ -26,6 +26,7 @@ import zlib
 
 PORT = 6502
 SILENCE = 30                        # seconds without an answer before the script gives up
+CHECK = 1 << 20                     # and one more for each CHECK bytes, while the Pi reads the file back
 BLOCK = 65536
 X16_CARD = "SD.IMG"
 
@@ -62,6 +63,7 @@ def send(address, name, data):
             connection.sendall(data[start:start + BLOCK])
             done = min(start + BLOCK, len(data))
             print(f"\r{name}: {done * 100 // len(data)}%", end="", flush=True)
+        connection.settimeout(SILENCE + len(data) // CHECK)
         expect(connection, "OK")
 
 

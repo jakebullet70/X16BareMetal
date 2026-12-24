@@ -36,6 +36,16 @@ static struct {
 } rom_cards[MAX_ROM_CARDS];
 static unsigned rom_card_count;
 
+// The stock ROM's keyboard layouts, by the names that KEYMAP takes, in the order of the ROM's table. The core's
+// list, keymaps in core/main.c, has the same order.
+static const char *const keyboards[] = {
+	"ABC/X16", "EN-US/INT", "EN-GB", "SV-SE", "DE-DE", "DA-DK", "IT-IT",
+	"PL-PL", "NB-NO", "HU-HU", "ES-ES", "FI-FI", "PT-BR", "CS-CZ",
+	"JA-JP", "FR-FR", "DE-CH", "EN-US/DVO", "ET-EE", "FR-BE", "EN-CA",
+	"IS-IS", "PT-PT", "HR-HR", "SK-SK", "SL-SI", "LV-LV", "LT-LT",
+};
+static unsigned keyboard;		// A place in keyboards.
+
 // Removes the spaces and line ends around text.
 static char *
 trim(char *text)
@@ -82,6 +92,19 @@ set_rom_card(const char *name, const char *value)
 	return true;
 }
 
+// Picks the keyboard layout called name. Returns false when there is none.
+static bool
+set_keyboard(const char *name)
+{
+	for (unsigned i = 0; i < sizeof keyboards / sizeof *keyboards; i++) {
+		if (strcasecmp(keyboards[i], name) == 0) {
+			keyboard = i;
+			return true;
+		}
+	}
+	return false;
+}
+
 static void
 set(const char *name, const char *value)
 {
@@ -95,6 +118,8 @@ set(const char *name, const char *value)
 		strcpy(sound, value);
 	else if (strcmp(name, "speed") == 0 && strlen(value) < sizeof speed && is_speed(value))
 		strcpy(speed, value);
+	else if (strcmp(name, "keyboard") == 0 && set_keyboard(value))
+		return;
 	else
 		CLogger::Get()->Write(from, LogWarning, "%s: cannot use %s=%s", SETTINGS_PATH, name,
 			value);
@@ -165,4 +190,10 @@ char *
 SettingSpeed(void)
 {
 	return speed;
+}
+
+unsigned
+SettingKeyboard(void)
+{
+	return keyboard;
 }
