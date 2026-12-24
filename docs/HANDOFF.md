@@ -268,6 +268,10 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
   `6502DOS.ROM` and a copy of `payload/SD.IMG`, with
   `--clusters 66000`, padded to 64 MB. QEMU takes an SD image only in a power-of-2 size. FatFs
   reads `mksd.py`'s default 6016 clusters as FAT16 and does not mount it.
+- `build/VERANDA.IMG` is an X16 card with Veranda 1.1.1, a graphical desktop that runs under the stock ROM:
+  `tools/mksd.py build/veranda-card build/VERANDA.IMG --clusters 127006`. It is 67,108,864 bytes, with 57 MB free.
+  `build/veranda-card` holds the 162 files of the release's two zips, the card and the Shop programs. The zips are
+  in `C:\dev\veranda-release`, and the source is in `C:\dev\veranda`. No card script copies the image.
 - In QEMU, `halt` under `LEAVE_QEMU_ON_HALT` ends QEMU only with `-semihosting`; without it the
   halt loops on exceptions.
 - `qemu-system-aarch64 -M raspi3b -kernel build/circle-qemu/kernel8.img -drive
@@ -565,6 +569,7 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
 | The same ten builds, restart message | As for step 7 | 42.5 s for all |
 | The same ten builds, `speed=` | As for step 7 | 44.1 s for all |
 | `build/x16bm.exe`, `build/x16bm-draw.exe` and `build/x16bm-check.exe`, partial, one after the other, hard reboot | `make -j8` for each | 21.9 s for all |
+| `build/VERANDA.IMG`, 162 files | The `mksd.py` command above | 0.4 s |
 
 ## Open questions
 
@@ -880,6 +885,16 @@ In QEMU the `DRAW=1` kernels start 6502DOS and run `DIR`, Shift+Ctrl+R restarts 
 card, and `POWEROFF` in the stock ROM ends with "Safe to turn off the Pi". The test host's
 frames are the same in the normal build, `DRAW=1`, `CHECK=1`, the threaded build and a queue of 64
 messages, for 8 runs of random VERA writes, `SPRITES`, `MUSIC`, raster effects and sprite collisions.
+
+`build/VERANDA.IMG` is built and not yet run. Its files match the release's zips, read back with `mksd.py`'s reader
+and with 7-Zip. Veranda needs a mouse. Its network programs need a modem card, which the core does not have. The
+tests:
+
+- On the PC, `BM.BAT -rom build\rom\X16.ROM -sdcard build\VERANDA.IMG -capture`. In BASIC, `DOS"CD:VERANDA"`, then
+  `BOOT`. The desktop shows, and the mouse and a program from `/VERANDA/APPS` work. Veranda > Shut down... ends it.
+  The run writes to the image itself, not to a copy.
+- On the Pi 4, with the image in the card's root and `rom=X16.ROM` and `card=VERANDA.IMG` in `x16bm.txt`, the same.
+  On a `TIMING=1` kernel, the speed stays at 100% and `gaps` at 0.
 
 PLAN phase 10, step 1 has its fourth setting: `speed=` in `x16bm.txt` is the speed of the X16's CPU in MHz, a whole
 number from 1 to 10. The kernel gives it to the core as `-mhz`. It runs on the Pi 4. The images are 1,437,232
