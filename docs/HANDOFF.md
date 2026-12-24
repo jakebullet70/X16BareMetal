@@ -579,9 +579,13 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
 | The same ten builds, a card for each ROM | As for step 7 | 44.2 s for all |
 | `build/VERANDA.IMG`, 162 files | The `mksd.py` command above | 0.4 s |
 
-## Open questions
+## Open questions and to-do
 
-PLAN section 5 lists them. None blocks phase 0. The target is the Pi 3B. The Pi 4 kernel still
+**To do.** On the Pi 4 with `speed=10`, the X16 slows down to about 89% while Veranda starts, and the sound stutters.
+The cause is not known. A start with `speed=8` shows whether the CPU speed is what makes the difference. A start on the
+`TIMING=1` kernel shows which part of the frame takes the time, and `gaps` counts the breaks in the sound.
+
+PLAN section 5 lists the open questions. None blocks phase 0. The target is the Pi 3B. The Pi 4 kernel still
 builds. Both ROMs are in scope.
 The user has no serial adapter.
 
@@ -895,7 +899,8 @@ frames are the same in the normal build, `DRAW=1`, `CHECK=1`, the threaded build
 messages, for 8 runs of random VERA writes, `SPRITES`, `MUSIC`, raster effects and sprite collisions.
 
 `build/VERANDA.IMG` starts to Veranda's desktop in `build/x16bm.exe`, at 8 and at 10 MHz. On the Pi 4 at 10 MHz the
-desktop shows, the mouse works, and the line above the frame has no percentage. The image's files match the release's
+desktop shows, the mouse works, and the line above the frame has no percentage once the desktop is up. While Veranda
+starts it shows about 89%, and the sound stutters. The image's files match the release's
 zips, read back with `mksd.py`'s reader and with 7-Zip. Veranda needs a mouse. Its network programs need the TexElec
 card of `docs/NETWORK.md`, which the core does not have. The tests still to do:
 
