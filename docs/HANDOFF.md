@@ -886,15 +886,16 @@ card, and `POWEROFF` in the stock ROM ends with "Safe to turn off the Pi". The t
 frames are the same in the normal build, `DRAW=1`, `CHECK=1`, the threaded build and a queue of 64
 messages, for 8 runs of random VERA writes, `SPRITES`, `MUSIC`, raster effects and sprite collisions.
 
-`build/VERANDA.IMG` is built and not yet run. Its files match the release's zips, read back with `mksd.py`'s reader
-and with 7-Zip. Veranda needs a mouse. Its network programs need a modem card, which the core does not have. The
-tests:
+`build/VERANDA.IMG` starts to Veranda's desktop in `build/x16bm.exe`, at 8 and at 10 MHz. On the Pi 4 at 10 MHz the
+desktop shows, the mouse works, and the line above the frame has no percentage. The image's files match the release's
+zips, read back with `mksd.py`'s reader and with 7-Zip. Veranda needs a mouse. Its network programs need the TexElec
+card of `docs/NETWORK.md`, which the core does not have. The tests still to do:
 
 - On the PC, `BM.BAT -rom build\rom\X16.ROM -sdcard build\VERANDA.IMG -capture`. In BASIC, `DOS"CD:VERANDA"`, then
-  `BOOT`. The desktop shows, and the mouse and a program from `/VERANDA/APPS` work. Veranda > Shut down... ends it.
+  `BOOT`. The mouse and a program from `/VERANDA/APPS` work. Veranda > Shut down... ends it.
   The run writes to the image itself, not to a copy.
-- On the Pi 4, with the image in the card's root and `rom=X16.ROM` and `card=VERANDA.IMG` in `x16bm.txt`, the same.
-  On a `TIMING=1` kernel, the speed stays at 100% and `gaps` at 0.
+- On the Pi 4, a program from `/VERANDA/APPS`, one with sound, and Veranda > Shut down... In BASIC, `DOS"CD:VERANDA"`,
+  then `BOOT`. On a `TIMING=1` kernel, the speed stays at 100% and `gaps` at 0.
 
 PLAN phase 10, step 1 has its fourth setting: `speed=` in `x16bm.txt` is the speed of the X16's CPU in MHz, a whole
 number from 1 to 10. The kernel gives it to the core as `-mhz`. It runs on the Pi 4. The images are 1,437,232
@@ -909,8 +910,10 @@ that waits, and 6502DOS's writes wait. `MAX_SPEED` in `host/circle/settings.cpp`
 At 8 MHz `MUSIC` gives `cpu` 11.1 and `snd` 1.0. By that, 10 MHz takes about 14.9 ms of the 16.7 ms in a frame. This is
 an estimate.
 
-The 32 GB SD card has the kernel and `build/card-speed/x16bm.txt`, which has `speed=10` and `card=TEST.IMG`. The
-files from before are `kernel8-rpi4.img.bak` and `x16bm.txt.bak`, with `card=SD.IMG` and `sound=hdmi`.
+The 32 GB SD card has the kernel, `VERANDA.IMG` and `build/card-veranda/x16bm.txt`, which has `rom=X16.ROM`,
+`card=VERANDA.IMG` and `speed=10`. `x16bm.txt.bak` is `build/card-speed/x16bm.txt`, with `rom=6502DOS.ROM`,
+`card=TEST.IMG` and `speed=10`. `kernel8-rpi4.img.bak` is the kernel from before. `tools/send.py` took 49.0 s for
+`VERANDA.IMG`.
 
 On the Pi 4 with `speed=10`, `MUSIC` sounds clean, and the line above the frame is "Commander X16" with no percentage.
 The boot text "The X16 runs at 10 MHz" gives way to the X16's picture too fast to read.
