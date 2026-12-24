@@ -613,6 +613,7 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
 | The same ten builds, R with one ROM | As for step 7 | 62.4 s for all |
 | The same ten builds, `drop.cpp`, with two agents at work beside them | As for step 7 | 49.3 s to 65.1 s for all |
 | The drop folders' 17 tests in QEMU, eight side by side | `python -B build/drop-test/drop2_test.py` | 70.6 s |
+| The release zip, with its `SD.IMG` of 64 MB | `python tools/mkrelease.py VERSION` | 3.6 s |
 | `build/VERANDA.IMG`, 162 files | The `mksd.py` command above | 0.4 s |
 | `build/X16.IMG`, 4,601 files, with its folder | `git archive`, then the `mksd.py` command in "Resume here" | 38.1 s |
 | `build/X16.IMG`, 4,610 files, with a download of 126 MB | `tools/mkx16card.py -xfmgr ZIP` | 54.7 s |
@@ -634,7 +635,7 @@ it is.
 The zip for the Pi gets no `X16.IMG`.
 
 **To do: a drop folder for the X16's cards.** With a folder `SD` for `SD.IMG` on the Pi's card, the Pi copies the files into the
-image when it starts. `docs/DROP.md` is the plan. Steps 1 to 3 are done.
+image when it starts. `docs/DROP.md` is the plan. Steps 1 to 4 are built.
 
 **To do, not decided: another system on the same Pi card.** The boot menu could start another system that runs on the Pi without
 Linux. The candidates, all GPL-3.0 with a release for the Pi 4: BMC64 (`randyrossi/bmc64`, C64, C128, VIC-20, PET and Plus/4;
@@ -727,7 +728,7 @@ The user has no serial adapter.
 
 ## Resume here
 
-The drop folder of `docs/DROP.md` has its steps 1 and 2. `DropFolders`, in `host/circle/drop.cpp`, moves the files of a folder such as
+The drop folder of `docs/DROP.md` has its steps 1 to 4. `DropFolders`, in `host/circle/drop.cpp`, moves the files of a folder such as
 `X16` on the Pi's card into `X16.IMG`, for each folder with an image of its name. `CKernel::Run` calls it between `ClockLoad` and
 `BootMenu`. `ClockLoad` runs once now, right after `SettingsLoad`, so that the files get their dates from the X16's clock. The files
 that arrive over the network do too.
@@ -745,6 +746,13 @@ that arrive over the network do too.
   are in `build/drop-test/X16`. The card's former kernel, settings and `X16.IMG` are in
   `build/card-backup/8gb-card-2026-12-24-b`.
 - On the Pi 4 those 101 files take 10 to 20 s, by the user's guess, with a slow card of 8 GB. The user finds that good enough.
+- `tools/mkrelease.py` puts an `SD.IMG` of 64 MB in the zip. It makes it from `payload/SD.IMG` with `sd-tools/image.py` and
+  compares every file, date and mark. The zip has 2,544,597 bytes then. `tools/mkcard.py` still copies `payload/SD.IMG`, of 4 MB,
+  to a card that has none.
+- `build/drop-test/drop4_test.py ZIP` tests the zip's image, in 18 s: 7-Zip finds the same files as in the old one, 6502DOS writes on
+  both in x16emu with `CHKDSK` 0, and the QEMU kernel moves a folder `SD` into it. 6502DOS starts on it in QEMU.
+- To do: 6502DOS on that image on the Pi 4. `build/drop-test/step4/pi` has the files for the card: `SD.IMG` and the folder `SD`
+  with `DROPTEST.CMD`, which prints "THE DROP FOLDER WORKS!". Then step 5, the texts.
 
 `sd-tools` is built up to step 6 of `docs/SDTOOLS.md`: the image part, the downloads, the switches, the window, `SDTOOLS.EXE`
 with its zip, and the texts. All 22 tests of `sd-tools/tests.py` pass, with the script and with the exe from the unpacked zip.

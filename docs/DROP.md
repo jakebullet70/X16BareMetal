@@ -1,6 +1,6 @@
 # The drop folder
 
-Steps 1 and 2 are built. The other steps are a plan.
+Steps 1 to 4 are built. Step 5 is a plan.
 
 The user copies files into a folder on the Pi's card, in any PC or Mac. When the Pi starts, it copies them into the X16's
 card image. No program on the PC is needed.
@@ -35,8 +35,8 @@ To get files out of an image, open it with 7-Zip on a PC. That works today.
 
 ## Traps
 
-- FatFs does not mount an image with fewer than 65,526 clusters. `SD.IMG` has 6,016. The zip gets a bigger one, and an old
-  one gives the message "SD.IMG: it is too small for that, an image needs 64 MB".
+- FatFs does not mount an image with fewer than 65,526 clusters. `payload/SD.IMG` has 6,016. The one in the zip has 126,976, and an
+  old one gives the message "SD.IMG: it is too small for that, an image needs 64 MB".
 - FatFs mounts an image that is cut off after its first file table. Its size is then larger than its file. `mount` in
   `drop.cpp` compares the two.
 - FatFs knows the characters of code page 850. A file whose long name has others, such as Cyrillic ones, goes into the image
@@ -64,4 +64,4 @@ To get files out of an image, open it with 7-Zip on a PC. That works today.
 
 - On the Pi 4 a file of 1 MB and 100 small ones take 10 to 20 s with a slow card of 8 GB. That is the user's guess, not a
   measured time.
-- 6502DOS runs on an image of 64 MB in x16emu. It is not yet run on one on the Pi.
+- 6502DOS runs on the zip's image of 64 MB in x16emu and in QEMU. It is not yet run on it on the Pi 4.

@@ -9,6 +9,9 @@ The zip holds only the files named below: the Pi's boot files, the kernel, confi
 6502DOS, release/INSTALL.TXT, LICENSE and the notices of every part. It never holds the stock X16
 ROM, a Wi-Fi password or a file from a card.
 
+SD.IMG in the zip has the files of payload/SD.IMG in an image of CARD_MEGABYTES. The Pi's drop folder
+does not fill a smaller one.
+
 The script does not build the kernel. It stops when a file in core/, host/ or stub/ is newer than
 the kernel or is not committed.
 
@@ -20,9 +23,15 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 import zipfile
 
-from mkcard import PI4, ROOT, read
+from mkcard import PI4, ROOT, X16_CARD, read
+
+sys.path.append(os.path.join(ROOT, "sd-tools"))
+import image
+
+CARD_MEGABYTES = 64
 
 STDLIB = "upstream/circle-stdlib/"
 CIRCLE = STDLIB + "libs/circle/"
@@ -38,7 +47,7 @@ FILES.update({
     "config.txt": config,
     "x16bm.txt": "host/circle/x16bm.txt",
     "6502DOS.ROM": "payload/6502DOS.ROM",
-    "SD.IMG": "payload/SD.IMG",
+    X16_CARD: "payload/SD.IMG",
     "INSTALL.TXT": "release/INSTALL.TXT",
     "LICENSE": "LICENSE",
     "licenses/x16-emulator.txt": "core/LICENSE",
@@ -78,6 +87,17 @@ def check_kernel():
                     sys.exit(f"{os.path.join(path, name)} is newer than {KERNEL}")
 
 
+def resize(path, megabytes):
+    """Return the bytes of an image of megabytes with the label, files and dates of the one at path."""
+    with tempfile.TemporaryDirectory() as folder, image.Image(path) as card:
+        new = os.path.join(folder, X16_CARD)
+        image.write(card.root, new, megabytes, card.label)
+        wrong = image.compare(card.root, new, card.label)
+        if wrong:
+            sys.exit(f"{X16_CARD} is not the same after the resize: " + ", ".join(wrong[:20]))
+        return read(new)
+
+
 def main():
     if len(sys.argv) != 2 or not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+(-[a-z0-9]+)?", sys.argv[1]):
         sys.exit("Usage: python tools/mkrelease.py VERSION, as in 0.1.0-beta1")
@@ -87,6 +107,7 @@ def main():
     check_kernel()
 
     files = {name: read(source(path)) for name, path in FILES.items()}
+    files[X16_CARD] = resize(source(FILES[X16_CARD]), CARD_MEGABYTES)
     for name, (path, last) in HEADERS.items():
         data = read(source(path))
         end = data.index(last) + len(last)
@@ -113,4 +134,7 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except image.ImageError as error:
+        sys.exit(str(error))
