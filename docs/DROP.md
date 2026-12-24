@@ -44,10 +44,10 @@ To get files out of an image, open it with 7-Zip on a PC. That works today.
 | 1 | The device. The kernel mounts `X16.IMG` and logs its free space. | QEMU |
 | 2 | The copy, the reading back and the deleting. | QEMU: folders, long names, a full image, a file that is there already, no image, a small image. The image is then read on the PC with `mksd.py` and 7-Zip. |
 | 3 | The speed. | The Pi 4, with a file of 1 MB and with 100 small ones |
-| 4 | A bigger `SD.IMG` in the zip, with the same files: 66,000 clusters, 35 MB, 32 MB more room. The zip grows by about 34 KB. | 6502DOS on the PC and on the Pi 4 |
-| 5 | The texts: the drop folder in `INSTALL.TXT` and `README.md`. | The user |
+| 4 | An `SD.IMG` of 64 MB in the zip, with the same files. The script that makes the zip makes it from `payload/SD.IMG`, which stays at 4 MB in Git. The zip grows by 63 KB. | 6502DOS on the PC and on the Pi 4 |
+| 5 | The texts: the drop folder in `INSTALL.TXT` and `README.md`, and how to make an old `SD.IMG` bigger: `SDTOOLS NEW.IMG -from SD.IMG -size 64`. | The user |
 
 ## Open
 
 - The speed of the copy on the Pi 4 is not known until step 3.
-- 6502DOS is not yet run on an `SD.IMG` of 35 MB.
+- 6502DOS runs on an image of 64 MB in x16emu. It is not yet run on one on the Pi.
