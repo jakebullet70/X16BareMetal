@@ -108,8 +108,9 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
   `host_log`. The core sets the title every 5 s; with `-warp` it holds the speed as a percentage of
   8 MHz. circle-newlib's `lseek` takes an `int`, so a file past 2 GB cannot be seeked to its end.
 - `host/circle/settings.cpp` reads `x16bm.txt` on the card, one `name=value` a line. `rom=` names the ROM
-  file to boot. Without the file, or when the ROM does not open, the X16 boots `6502DOS.ROM`. An
-  unknown name is logged. `host/circle/x16bm.txt` is the copy for a new card. `CARD.BAT` never writes over
+  file to boot. Without the file, or when the ROM does not open, the X16 boots `6502DOS.ROM`. `card=` names the
+  image file that is the X16's card. Without it, or when the image does not open, the X16 uses `SD.IMG`. The
+  kernel passes it to the core as `-sdcard` and logs its name. An unknown name is logged. `host/circle/x16bm.txt` is the copy for a new card. `CARD.BAT` never writes over
   the one on a card. The log goes to the serial port only once the first frame shows.
 - `host/circle/receive.cpp` is the boot menu's choice R. It starts Circle's scheduler and TCP/IP, gets an
   address by DHCP under the name `x16bm`, shows it, and takes files on TCP port 6502. It uses the Pi's own
@@ -122,7 +123,7 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
   restart. The menu, and R with it, shows only on a card with two or more `.ROM` files. Anyone on the network
   can send files while the mode is on. Without R, the scheduler and the network do not start.
 - **Trap.** A kernel whose `_end` is past `0x480000` stops before it has a screen. The limit is
-  `KERNEL_MAX_SIZE`, 4 MB, in Circle's `Config.mk`. The largest kernel, `TIMING=1`, ends at `0x408778`.
+  `KERNEL_MAX_SIZE`, 4 MB, in Circle's `Config.mk`. The largest kernel, `NOYM=1 TIMING=1`, ends at `0x408838`.
 - `SEND.BAT ADDRESS FILE...` sends files to that mode with `tools/send.py`. They go to the card's root under
   their own names. The Pi restarts after the last one. It does not send an `SD.IMG`: the one on the card holds
   the user's files. The PC opens the connection, so the Windows firewall needs no rule. TFTP answers from
@@ -557,6 +558,7 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
 | The same ten builds, restart key | As for step 7 | 44.9 s for all |
 | The same ten builds, country message | As for step 7 | 41.7 s for all |
 | The same ten builds, hard reboot | As for step 7 | 40.3 s for all |
+| The same ten builds, `card=` | As for step 7 | 43.9 s for all |
 | `build/x16bm.exe`, `build/x16bm-draw.exe` and `build/x16bm-check.exe`, partial, one after the other, hard reboot | `make -j8` for each | 21.9 s for all |
 
 ## Open questions
@@ -874,21 +876,38 @@ card, and `POWEROFF` in the stock ROM ends with "Safe to turn off the Pi". The t
 frames are the same in the normal build, `DRAW=1`, `CHECK=1`, the threaded build and a queue of 64
 messages, for 8 runs of random VERA writes, `SPRITES`, `MUSIC`, raster effects and sprite collisions.
 
+PLAN phase 10, step 1 has its second setting: `card=` in `x16bm.txt` names the X16's card image. It works
+on the Pi 4. The images are 1,427,984 (Pi 4), 1,430,656 (Pi 4, `TIMING=1`), 1,398,160 (Pi 3B) and 937,680
+(QEMU) bytes. The speed, the sound output and the keyboard layout of that step have no setting yet.
+
+`build/card-test` holds two files for the test. `TEST.IMG` is `SD-2026-12-23-g.IMG` with `RESTART.COM` in `SYS`,
+and `RESTART.PRG` and `GAMEPAD.PRG` in `X16`. `x16bm.txt` has `card=TEST.IMG`. The 32 GB SD card
+has this Pi 4 kernel, `TEST.IMG`, and an `x16bm.txt` with `card=SD.IMG`. Its settings from before are in
+`x16bm.txt.bak`.
+
+On the Pi 4, with `card=TEST.IMG`, `RESTART` in 6502DOS and `RESTART.PRG` in the X16's BASIC each bring the boot
+menu back. The card's own `SD.IMG` holds the two now too. `build/card-backup/SD-2026-12-24.IMG` is that image from
+before them.
+
+The tests still open, on the Pi 4:
+
+- With a name that is not on the card, the log says "Cannot open", and the X16 uses `SD.IMG`.
+- With no `card=` line, the X16 uses `SD.IMG`.
+
 PLAN phase 10a, step 3 is built: Shift+Ctrl+Escape and the X16's hard reboot restart the Pi,
 and R says what to do about a country code that the Wi-Fi chip does not know. The images are 1,427,824 (Pi 4),
-1,430,512 (Pi 4, `TIMING=1`), 1,397,952 (Pi 3B) and 937,472 (QEMU) bytes. The 32 GB SD card has the Pi 4
-kernel, sent over Wi-Fi, and the one from step 2 as `kernel8-rpi4.img.bak`.
+1,430,512 (Pi 4, `TIMING=1`), 1,397,952 (Pi 3B) and 937,472 (QEMU) bytes. The 32 GB SD card has this
+Pi 4 kernel as `kernel8-rpi4.img.bak`.
 
 `samples/RESTART.BAS` sends the hard reboot from BASIC. `RESTART.COM` for 6502DOS does the same. It is in
 `C:\dev\6502DOS\src\dos\RESTART.UXB` and `C:\dev\6502DOS\card\sys\RESTART.COM`, 1,165 bytes. It does not count
-down. Neither is on the 32 GB card's `SD.IMG`.
+down.
 
 On the Pi 4, Shift+Ctrl+Escape in 6502DOS and `I2CPOKE $42,1,1` in the X16's BASIC each bring the boot menu
 back, and the X16 boots and takes keys after them.
 
 The tests still open, on the Pi 4:
 
-- `RESTART` in 6502DOS, and `RESTART.PRG` in BASIC, once they are on the card.
 - A file saved just before a restart is still there after it, and the clock goes on from the restart's time.
 - With `country=UA` in `wpa_supplicant.conf`, R says that the chip does not know the code. With `country=XX` it
   says that the settings have no country code.
@@ -1027,8 +1046,8 @@ the menu boots 6502DOS on the Pi 4.
 
 `samples/` holds nine BASIC listings for the X16 ROM: `SOUND`, `MUSIC`, `MOUSE`, `KEYS`, `CLOCK`,
 `NVRAM`, `SPRITES`, `GAMEPAD` and `RESTART`. `tools/mkbas.py build/rom/X16.ROM samples build/samples` turns them
-into `.PRG` files. Their tokens match the ROM's handlers and turn back into the listings. `KEYS`, `CLOCK`,
-`GAMEPAD` and `RESTART` are not yet run on a Pi. The 32 GB card's `SD.IMG` holds the first eight in the folder `X16`;
+into `.PRG` files. Their tokens match the ROM's handlers and turn back into the listings. `KEYS`, `CLOCK`
+and `GAMEPAD` are not yet run on a Pi. The 32 GB card's `SD.IMG` holds all nine in the folder `X16`;
 `LOAD"/X16/SOUND.PRG"` loads one.
 `build/card-backup/SD-2026-12-23-c.IMG` is that image from before the folder.
 

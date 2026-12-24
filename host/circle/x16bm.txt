@@ -6,3 +6,8 @@
 # file is not there, the X16 boots 6502DOS.ROM.
 rom=6502DOS.ROM
 # rom=X16.ROM
+
+# The X16's own SD card: an image file on this card. Without this line, or when the file is not there,
+# the X16 uses SD.IMG.
+card=SD.IMG
+# card=GAMES.IMG

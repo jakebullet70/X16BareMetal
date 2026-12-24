@@ -10,8 +10,7 @@
 
 static const char from[] = "x16bm";
 
-// core/main.c's main, renamed by the makefile. The core's defaults read SD.IMG from
-// SD:.
+// core/main.c's main, renamed by the makefile.
 extern "C" int x16_main(int argc, char **argv);
 
 int
@@ -71,8 +70,8 @@ CKernel::Initialize(void)
 	return true;
 }
 
-// Runs from exit, which the core calls when the X16 powers off. The core has closed SD.IMG by
-// then. Core 1 still runs and draws the line. The Pi has no power switch of its own.
+// Runs from exit, which the core calls when the X16 powers off. The core has closed the X16's
+// card by then. Core 1 still runs and draws the line. The Pi has no power switch of its own.
 static void
 finish(void)
 {
@@ -122,11 +121,14 @@ CKernel::Run(void)
 	static char nvram_option[] = "-nvram";
 	static char nvram[] = "NVRAM.BIN";
 	static char rom_option[] = "-rom";
-	char *argv[] = { name, rom_option, rom, nvram_option, nvram, 0 };
+	static char card_option[] = "-sdcard";
+	char *card = SettingCard();
+	m_logger.Write(from, LogNotice, "The X16's card is %s", card);
+	char *argv[] = { name, rom_option, rom, card_option, card, nvram_option, nvram, 0 };
 	atexit(finish);
 	int status = x16_main(sizeof argv / sizeof *argv - 1, argv);
 	m_logger.Write(from, LogNotice, "The core returned %d", status);
-	// The core has closed SD.IMG by now.
+	// The core has closed the X16's card by now.
 	if (InputRestart()) {
 		ClockSave();
 		m_logger.Write(from, LogNotice, "Restarting the Pi");

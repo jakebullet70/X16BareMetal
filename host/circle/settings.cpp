@@ -8,11 +8,13 @@
 
 #define SETTINGS_PATH "x16bm.txt"
 #define DEFAULT_ROM "6502DOS.ROM"
+#define DEFAULT_CARD "SD.IMG"
 #define VALUE_SIZE 128
 
 static const char from[] = "settings";
 
 static char rom[VALUE_SIZE] = DEFAULT_ROM;
+static char card[VALUE_SIZE] = DEFAULT_CARD;
 
 // Removes the spaces and line ends around text.
 static char *
@@ -31,9 +33,24 @@ set(const char *name, const char *value)
 {
 	if (strcmp(name, "rom") == 0 && *value && strlen(value) < sizeof rom)
 		strcpy(rom, value);
+	else if (strcmp(name, "card") == 0 && *value && strlen(value) < sizeof card)
+		strcpy(card, value);
 	else
 		CLogger::Get()->Write(from, LogWarning, "%s: cannot use %s=%s", SETTINGS_PATH, name,
 			value);
+}
+
+// Puts the path normal in path, which holds VALUE_SIZE bytes, when the file in path does not open.
+static void
+fall_back(char *path, const char *normal)
+{
+	FILE *f = fopen(path, "rb");
+	if (f) {
+		fclose(f);
+		return;
+	}
+	CLogger::Get()->Write(from, LogError, "Cannot open %s; using %s", path, normal);
+	strcpy(path, normal);
 }
 
 void
@@ -58,18 +75,19 @@ SettingsLoad(void)
 	}
 	fclose(f);
 
-	// The core ends when its ROM does not open, so a wrong name falls back here.
-	f = fopen(rom, "rb");
-	if (f) {
-		fclose(f);
-	} else {
-		CLogger::Get()->Write(from, LogError, "Cannot open %s; using %s", rom, DEFAULT_ROM);
-		strcpy(rom, DEFAULT_ROM);
-	}
+	// The core ends when its ROM does not open, and runs with no card when the image does not.
+	fall_back(rom, DEFAULT_ROM);
+	fall_back(card, DEFAULT_CARD);
 }
 
 char *
 SettingRom(void)
 {
 	return rom;
+}
+
+char *
+SettingCard(void)
+{
+	return card;
 }
