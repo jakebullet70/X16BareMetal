@@ -4,3 +4,4 @@ wpa_supplicant.conf
 sd-tools/downloads/
 sd-tools/files/
 __pycache__/
+sd-tools/*.IMG*

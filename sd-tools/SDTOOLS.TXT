@@ -1,0 +1,176 @@
+sd-tools 0.1.0 Beta 2
+=====================
+
+A PC program that makes SD card images for the Commander X16. You pick
+what goes on the card. The image works in the PC's emulator x16emu and
+on a Raspberry Pi with X16BareMetal.
+
+
+Start
+-----
+
+Unzip the whole folder. On Windows, start SDTOOLS.EXE.
+
+Windows can say that it protected your PC, because the program is not
+signed. Click "More info", then "Run anyway".
+
+On a Mac or Linux, use the Python files. The next part says how.
+
+
+On a Mac or Linux
+-----------------
+
+The five .py files are the source code of sd-tools. SDTOOLS.EXE is made
+from them, and they do the same. They need Python 3 with tkinter, the
+part of Python that opens windows.
+
+Linux has Python. Install tkinter with one of these:
+
+  Debian, Ubuntu, Mint   sudo apt install python3-tk
+  Fedora                 sudo dnf install python3-tkinter
+  Arch                   sudo pacman -S tk
+
+On a Mac, install Python from https://www.python.org. It has tkinter.
+Then open the Python folder in Applications and double-click "Install
+Certificates.command". Without it, the downloads can fail.
+
+Open a terminal in the folder sd-tools and type:
+
+  python3 sdtools.py
+
+The message "No module named 'tkinter'" means that tkinter is not
+installed. The switches in "In a command window" work without it.
+
+
+Make an image
+-------------
+
+1. Pick what the image is for. The X16's own ROM and 6502DOS each need
+   an image of their own.
+2. Tick what goes on it:
+
+   The X16's standard card   Games, demos and tools
+   Veranda                   A graphical desktop
+   XFMGR2                    A file manager
+   GPC                       A BASIC compiler
+   Test programs             For the keyboard, mouse, gamepad, sound,
+                             sprites and clock
+
+3. Under "My own files", pick a folder on your PC if you want your own
+   programs on the card. Everything in it goes in the top folder of
+   the card.
+4. Click "Make the image".
+
+The first four come from GitHub. sd-tools keeps each download in the
+folder downloads and uses it again. The standard card has a license of
+its own, which sd-tools shows before it downloads the card.
+
+The size "Automatic" is the smallest one that leaves a quarter of the
+image free.
+
+
+Add files to an image
+---------------------
+
+1. Click "An image that is there" and pick the image.
+2. Put your files in a folder, and pick it under "My own files".
+3. Click "Make the image".
+
+The files on the image stay. Your file replaces a file of the same
+name, and sd-tools names each one. The image before it is kept, with
+.bak after its name.
+
+Tick Veranda, XFMGR2 or GPC to put its newest version on the image.
+Your settings and your files in DOCUMENTS stay.
+
+Close the emulator first. It writes to the image while it runs.
+
+
+Use it in x16emu
+----------------
+
+  x16emu -sdcard X16.IMG
+
+
+Use it on the Pi
+----------------
+
+1. Copy the image to the root of the Pi's card.
+2. Open x16bm.txt on that card with a text editor. Add this line for
+   an image for the X16's ROM:
+
+     card.X16.ROM=X16.IMG
+
+For 6502DOS, name the image SD.IMG and leave x16bm.txt as it is. This
+replaces the SD.IMG on the card, with every file you saved on it. To
+keep them, start from that SD.IMG.
+
+
+Start the programs
+------------------
+
+On the X16, type:
+
+  Veranda   DOS"CD:VERANDA"
+            BOOT
+
+  XFMGR2    LOAD"/XT"
+            RUN
+
+  GPC       DOS"CD:/GPC"
+            LOAD"GPC.PRG",8
+            RUN
+
+  Tests     DOS"CD:/X16BM"
+            DOS"$"
+
+That lists the test programs. Start one with its name:
+
+  LOAD"KEYS.PRG"
+  RUN
+
+
+In a command window
+-------------------
+
+sdtools.py does the same with switches. It needs Python 3:
+
+  python sdtools.py X16.IMG -xfmgr -gpc -files C:\MYFILES
+
+This lists the switches:
+
+  python sdtools.py -h
+
+On a Mac or Linux, type python3 in place of python:
+
+  python3 sdtools.py X16.IMG -xfmgr -gpc -files ~/myfiles
+
+
+What is not tested
+------------------
+
+- An image written to a real SD card, for a real X16.
+- The Python files on a Mac. On Linux they are tested with Ubuntu
+  26.04 and Python 3.14.
+
+Report a problem at https://github.com/jakebullet70/X16BareMetal/issues
+
+
+License and source code
+-----------------------
+
+sd-tools and its test programs are under the GNU General Public
+License, version 3, in the file LICENSE. They come with no warranty.
+
+The source code is at https://github.com/jakebullet70/X16BareMetal, in
+the folders sd-tools, samples and tools, under the tag v0.1.0-beta2.
+
+6502DOS has its license and its notice in the folder files. SDTOOLS.EXE
+holds Python and Tcl/Tk. Their licenses are in the folder licenses.
+
+What sd-tools downloads is under the license of its own project:
+
+  The standard card   https://github.com/cx16forum/sdcard
+  Veranda             https://github.com/veranda-x16/veranda
+  XFMGR2              https://github.com/jakebullet70/XFMGR2
+  GPC                 https://github.com/jakebullet70/x16-blitz-compiler

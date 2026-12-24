@@ -1,6 +1,6 @@
 # sd-tools
 
-A plan for beta 2. Nothing here is built.
+A part of beta 2. Steps 1 to 6 of the plan below are built. Step 7 needs the Pi.
 
 `sd-tools` is a PC program that makes SD card images for the X16. The user picks what goes on the card. The image works in
 the PC's x16emu and in X16BareMetal on the Pi. It is a download of its own, beside the zip for the Pi.
@@ -11,23 +11,27 @@ One window:
 
 | Field | Choices |
 |---|---|
-| Start from | A new image, or an image that is there |
 | For | The X16's own ROM, or 6502DOS |
+| Start from | A new image, or an image that is there |
 | Put on it, for the X16's ROM | The X16's standard card, Veranda, XFMGR2, the GPC compiler, our test programs |
 | Put on it, for 6502DOS | The files of 6502DOS |
 | My own files | A folder on the PC, for either |
-| Size | 64 MB, 256 MB, 512 MB, 1 GB or 2 GB |
-| Label | Up to 11 characters |
+| Size | Automatic, 64 MB, 256 MB, 512 MB, 1 GB or 2 GB |
+| Label | Up to 11 characters. Empty stands for `X16 CARD`, `6502DOS`, or the label that the image has. |
 | Save as | The name of the image |
 
 - With an image that is there, its files stay and the new ones are added. The size can grow.
 - Folders with the same name become one folder. Upper and lower case count as the same.
-- The user's own file replaces a file of the same name, and the window names each one it replaced.
-- The window offers the smallest size that keeps a quarter of the image free. A size that is too small cannot be picked.
+- A new file replaces a file of the same name, and the window names the first 20 of each source.
+- An image keeps its own `XFMGR.CFG`, `6502DOS.INI`, `6502DOS.REG`, `startup.cmd` and the files in `DOCUMENTS` when
+  XFMGR2, 6502DOS or Veranda goes on it again. A file in the user's folder replaces them.
+- Automatic is the smallest size that keeps a quarter of the image free, and never smaller than the image it starts from. A
+  size that is too small gives an error that names the size that is enough.
+- Stop ends the work. The image that was there stays as it was, also after an error.
 - The new image is read back and compared with every file before it gets its name. An old image under that name stays with
   `.bak` after its name.
 
-The same choices are switches, for tests and for Mac and Linux. Without an image name the window opens.
+The same choices are switches, for the tests and for a command window. Without switches the window opens.
 
 ```
 sdtools.py IMAGE [-from IMAGE] [-card] [-veranda] [-xfmgr] [-gpc] [-tests] [-6502dos]
@@ -66,7 +70,8 @@ X16BareMetal is not in that list. The window shows the license before the downlo
 GPC's zip holds one folder, `GPC`. It goes in the top folder of the image, where GPC looks for its files. GPC 1.2.0 is
 for the X16's ROM R49. XFMGR2 goes in as its installer does it: the folder `/XFMGR` and the launcher `/XT`.
 
-A download stays in a folder beside the program, for the next image.
+A download stays in the folder `downloads` beside the program. It is used again while it is the newest one, and also when
+GitHub cannot be reached. The license of the standard card is shown before each download of it.
 
 ## Sizes
 
@@ -91,47 +96,51 @@ It is Python with no added packages, in the folder `sd-tools/`:
 |---|---|
 | `image.py` | Reads an image, makes an image and compares the two |
 | `sources.py` | The downloads, and where their files go on the card |
-| `sdtools.py` | The switches and the window |
+| `cards.py` | `Job`, what the user picked, and `build()`, which makes the image from it |
+| `sdtools.py` | The switches |
+| `window.py` | The window, in `tkinter`, which comes with Python |
 | `tests.py` | The tests on the PC |
+| `mkfiles.py` | Makes the folder `files/`: `SD.IMG` of 6502DOS, its license and notice, and the test programs |
+| `mkzip.py` | Makes `SDTOOLS.EXE` with PyInstaller and `sdtools.spec`, and the zip in `build/release/` |
+| `SDTOOLS.TXT` | The text for the user, in the zip |
 
-- The window is `tkinter`, which comes with Python.
-- `BUILDGUI.EXE` of 6502DOS is made with PyInstaller, and so is `SDTOOLS.EXE`. Windows users then need no Python.
-- `image.py` starts as a copy of `tools/mksd.py`. `sources.py` takes the downloads of `tools/mkx16card.py`.
+`files/` and `downloads/` are not in Git. Windows users need no Python. The zip holds the scripts too, for Mac and Linux.
 
 ## Tests on the PC
 
-`tests.py` starts x16emu R49 with an image, types commands and reads what the X16 prints. The tests of 6502DOS,
-`C:\dev\6502DOS\tools\tests.py`, work the same way:
-
 ```
-x16emu.exe -rom X16.ROM -sdcard COPY.IMG -bas KEYS.TXT -echo raw -warp -sound none
+python -B sd-tools/tests.py [-exe SDTOOLS.EXE] [NAME ...]
 ```
 
-x16emu writes to the image it opens. Each test runs on a copy. A test stops its own x16emu, by PID.
+`tests.py` starts x16emu R49 with an image, types commands and reads what the X16 prints. x16emu writes to the image it opens,
+so each test runs on its own image or a copy. `-exe` runs the tests with the exe of an unpacked zip, which has `files/` and
+`downloads/` beside it.
 
 | Test | Passes when |
 |---|---|
-| In and out | `SD.IMG`, `X16.IMG` and `VERANDA.IMG` go through `image.py` with every file, date, label and mark the same |
-| Sizes | At all five sizes, 7-Zip finds no error, and the X16's ROM reads the first and the last file of the image |
-| 6502DOS | It starts from an image of each size, and its `CHKDSK` finds no error |
-| Own files | A file of the user's folder prints the same on the X16, with a long name and in a folder |
-| XFMGR2 | `LOAD"/XT"` and `RUN` show its two panes |
-| GPC | It compiles a small program on the image, and the compiled program prints its line |
-| Veranda | `DOS"CD:VERANDA"` and `BOOT` show its desktop |
-| Test programs | One of `/X16BM` starts |
-| After writing | The image of the GPC test still has every other file the same |
-
-GPC reads its job from the file `GPC.INPUT`, so its test types nothing into its screens. The tests of XFMGR2 and Veranda
-save a picture of the screen, and someone looks at it.
+| `same-6502dos`, `same-x16`, `same-veranda` | `SD.IMG`, `X16.IMG` and `VERANDA.IMG` go through `image.py` with every file, date, label and mark the same |
+| `size-64` to `size-2048` | 7-Zip finds no error. The X16's ROM and 6502DOS read the first and the last file and write one, `CHKDSK` finds no error, and all other files stay the same. |
+| `names`, `damage` | Names that need care go in and out. 14 damaged images give an error. |
+| `full` | Everything with the standard card gives 512 MB, and 7-Zip finds each file of the standard card |
+| `own` | A file of the user's folder prints the same on the X16, with a long name and in a folder |
+| `gpc` | GPC compiles a program on the image, the program prints its lines, and every other file is the same |
+| `xfmgr`, `veranda` | They start and leave a picture in `build/sdpics/`, for someone to look at |
+| `programs` | All programs of `samples/` are in `/X16BM`, and one starts |
+| `from` | An image that is there gets more files and keeps its settings, its size, its label and a `.bak` |
+| `6502dos` | A card of 6502DOS with the user's files runs a batch file of theirs, and a new 6502DOS keeps the settings |
+| `refused`, `stopped` | An error or a stop leaves the image that was there as it was |
+| `downloads` | A new release, no network, GitHub's limit, a cut or wrong download, and a no to the license |
+| `window` | The window makes images for both systems, adds files to one, stops and says what is missing |
 
 ## Traps
 
 - Windows cannot store some names that an image can hold, such as `CON`. The files of an image never go through a folder on
   the PC.
-- `mksd.py` leaves out names that start with a dot. In an image that is there, they stay.
-- `mksd.read` does not give the label or a file's read-only and hidden marks. The copy has to carry them over.
-- `mksd.read` does not know the marks for lower case in an 8.3 name. FatFs and Windows write them.
-- `mksd.read` loads the whole image into memory. With 2 GB that is too much.
+- `sd-tools` leaves out names that start with a dot, in a zip and in the user's folder. In an image that is there, they stay.
+- A program that GPC 1.2.0 compiles needs an `END`. Without one it prints its output and then runs into `$FFFF`.
+- A line of BASIC typed on the X16 holds 80 characters.
+- `DOS"$/X16BM"` lists nothing. `DOS"CD:/X16BM"` and then `DOS"$"` lists the folder.
+- `SDTOOLS.EXE` has no output in a command window. With `> FILE` it has.
 - Windows can warn about an `.exe` that is not signed.
 
 ## Steps
@@ -150,8 +159,6 @@ Steps 1 to 6 need no Pi.
 
 ## Open
 
-- 6502DOS is not yet run on an image over 4 MB or with clusters over 512 bytes. Step 1 tests it on the PC. If a size fails,
-  the window does not offer it for 6502DOS.
-- The largest image that is run so far has 337 MB. Step 1 tests 1 GB and 2 GB on the PC, and step 7 one image on the Pi.
+- The largest image that is run on the Pi has 337 MB. Step 7 runs one of 512 MB.
 - An image written to a real SD card for a real X16 is not tested.
-- `SDTOOLS.EXE` is for Windows. On Mac and Linux the script needs Python 3.
+- The scripts are not run on a Mac. On Ubuntu 26.04 the switches and the window work.

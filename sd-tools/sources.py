@@ -4,8 +4,8 @@ Each source is a function that adds its files to a tree of image.py and returns 
 downloads stay in the folder downloads/ beside the program. A download that is there is used again
 while it is the newest one, and also when GitHub cannot be reached.
 
-To add a source: write its function here, add it to build() in sdtools.py, give it a switch there and
-a check box in window.py, and add it to docs/SDTOOLS.md and tests.py.
+To add a source: write its function here, add it to Job and add_sources() in cards.py, give it a switch
+in sdtools.py and a check box in window.py, and add it to docs/SDTOOLS.md and tests.py.
 """
 
 import datetime
@@ -57,12 +57,15 @@ class Report:
 
 class Site:
     """The downloads. say(text) tells the user something, progress(done, total) counts bytes, and
-    ask(text) shows a license and returns True for a yes."""
+    ask(text) shows a license and returns True for a yes. opened gets each zip that is open: close them
+    when the image is written. folder keeps the zips."""
 
-    def __init__(self, say, progress, ask):
+    def __init__(self, say, progress, ask, opened, folder=DOWNLOADS):
         self.say = say
         self.progress = progress
         self.ask = ask
+        self.opened = opened
+        self.folder = folder
 
     def open(self, url):
         request = urllib.request.Request(url, headers={"User-Agent": "sd-tools"})
@@ -73,30 +76,35 @@ class Site:
             return reply.read()
 
     def download(self, url, name, size, digest=None):
-        """Save url as downloads/name. digest is its SHA-256 when GitHub gives one."""
-        os.makedirs(DOWNLOADS, exist_ok=True)
-        path = os.path.join(DOWNLOADS, name)
+        """Save the zip at url as name. digest is its SHA-256 when GitHub gives one."""
+        os.makedirs(self.folder, exist_ok=True)
+        path = os.path.join(self.folder, name)
+        new = f"{path}.{os.getpid()}.new"       # Two sd-tools can download at the same time.
         done, total = 0, hashlib.sha256()
         self.say(f"Downloading {name}, {size / 1_000_000:,.1f} MB")
         try:
-            with self.open(url) as reply, open(path + ".new", "wb") as file:
+            with self.open(url) as reply, open(new, "wb") as file:
                 while data := reply.read(1 << 18):
                     file.write(data)
                     total.update(data)
                     done += len(data)
                     self.progress(done, max(size, done))
-            if digest and total.hexdigest() != digest:
+            if digest and total.hexdigest() != digest or not zipfile.is_zipfile(new):
                 raise ImageError(f"{name} did not arrive whole. Try again.")
-            os.replace(path + ".new", path)
+            try:
+                os.replace(new, path)
+            except PermissionError:             # The other one has the same download open.
+                if not digest or not same_file(path, size, digest):
+                    raise
         finally:
-            if os.path.exists(path + ".new"):
-                os.remove(path + ".new")
+            if os.path.exists(new):
+                os.remove(new)
         return path
 
     def release(self, repository, endings):
         """Return the paths of the files in the newest release of repository whose names end in endings,
         and the release's tag."""
-        note = os.path.join(DOWNLOADS, repository.replace("/", "-") + ".json")
+        note = os.path.join(self.folder, repository.replace("/", "-") + ".json")
         try:
             newest = json.loads(self.get(f"{API}{repository}/releases/latest"))
             wanted = []
@@ -107,11 +115,11 @@ class Site:
                                      f"in {ending}")
                 name = os.path.basename(assets[0]["name"])
                 digest = (assets[0].get("digest") or "").partition("sha256:")[2]
-                path = os.path.join(DOWNLOADS, name)
+                path = os.path.join(self.folder, name)
                 if not same_file(path, assets[0]["size"], digest):
                     self.download(assets[0]["browser_download_url"], name, assets[0]["size"], digest)
                 wanted.append(name)
-            os.makedirs(DOWNLOADS, exist_ok=True)
+            os.makedirs(self.folder, exist_ok=True)
             with open(note, "w", encoding="utf-8") as file:
                 json.dump({"tag": newest["tag_name"], "names": wanted}, file)
             tag = newest["tag_name"]
@@ -122,14 +130,14 @@ class Site:
             except (OSError, ValueError):
                 old = {"names": [""]}
             wanted, tag = old["names"], old.get("tag")
-            if not all(name and os.path.isfile(os.path.join(DOWNLOADS, name)) for name in wanted):
+            if not all(name and os.path.isfile(os.path.join(self.folder, name)) for name in wanted):
                 raise ImageError(f"{repository} cannot be downloaded: {reason(error)}") from None
             self.say(f"GitHub cannot be reached. {tag} of {repository} from an earlier download is used.")
-        return [os.path.join(DOWNLOADS, name) for name in wanted], tag
+        return [os.path.join(self.folder, name) for name in wanted], tag
 
     def standard_card(self):
         """Return the path of the standard card's zip, or None when the user says no to its license."""
-        path = os.path.join(DOWNLOADS, CARD_ZIP)
+        path = os.path.join(self.folder, CARD_ZIP)
         there = None
         if os.path.isfile(path):
             try:
@@ -184,12 +192,14 @@ def add(root, report, where, entry, keep=False):
         report.count += 1
 
 
-def zip_files(path):
-    """Yield (name, entry) for the files in a zip. The name has no folder that starts with a dot."""
+def zip_files(path, opened):
+    """Yield (name, entry) for the files in a zip. The name has no folder that starts with a dot. opened
+    gets the zip, which stays open until the entries are read."""
     try:
         archive = zipfile.ZipFile(path)
     except zipfile.BadZipFile:
         raise ImageError(f"{path} is damaged. Delete it and try again.") from None
+    opened.append(archive)
     for info in archive.infolist():
         # XFMGR2's zip has \ in its names. Python turns it into / on Windows only.
         name = info.filename.replace("\\", "/")
@@ -221,7 +231,7 @@ def standard_card(root, site):
     if path is None:
         raise ImageError("The standard card's license got no yes. No image is made.")
     report = Report("The X16's standard card")
-    for name, entry in zip_files(path):
+    for name, entry in zip_files(path, site.opened):
         # A name is TOP/sdcard_root/NAME. TOP has the branch in it.
         parts = name.split("/", 2)
         if len(parts) == 3 and parts[1] == "sdcard_root":
@@ -233,7 +243,7 @@ def xfmgr(root, site):
     (path,), tag = site.release(XFMGR, (".zip",))
     report = Report(f"XFMGR2, {tag}")
     program = None
-    for name, entry in zip_files(path):
+    for name, entry in zip_files(path, site.opened):
         folder, _, name = name.rpartition("/")
         if folder.upper() == "INST-XFMGR" and name.upper() not in XFMGR_SKIP:
             add(root, report, "XFMGR", entry, f"XFMGR/{name.upper()}" in XFMGR_SETTINGS)
@@ -248,7 +258,7 @@ def xfmgr(root, site):
 def gpc(root, site):
     (path,), tag = site.release(GPC, (".zip",))
     report = Report(f"The GPC compiler, {tag}")
-    for name, entry in zip_files(path):
+    for name, entry in zip_files(path, site.opened):
         if name.startswith("GPC/"):
             add(root, report, folder_of(name), entry)
     return checked(report, path)
@@ -258,7 +268,7 @@ def veranda(root, site):
     paths, tag = site.release(VERANDA, VERANDA_ZIPS)
     report = Report(f"Veranda, {tag}")
     for path in paths:
-        for name, entry in zip_files(path):
+        for name, entry in zip_files(path, site.opened):
             top = name.partition("/")[0]        # The zips' folder PC has programs for a PC.
             if top in ("VERANDA", "DOCUMENTS"):
                 add(root, report, folder_of(name), entry, top == "DOCUMENTS")

@@ -617,7 +617,8 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
 | `build/X16.IMG`, 4,610 files, without the download | `tools/mkx16card.py -xfmgr ZIP -zip build/sdcard-main.zip` | 37.4 s |
 | `X16.IMG` copied to the 8 GB card and read back | A Python copy in 4 MB pieces | 27.7 s and 16.6 s |
 | An X16 card with Veranda, 4,766 files, with a download of 2.5 MB | `tools/mkx16card.py IMAGE -xfmgr ZIP -zip ZIP`, answer y | 43.3 s |
-| `sd-tools`, the five size tests, 64 MB to 2 GB, side by side | `python -B sd-tools/tests.py size` | 32.4 s |
+| `sd-tools`, all 22 tests, some side by side | `python -B sd-tools/tests.py` | 48.3 s, and 52.1 s with `-exe` |
+| `sd-tools`, `SDTOOLS.EXE` and the zip | `python -B sd-tools/mkzip.py 0.1.0-beta2` | 17.9 s, and 28.7 s the first time |
 | `sd-tools`, a 512 MB card with everything, 5,125 files, with 4.2 MB of downloads | `sdtools.py FULL.IMG -card -veranda -xfmgr -gpc -tests` | 8.9 s |
 
 ## Open questions and to-do
@@ -713,25 +714,39 @@ The user has no serial adapter.
 
 ## Resume here
 
-`sd-tools` is in work, by `docs/SDTOOLS.md`. The code is in `sd-tools/`. `.gitignore` names `sd-tools/downloads/`,
-`sd-tools/files/` and `__pycache__/`. The user said to do all steps of the plan and the tests that need no Pi.
+`sd-tools` is built up to step 6 of `docs/SDTOOLS.md`: the image part, the downloads, the switches, the window, `SDTOOLS.EXE`
+with its zip, and the texts. All 22 tests of `sd-tools/tests.py` pass, with the script and with the exe from the unpacked zip.
 
-- Step 1, `image.py`, is built and its ten tests in `sd-tools/tests.py` pass: `SD.IMG`, `X16.IMG` and `VERANDA.IMG` in and out,
-  names, damaged images, and 64 MB to 2 GB. At each size the X16's ROM and 6502DOS read and write the image in the PC's x16emu,
-  and `CHKDSK` finds no error. 6502DOS so runs with clusters up to 16 KB.
-- Step 2, `sources.py`, `sdtools.py` and `mkfiles.py`, is written. `sdtools.py FULL.IMG -card -veranda -xfmgr -gpc -tests` makes
-  a 512 MB image with 5,125 files, all read back the same. From a 64 MB image, GPC compiles a program on the card, XFMGR2 prints
-  its menu, Veranda prints "SHELL STARTED" and `/X16BM/KEYS.PRG` starts. These were runs by hand. `tests.py` has no tests of
-  step 2 yet, and the compiled program and the pictures of XFMGR2 and Veranda are not looked at.
-- To do in step 2: the tests of the plan, and tests of the license's no, no network, `-from` with the image's own name, `.bak`,
-  replaced and kept files, a size that is too small. `END` in `tests.py` is `ALL`, which XFMGR2's menu also prints: take another word.
-  The scratch script `gif.py` makes a PNG from the recording of `-gif FILE,wait` and `POKE$9FB5,2`. It was stopped in its run.
-- `-6502dos` of step 3 is written and not run. A card that has them keeps its `6502DOS.INI`, `6502DOS.REG`, `startup.cmd`,
-  `XFMGR.CFG` and the files in `DOCUMENTS`.
-- Steps 4 to 6 are not started: `window.py`, which `sdtools.py` opens without switches, `SDTOOLS.EXE` with its zip, and the texts.
-- `docs/SDTOOLS.md` needs these changes: `window.py` and `mkfiles.py` in the list of files, the size "automatic" as the window's
-  first choice, and the settings that a card keeps.
-- `build/sdtest/` holds only test images, and `tests.py` empties it.
+- The zip is `build/release/sd-tools-0.1.0-beta2.zip`, 12,482,632 bytes. It is not published. `sd-tools/mkzip.py` makes it, and it
+  names the tag `v0.1.0-beta2`, which does not exist yet.
+- `build/sdtools-try/SDTOOLS.EXE` is that zip, unpacked, with the downloads in place.
+- The pictures of XFMGR2 and Veranda in `build/sdpics/` are looked at: XFMGR2 shows its two panes, and Veranda its desktop.
+- To do, step 4: the user tries the window. Step 6: the user reads `sd-tools/SDTOOLS.TXT` and the parts on Veranda and on own
+  programs in `release/INSTALL.TXT`.
+- To do, step 7: an image for the X16's ROM and one for 6502DOS on the Pi 4.
+- `README.md` does not name `sd-tools`.
+- `SDTOOLS.TXT` has a part "On a Mac or Linux". The zip holds the five `.py` files, which are the program's whole source. On Ubuntu
+  26.04 with Python 3.14, from the unpacked zip, the switches make an image for each ROM, and both work in x16emu. The window opens
+  there with python3-tk 8.6. Nothing is tested on a Mac. The image picker shows `*.img` and `*.IMG`, because Linux keeps them apart.
+- The zip and `build/sdtools-try/` are older than these two changes. `mkzip.py` makes the zip again after the commit.
+- `tests.py -exe` and the downloads use GitHub's API, which allows 60 calls an hour without an account. After that it answers 403.
+
+GPC, in `C:\dev\CmdrX16\dos_tools\x16-blitz-compiler`: a compiled program that ended without `END` crashed, because
+`SaveCodeAndExit` in `source/compiler/source/main/compiler.asm` ended each program with `PCD_EXIT`, whose handler is `jmp $FFFF`.
+The fix writes `END` there. The user approved the assembly. It is committed there as `e575e89`, with `buildnum.txt` at 1.2.1, and
+not pushed.
+
+- `make libs` builds it in 8 s. Only `GPC.BIN` changes, from 33,366 to 33,371 bytes. The runtime stays build 133.
+- 17 programs, self-contained and shared: with 1.2.0, 13 crash. With the fix, all 17 give BASIC back and run a second time. Four of them
+  have `GP.BANKED` regions. A compile started from the front end works, with its first keyboard drain left out so that queued keys
+  arrive.
+- The six suites in `compiler-runtime`, `dctest.py` and `bstrtest.py` pass. `shared_test.py` stops at its step WARM, which is
+  out of date. `dcstrip.py`, `fntest.py` and `banktest3.py` lack test programs that are not in Git.
+- `build/gpc-fix/` holds the tests and the fixed engine as `GPC-fixed.BIN`. The scripts expect copies of the GPC folder beside them.
+- The user wants a review before the release, and maybe more fixes. An agent reviews the compiler and the runtime in a copy of its own.
+  Its report goes to `gpc-review-work/REPORT.md` in the scratchpad. Any fix in assembly needs the user's yes first.
+- To do for 1.2.1: `RELEASE-NOTES.md`, `README.md` lines 23 and 162, the zip with `release.sh`, the push, and the release on GitHub with
+  the tag `V1.2.1`. Without more fixes, only `GPC.BIN` and the texts differ from the 1.2.0 zip.
 
 The wait for R on a card with one ROM is built, in `host/circle/bootmenu.cpp`. In QEMU, on a card with the files of the
 Beta 1 zip, the ROM is read 3.2 s after the mount without a key and right after Enter or 1. R shows the receive screen,
