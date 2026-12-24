@@ -657,8 +657,8 @@ The same test on the PC passes with the `vera_spi_step` change too, in 31 runs: 
 So the runs do not show an error of one clock. Three million bytes with random instruction lengths, at each speed from 1 to
 10 MHz, all end at the same instruction with both counters.
 
-After these tests, the 32 GB SD card gets the Pi 4 kernel without `TIMING=1` and `build/card-speed8/x16bm.txt`, which differs
-from `build/card-x16/x16bm.txt` only in `speed=8`. The test still open, with both: Veranda starts and its sound is clean.
+The 32 GB SD card has the Pi 4 kernel without `TIMING=1` and `build/card-speed8/x16bm.txt`, which differs
+from `build/card-x16/x16bm.txt` only in `speed=8`. With both, Veranda's start is fine on the Pi 4.
 
 PLAN section 5 lists the open questions. None blocks phase 0. The target is the Pi 3B. The Pi 4 kernel still
 builds. Both ROMs are in scope.
