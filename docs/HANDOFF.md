@@ -617,8 +617,8 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
 | `build/X16.IMG`, 4,610 files, without the download | `tools/mkx16card.py -xfmgr ZIP -zip build/sdcard-main.zip` | 37.4 s |
 | `X16.IMG` copied to the 8 GB card and read back | A Python copy in 4 MB pieces | 27.7 s and 16.6 s |
 | An X16 card with Veranda, 4,766 files, with a download of 2.5 MB | `tools/mkx16card.py IMAGE -xfmgr ZIP -zip ZIP`, answer y | 43.3 s |
-| `sd-tools`, all 22 tests, some side by side | `python -B sd-tools/tests.py` | 48.3 s, and 52.1 s with `-exe` |
-| `sd-tools`, `SDTOOLS.EXE` and the zip | `python -B sd-tools/mkzip.py 0.1.0-beta2` | 17.9 s, and 28.7 s the first time |
+| `sd-tools`, all 22 tests, some side by side | `python -B sd-tools/tests.py` | 48.3 s, and 52.1 s with `-exe`, or 72.3 s with an agent at work beside it |
+| `sd-tools`, `SDTOOLS.EXE` and the zip | `python -B sd-tools/mkzip.py 0.1.0-beta2` | 17.9 s to 21.4 s, 28.7 s the first time, and 3.4 s when only the texts change |
 | `sd-tools`, a 512 MB card with everything, 5,125 files, with 4.2 MB of downloads | `sdtools.py FULL.IMG -card -veranda -xfmgr -gpc -tests` | 8.9 s |
 
 ## Open questions and to-do
@@ -717,8 +717,8 @@ The user has no serial adapter.
 `sd-tools` is built up to step 6 of `docs/SDTOOLS.md`: the image part, the downloads, the switches, the window, `SDTOOLS.EXE`
 with its zip, and the texts. All 22 tests of `sd-tools/tests.py` pass, with the script and with the exe from the unpacked zip.
 
-- The zip is `build/release/sd-tools-0.1.0-beta2.zip`, 12,482,632 bytes. It is not published. `sd-tools/mkzip.py` makes it, and it
-  names the tag `v0.1.0-beta2`, which does not exist yet.
+- The zip is `build/release/sd-tools-0.1.0-beta2.zip`, 12,483,715 bytes, made from commit `7df4b4a`. It is not published.
+  `sd-tools/mkzip.py` makes it, and `SDTOOLS.TXT` names the tag `v0.1.0-beta2`, which does not exist yet.
 - `build/sdtools-try/SDTOOLS.EXE` is that zip, unpacked, with the downloads in place.
 - The pictures of XFMGR2 and Veranda in `build/sdpics/` are looked at: XFMGR2 shows its two panes, and Veranda its desktop.
 - To do, step 4: the user tries the window. Step 6: the user reads `sd-tools/SDTOOLS.TXT` and the parts on Veranda and on own
@@ -728,7 +728,6 @@ with its zip, and the texts. All 22 tests of `sd-tools/tests.py` pass, with the 
 - `SDTOOLS.TXT` has a part "On a Mac or Linux". The zip holds the five `.py` files, which are the program's whole source. On Ubuntu
   26.04 with Python 3.14, from the unpacked zip, the switches make an image for each ROM, and both work in x16emu. The window opens
   there with python3-tk 8.6. Nothing is tested on a Mac. The image picker shows `*.img` and `*.IMG`, because Linux keeps them apart.
-- The zip and `build/sdtools-try/` are older than these two changes. `mkzip.py` makes the zip again after the commit.
 - `tests.py -exe` and the downloads use GitHub's API, which allows 60 calls an hour without an account. After that it answers 403.
 
 GPC, in `C:\dev\CmdrX16\dos_tools\x16-blitz-compiler`: a compiled program that ended without `END` crashed, because
