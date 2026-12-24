@@ -119,6 +119,7 @@ CKernel::Run(void)
 
 	// newlib's fopen reaches the card through FatFs. It takes a path with no drive on SD:.
 	SettingsLoad();
+	DropFolders();
 	char *rom = BootMenu(&m_screen, SettingRom());
 	FILE *f = fopen(rom, "rb");
 	if (!f) {

@@ -1,6 +1,6 @@
 # The drop folder
 
-A plan, on hold. `sd-tools`, in `docs/SDTOOLS.md`, comes first. Nothing here is built.
+Step 1 is built. The other steps are a plan.
 
 The user copies files into a folder on the Pi's card, in any PC or Mac. When the Pi starts, it copies them into the X16's
 card image. No program on the PC is needed.
@@ -32,6 +32,10 @@ To get files out of an image, open it with 7-Zip on a PC. That works today.
 
 - FatFs does not mount an image with fewer than 65,526 clusters. `SD.IMG` has 6,016. The zip gets a bigger one, and an old
   one gives the message "SD.IMG is too small for the folder SD".
+- FatFs mounts an image that is cut off after its first file table. Its size is then larger than its file. The copy must
+  compare the two before it writes, because `f_lseek` past the end of a file open for writing makes the file longer.
+- `f_getfree` returns the count of free clusters that the image has stored. An image without that count takes 0.2 s in QEMU
+  for 337 MB, because FatFs reads the whole file table.
 - FatFs's `diskio.cpp` has one shared buffer for data that is not word aligned. A write to the image leads to a write to
   the card inside it, so the buffers in `drop.cpp` are aligned.
 - The Pi's power can go while it copies. The files are then still in the folder, and the image can have a fault. The same

@@ -61,7 +61,7 @@ DEFINE += -DX16BM_TIMING
 endif
 
 VPATH := $(HERE)
-OBJS := main.o kernel.o audio.o bootmenu.o clock.o datetime.o files.o input.o joystick.o keymap.o log.o receive.o settings.o stubs.o video.o
+OBJS := main.o kernel.o audio.o bootmenu.o clock.o datetime.o drop.o files.o input.o joystick.o keymap.o log.o receive.o settings.o stubs.o video.o
 
 include $(CIRCLEHOME)/Rules.mk
 

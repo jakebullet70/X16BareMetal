@@ -611,6 +611,7 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
 | The three PC builds, partial, one after the other, `vera_spi_step`, with two test builds beside them | `make -j8` for each | 23.4 s for all |
 | The same ten builds, `-abufs 16` | As for step 7 | 45.0 s for all |
 | The same ten builds, R with one ROM | As for step 7 | 62.4 s for all |
+| The same ten builds, `drop.cpp`, with two agents at work beside them | As for step 7 | 65.1 s for all |
 | `build/VERANDA.IMG`, 162 files | The `mksd.py` command above | 0.4 s |
 | `build/X16.IMG`, 4,601 files, with its folder | `git archive`, then the `mksd.py` command in "Resume here" | 38.1 s |
 | `build/X16.IMG`, 4,610 files, with a download of 126 MB | `tools/mkx16card.py -xfmgr ZIP` | 54.7 s |
@@ -631,8 +632,8 @@ own. It makes an image from what the user picks, or adds files to one. `docs/SDT
 it is.
 The zip for the Pi gets no `X16.IMG`.
 
-**On hold: a drop folder for the X16's cards.** With a folder `SD` for `SD.IMG` on the Pi's card, the Pi copies the files into the
-image when it starts. `docs/DROP.md` is the plan. No step of it is built.
+**To do: a drop folder for the X16's cards.** With a folder `SD` for `SD.IMG` on the Pi's card, the Pi copies the files into the
+image when it starts. `docs/DROP.md` is the plan. Step 1 is built.
 
 **To do: the X16's card in a USB card reader.** `card=USB` in `x16bm.txt` gives the X16 a real SD card in a reader on the
 Pi, in place of an image file. The X16's ROM has the FAT32 code, so `core/sdcard.c` needs only 512-byte sectors, by
@@ -713,6 +714,17 @@ builds. Both ROMs are in scope.
 The user has no serial adapter.
 
 ## Resume here
+
+The drop folder of `docs/DROP.md` has its step 1. `DropFolders`, in `host/circle/drop.cpp`, mounts `X16.IMG` from the Pi's card
+with FatFs, logs a line such as "X16.IMG: 69 of 320 MB free" and closes the image. It opens the image for reading only.
+`CKernel::Run` calls it between `SettingsLoad` and `BootMenu`. Without an `X16.IMG` it does nothing.
+
+- In QEMU, nine cards pass: `build/X16.IMG`, the same without its stored count of free clusters, `build/VERANDA.IMG`, a 64 MB card of
+  6502DOS, no `X16.IMG`, an image of 4 MB, an empty one and two that are cut off. Each boots 6502DOS after it, and `X16.IMG` stays as it
+  was. An image that FatFs cannot mount gives "X16.IMG: cannot use it, FatFs error 13".
+- It is not yet run on a Pi. The images are 1,440,752 (Pi 4), 1,443,440 (Pi 4, `TIMING=1`), 1,412,928 (Pi 3B) and 950,464 (QEMU)
+  bytes. The largest `_end` is `0x40C348`.
+- To do: step 2, the copy.
 
 `sd-tools` is built up to step 6 of `docs/SDTOOLS.md`: the image part, the downloads, the switches, the window, `SDTOOLS.EXE`
 with its zip, and the texts. All 22 tests of `sd-tools/tests.py` pass, with the script and with the exe from the unpacked zip.

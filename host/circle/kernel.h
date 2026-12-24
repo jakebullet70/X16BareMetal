@@ -126,6 +126,10 @@ char *SettingSpeed(void);
 // Returns the place of the keyboard layout in the stock ROM's table, which the ROM reads from $9FBD.
 unsigned SettingKeyboard(void);
 
+// Mounts the image X16.IMG on the Pi's card and logs its free space, in drop.cpp. Does nothing without that
+// file. Call it with the card mounted, before the core opens its card.
+void DropFolders(void);
+
 // Lists the ROM files in the card's root on the screen and returns the path of the one picked, in
 // bootmenu.cpp. Without a key it returns rom after 10 seconds. With one ROM file it lists nothing, and
 // waits 3 seconds for R, which receives files, or Enter. With none it returns rom at once. Call it before
