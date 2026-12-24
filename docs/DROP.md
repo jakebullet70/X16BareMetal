@@ -1,6 +1,6 @@
 # The drop folder
 
-Steps 1 to 4 are built. Step 5 is a plan.
+All five steps are built.
 
 The user copies files into a folder on the Pi's card, in any PC or Mac. When the Pi starts, it copies them into the X16's
 card image. No program on the PC is needed.
@@ -58,7 +58,7 @@ To get files out of an image, open it with 7-Zip on a PC. That works today.
 | 2 | The copy, the reading back and the deleting. | QEMU: folders, long names, a full image, a file that is there already, no image, a small image. The image is then read on the PC with `mksd.py` and 7-Zip. |
 | 3 | The speed. | The Pi 4, with a file of 1 MB and with 100 small ones |
 | 4 | An `SD.IMG` of 64 MB in the zip, with the same files. The script that makes the zip makes it from `payload/SD.IMG`, which stays at 4 MB in Git. The zip grows by 63 KB. | 6502DOS on the PC and on the Pi 4 |
-| 5 | The texts: the drop folder in `INSTALL.TXT` and `README.md`, and how to make an old `SD.IMG` bigger: `SDTOOLS NEW.IMG -from SD.IMG -size 64`. | The user |
+| 5 | The texts: the drop folder in `INSTALL.TXT` and `README.md`, and how to make an old `SD.IMG` bigger. `INSTALL.TXT` does it in the window of sd-tools, and `README.md` with `sdtools.py SD.IMG -from SD.IMG -size 64`. | The user |
 
 ## Open
 

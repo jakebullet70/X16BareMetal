@@ -100,9 +100,33 @@ The Pi's card is FAT32. These files go in its root:
 | `6502DOS.ROM` | The ROM that boots by default |
 | `X16.ROM` | The stock X16 ROM. This project does not include it. |
 | `SD.IMG` | The X16's SD card |
+| The folder `SD` | Your own files for `SD.IMG`. You make this folder. The next section says how it works. |
 | The Pi's boot files | They are in the zip. For a build of your own, see "Build". |
 
 The emulator makes `NVRAM.BIN` and `CLOCK.TXT` itself.
+
+## Your own files on the X16's card
+
+The Pi moves files from a folder on its own card to the X16's SD card when it starts. The PC needs no program for it.
+
+1. Make a folder `SD` in the root of the Pi's card.
+2. Copy your files into it. `SD/GAMES/MY.PRG` becomes `/GAMES/MY.PRG` on the X16's card.
+3. Start the Pi. Leave it on until the screen says how many files it copied, such as
+   `SD.IMG: 3 files copied, 59 MB free`. The boot menu comes after that.
+
+The folder has the name of the image without `.IMG`. `SD` goes into `SD.IMG`, and `X16` into `X16.IMG`.
+
+The Pi reads each file back from the image and then deletes it from the folder. A file replaces the one with the same
+name in the image. A file that the Pi cannot copy stays in the folder, and the screen says why.
+
+To get files out of an image, open it with 7-Zip on a PC.
+
+0.1.0 Beta 1 does not do this, and its `SD.IMG` has 4 MB. The image needs 64 MB or more. [sd-tools](sd-tools) makes a
+bigger one with the same files. It keeps the old one as `SD.IMG.bak`:
+
+```bat
+python sd-tools\sdtools.py SD.IMG -from SD.IMG -size 64
+```
 
 ## Settings
 

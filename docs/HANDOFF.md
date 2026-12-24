@@ -635,7 +635,7 @@ it is.
 The zip for the Pi gets no `X16.IMG`.
 
 **To do: a drop folder for the X16's cards.** With a folder `SD` for `SD.IMG` on the Pi's card, the Pi copies the files into the
-image when it starts. `docs/DROP.md` is the plan. Steps 1 to 4 are built.
+image when it starts. `docs/DROP.md` is the plan. All five steps are built.
 
 **To do, not decided: another system on the same Pi card.** The boot menu could start another system that runs on the Pi without
 Linux. The candidates, all GPL-3.0 with a release for the Pi 4: BMC64 (`randyrossi/bmc64`, C64, C128, VIC-20, PET and Plus/4;
@@ -728,7 +728,7 @@ The user has no serial adapter.
 
 ## Resume here
 
-The drop folder of `docs/DROP.md` has its steps 1 to 4. `DropFolders`, in `host/circle/drop.cpp`, moves the files of a folder such as
+The drop folder of `docs/DROP.md` has its steps 1 to 5. `DropFolders`, in `host/circle/drop.cpp`, moves the files of a folder such as
 `X16` on the Pi's card into `X16.IMG`, for each folder with an image of its name. `CKernel::Run` calls it between `ClockLoad` and
 `BootMenu`. `ClockLoad` runs once now, right after `SettingsLoad`, so that the files get their dates from the X16's clock. The files
 that arrive over the network do too.
@@ -755,7 +755,8 @@ that arrive over the network do too.
   result. That is item F36 in `C:\dev\6502DOS\docs\TODO.md`.
 - The 32 GB card has the kernel of commit `71b79e3`, `build/card-speed8/x16bm.txt`, and that image as `DOS64.IMG`, which no setting
   names. The 64 MB took 66.9 s over Wi-Fi, saved and checked. The user's own `SD.IMG` on that card is not changed.
-- To do: step 5, the texts.
+- Step 5: `release/INSTALL.TXT` and `README.md` tell how to use the folder and how to make an old `SD.IMG` bigger. Both ways to do that
+  give 64 MB with every file the same, on the PC. `INSTALL.TXT` names sd-tools on the releases page, so the two go up together.
 
 `sd-tools` is built up to step 6 of `docs/SDTOOLS.md`: the image part, the downloads, the switches, the window, `SDTOOLS.EXE`
 with its zip, and the texts. All 22 tests of `sd-tools/tests.py` pass, with the script and with the exe from the unpacked zip.
