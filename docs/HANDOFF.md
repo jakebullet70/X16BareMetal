@@ -634,7 +634,7 @@ it is.
 The zip for the Pi gets no `X16.IMG`.
 
 **To do: a drop folder for the X16's cards.** With a folder `SD` for `SD.IMG` on the Pi's card, the Pi copies the files into the
-image when it starts. `docs/DROP.md` is the plan. Steps 1 and 2 are built.
+image when it starts. `docs/DROP.md` is the plan. Steps 1 to 3 are done.
 
 **To do, not decided: another system on the same Pi card.** The boot menu could start another system that runs on the Pi without
 Linux. The candidates, all GPL-3.0 with a release for the Pi 4: BMC64 (`randyrossi/bmc64`, C64, C128, VIC-20, PET and Plus/4;
@@ -738,10 +738,13 @@ that arrive over the network do too.
   every file, the two file tables and the count of free clusters. A start with nothing to copy changes no image.
 - 7-Zip, 6502DOS with `CHKDSK`, and the X16's ROM read the images that the Pi's kernel has filled.
 - `build/drop-test/` holds the tests: `drop2_test.py`, then `drop2_emu.py` for 7-Zip and `drop2_emu2.py` for the two ROMs.
-- It is not yet run on a Pi. The images are 1,446,224 (Pi 4), 1,448,896 (Pi 4, `TIMING=1`), 1,416,352 (Pi 3B) and 955,424 (QEMU)
-  bytes. The largest `_end` is `0x40E008`.
-- To do: step 3, the speed on the Pi 4. It needs a card with the new kernel. QEMU takes about 4 s for a megabyte, which says nothing
-  about the Pi.
+- It works on the Pi 4, by the user's report. The images are 1,446,224 (Pi 4), 1,448,896 (Pi 4, `TIMING=1`), 1,416,352 (Pi 3B)
+  and 955,424 (QEMU) bytes. The largest `_end` is `0x40E008`.
+- The 8 GB card has the kernel of commit `71b79e3`. The user's test moved the folder `DROPTEST` into its `X16.IMG`: 101 files,
+  1,350,560 bytes, with `BIG.BIN` of 1 MB, 99 small ones and `HELLO.PRG`, which prints "THE DROP FOLDER WORKS!". The same files
+  are in `build/drop-test/X16`. The card's former kernel, settings and `X16.IMG` are in
+  `build/card-backup/8gb-card-2026-12-24-b`.
+- On the Pi 4 those 101 files take 10 to 20 s, by the user's guess, with a slow card of 8 GB. The user finds that good enough.
 
 `sd-tools` is built up to step 6 of `docs/SDTOOLS.md`: the image part, the downloads, the switches, the window, `SDTOOLS.EXE`
 with its zip, and the texts. All 22 tests of `sd-tools/tests.py` pass, with the script and with the exe from the unpacked zip.

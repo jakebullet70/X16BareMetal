@@ -62,5 +62,6 @@ To get files out of an image, open it with 7-Zip on a PC. That works today.
 
 ## Open
 
-- The speed of the copy on the Pi 4 is not known until step 3.
+- On the Pi 4 a file of 1 MB and 100 small ones take 10 to 20 s with a slow card of 8 GB. That is the user's guess, not a
+  measured time.
 - 6502DOS runs on an image of 64 MB in x16emu. It is not yet run on one on the Pi.
