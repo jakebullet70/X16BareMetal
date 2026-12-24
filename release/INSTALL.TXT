@@ -1,0 +1,117 @@
+X16BareMetal 0.1.0 Beta 1, for the Raspberry Pi 4
+=================================================
+
+A Commander X16 emulator with no operating system under it. The Pi
+powers on straight into the X16.
+
+This is a beta. Keep a copy of any file you care about.
+
+
+What you need
+-------------
+
+- A Raspberry Pi 4. This zip does not start on other models.
+- An SD card. Everything on it is erased in step 1.
+- An HDMI screen that takes 1920 x 1080 at 60 Hz.
+- A USB keyboard. A USB mouse works too.
+
+
+Install
+-------
+
+1. Format the SD card as FAT32. The Raspberry Pi Imager does this for
+   a card of any size: pick "Erase" as the operating system. Windows
+   does it for a card of up to 32 GB.
+2. Unzip all the files to the card. They go in the root of the card,
+   not in a folder.
+3. Put the card in the Pi. Use the HDMI port next to the power plug.
+4. Turn on the power. 6502DOS starts.
+
+
+The stock X16 ROM
+-----------------
+
+The stock ROM is not in this zip. To add it:
+
+1. Download x16emu from
+   https://github.com/X16Community/x16-emulator/releases
+2. Copy its file rom.bin to the root of the card.
+3. Rename it to X16.ROM.
+
+With two or more .ROM files on the card, a menu at power on asks which
+one to boot.
+
+
+Keys
+----
+
+Shift+Ctrl+R         Resets the X16.
+Shift+Ctrl+Escape    Restarts the Pi.
+
+
+Settings
+--------
+
+x16bm.txt, on the card, holds the settings: the ROM to boot, the
+X16's SD card, HDMI or headphone sound, the CPU's speed and the
+keyboard's layout. Open it with a text editor. Each setting is
+explained in the file.
+
+SD.IMG is the X16's own SD card.
+
+
+When the screen stays black
+---------------------------
+
+Open config.txt on the card with a text editor. Change the line
+hdmi_mode=16 to hdmi_mode=4. That is 1280 x 720 at 60 Hz.
+
+
+When the picture is squeezed
+----------------------------
+
+A screen that is almost square can squeeze the picture from the
+sides. Open config.txt on the card with a text editor. Change these
+two lines:
+
+  hdmi_group=1   to   hdmi_group=2
+  hdmi_mode=16   to   hdmi_mode=35
+
+That is 1280 x 1024 at 60 Hz.
+
+
+Update to a newer version
+-------------------------
+
+Copy only kernel8-rpi4.img and 6502DOS.ROM to the card. A new SD.IMG
+would replace the X16's card and every file you saved on it. A new
+x16bm.txt would replace your settings.
+
+
+What is not finished
+--------------------
+
+- USB gamepads are not yet tested on a real Pi.
+- The Pi has no clock battery. The X16's clock stops while the Pi is
+  off.
+- Cartridges, MIDI, the serial port and the host file system are left
+  out.
+
+Report a problem at https://github.com/jakebullet70/X16BareMetal/issues
+
+
+License and source code
+-----------------------
+
+X16BareMetal is under the GNU General Public License, version 3, in
+the file LICENSE. It comes with no warranty.
+
+The source code is at https://github.com/jakebullet70/X16BareMetal,
+under the tag v0.1.0-beta1. Its README names the libraries, where they
+come from, and how to build the kernel.
+
+The emulator is x16emu, by Michael Steil, Frank van den Hoef, Stephen
+Horn, MooingLemur and the X16 Community. It runs on Circle, by Rene
+Stange, and circle-stdlib, by Stephan Muehlstrasser. The model for the
+project is BMC64, by Randy Rossi. The folder licenses holds the
+notices of every part.

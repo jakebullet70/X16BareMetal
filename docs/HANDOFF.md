@@ -16,7 +16,24 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
   removable FAT32 drive or a folder. It never writes an `SD.IMG` that is on the card, and it reads
   every file back past the cache. The card's own screen mode, `hdmi_group` and `hdmi_mode`, goes into the
   new `config.txt`. It keeps a `config.txt` that differs as `config.bak`.
-- `tools/mksd.py` is a copy from `C:\dev\6502DOS\tools`.
+- `tools/mkrelease.py 0.1.0-beta1` makes `build/release/X16BareMetal-0.1.0-beta1-pi4.zip`, 2,476,858 bytes, in
+  1.0 s. Its files go in the root of a FAT32 card. It holds 24 files: the Pi 4's boot files, the kernel,
+  `config.txt`, `x16bm.txt`, 6502DOS, `INSTALL.TXT`, `LICENSE` and the folder `licenses`. The stock ROM and the
+  Wi-Fi chip's files are not in it. The kernel is the one of commit `3faafda` that runs on the Pi 4. The script
+  stops when a file in `core/`, `host/` or `stub/` is newer than the kernel or not committed. `release/` holds
+  `INSTALL.TXT` and the Plan 9 notice. `INSTALL.TXT` names the tag `v0.1.0-beta1`, which does not exist yet.
+  The zip is not published. `INSTALL.TXT` gives the screen mode for a screen that squeezes the picture.
+- The 8 GB card is the beta's test card: the zip's files and the stock ROM as `X16.ROM`. Its `config.txt` holds
+  `hdmi_group=2` and `hdmi_mode=35` for the user's monitor. The release's mode, 1920 by 1080, starts on the
+  Pi 4 and is squeezed there. It has `build/X16.IMG`, with `card.X16.ROM=X16.IMG` in its `x16bm.txt`, so the X16 has
+  its own files and 6502DOS has `SD.IMG`. On the Pi 4 the picture in that mode is fine, and the X16 lists the files of
+  `X16.IMG`. The card's `X16.IMG` has the label `6502DOS`; the one in `build/` has `X16 CARD`. `DIR` in
+  6502DOS, Shift+Ctrl+Escape and the sound of `/X16BM/SOUND.PRG` pass too. The beta has no test left on the Pi 4.
+- `tools/mkx16card.py` makes `build/X16.IMG`, the X16's own card. It downloads the standard card from GitHub and
+  adds the nine programs of `samples/` in `/X16BM`. `-xfmgr ZIP` adds XFMGR2.
+- The project is under the GPL-3.0, in `LICENSE`. `README.md` says that there is no release yet.
+- `tools/mksd.py` is a copy from `C:\dev\6502DOS\tools`. It differs in one thing: `make` takes the volume's `label`,
+  `6502DOS` by default. `tools/mkx16card.py` gives `X16 CARD`. `VERANDA.IMG` has the default.
 - `REF.BAT` runs the payload in the PC's x16emu R49 on a copy of the card, `build\REF.IMG`.
 - `NEW.BAT` runs the payload the same way in `upstream\x16-emulator\build\x16emu.exe`, on
   `build\NEW.IMG`. It puts `C:\8bitProgramming\msys64\mingw64\bin` first on PATH for the DLLs.
@@ -591,10 +608,24 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
 | The same ten builds, `-abufs 16` | As for step 7 | 45.0 s for all |
 | `build/VERANDA.IMG`, 162 files | The `mksd.py` command above | 0.4 s |
 | `build/X16.IMG`, 4,601 files, with its folder | `git archive`, then the `mksd.py` command in "Resume here" | 38.1 s |
+| `build/X16.IMG`, 4,610 files, with a download of 126 MB | `tools/mkx16card.py -xfmgr ZIP` | 54.7 s |
+| `build/X16.IMG`, 4,610 files, without the download | `tools/mkx16card.py -xfmgr ZIP -zip build/sdcard-main.zip` | 37.4 s |
+| `X16.IMG` copied to the 8 GB card and read back | A Python copy in 4 MB pieces | 27.7 s and 16.6 s |
+| An X16 card with Veranda, 4,766 files, with a download of 2.5 MB | `tools/mkx16card.py IMAGE -xfmgr ZIP -zip ZIP`, answer y | 43.3 s |
 
 ## Open questions and to-do
 
 **The speed to use is 8 MHz**, a real X16's speed and the default of `speed=`. 10 MHz stays as an option.
+
+**To do: the X16's card in a USB card reader.** `card=USB` in `x16bm.txt` gives the X16 a real SD card in a reader on the
+Pi, in place of an image file. The X16's ROM has the FAT32 code, so `core/sdcard.c` needs only 512-byte sectors, by
+number: `x16seek`, `x16read`, `x16write` and `x16size`. Circle's `CUSBBulkOnlyMassStorageDevice` has `Seek`, `Read`, `Write`
+and `GetSize`. The same card then works in a PC and in a real X16. The open points are the speed over USB, a reader with
+no card in it, a card pulled out while the X16 runs, and core 0, which waits for each read. The image file stays the normal way.
+The X16 does not get the Pi's own boot card: the Pi writes to that card's FAT32 too, and the two would damage it.
+
+`docs/VERANDA.md` lists what 6502DOS lacks to run Veranda, by added ROM calls or by a port of Veranda. Nothing of it is
+built. Veranda runs from the boot menu, under the stock ROM.
 
 **To do, for the Pi 3B.** Build the X16 core for the Pi with `-flto`, as the PC build does. `emulator_loop` calls about ten
 small functions in other files after each instruction. Circle's `Rules.mk` links with `$(LD)` directly. How much time it
@@ -1004,10 +1035,20 @@ are 1,437,456 (Pi 4), 1,440,128 (Pi 4, `TIMING=1`), 1,409,632 (Pi 3B) and 947,16
 of the restart key below. `build/card-roms/x16bm.txt` has `rom=6502DOS.ROM`, `card=SD.IMG`,
 `card.X16.ROM=VERANDA.IMG` and `speed=10`.
 
-`build/X16.IMG` is the X16's standard SD card with XFMGR2 on it, 337,265,664 bytes. The standard card's files are
+`build/X16.IMG` is the X16's standard SD card with XFMGR2 and the programs of `samples/` on it, 337,265,664 bytes and
+4,610 files. `tools/mkx16card.py -xfmgr C:\dev\CmdrX16\dos_tools\XFMGR2\release\XFMGR-197.ZIP` makes it. 7-Zip finds
+no fault in it. It has 73,138,176 bytes free and the label `X16 CARD`. `build/X16.IMG.bak` has the same files and the
+label `6502DOS`; it is the one on the 8 GB card. `LOAD"/X16BM/SOUND.PRG"` loads one of the samples. The download
+stays as `build/sdcard-main.zip`, and `-zip` uses it again.
+
+The script asks whether to download Veranda. After a y, it adds the folders `VERANDA` and `DOCUMENTS` of
+Veranda's newest release and of its Shop programs, 156 files, and the image has 4,766 files and 64 MB free. `build/X16.IMG`
+is without them: for the tests, the X16 and Veranda each keep an image of their own. On a card with both, `DOS"CD:VERANDA"`, then `BOOT`, starts Veranda; no run of it from that card is done yet.
+
+The 32 GB SD card has the image from before the script. It has the same files without `/X16BM`. The standard card's files are
 `sdcard_root` of `github.com/cx16forum/sdcard` at `8a17146`, which has no releases. `C:\8bitProgramming\x16_sdcard` is a
 clone of it. XFMGR2 is build 197, from `C:\dev\CmdrX16\dos_tools\XFMGR2\release\XFMGR-197.ZIP`, laid out as its installer
-does it: `/XFMGR` and the launcher `/XT`. The image comes from the folder `build/x16-card` with
+does it: `/XFMGR` and the launcher `/XT`. That image comes from the folder `build/x16-card` with
 `tools/mksd.py build/x16-card build/X16.IMG --sectors-per-cluster 8 --clusters 81920`. 7-Zip reads every file back
 the same.
 

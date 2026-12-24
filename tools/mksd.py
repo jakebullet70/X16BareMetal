@@ -142,8 +142,10 @@ def dos_time(when):
 
 
 def make(folder, image, sectors_per_cluster=1, clusters=6016, date=None, extra=(), reserve=0,
-         root_clusters=1):
+         root_clusters=1, label="6502DOS"):
     """Write image from folder, with the files in extra in the root directory too.
+
+    label is the volume's name, up to 11 upper-case characters.
 
     The root directory takes at least root_clusters clusters. With reserve above 0, the files
     in extra go in a block of reserve clusters after the files of folder, and the FAT marks the
@@ -224,8 +226,8 @@ def make(folder, image, sectors_per_cluster=1, clusters=6016, date=None, extra=(
         struct.pack_into("<HBHBHHBHHHII", boot, 11, SECTOR, sectors_per_cluster, RESERVED,
                          FATS, 0, 0, 0xF8, 0, 32, 64, PARTITION_START, total)
         struct.pack_into("<IHHIHH", boot, 36, fat_sectors, 0, 0, 2, 1, 6)
-        struct.pack_into("<BBBI11s8s", boot, 64, 0x80, 0, 0x29, 0x16161616, b"6502DOS    ",
-                         b"FAT32   ")
+        struct.pack_into("<BBBI11s8s", boot, 64, 0x80, 0, 0x29, 0x16161616,
+                         label.ljust(11).encode("ascii"), b"FAT32   ")
         boot[510:512] = b"\x55\xAA"
         info = bytearray(SECTOR)
         struct.pack_into("<I", info, 0, 0x41615252)
