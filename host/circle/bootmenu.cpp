@@ -1,5 +1,5 @@
 // The boot menu: BootMenu. It lists the ROM files in the card's root and waits for a number key, or for R,
-// which receives files from the PC.
+// which receives files from the PC. A card with one ROM gets no list, only the wait for R.
 
 #include <string.h>
 #include <strings.h>
@@ -12,6 +12,7 @@
 #define MAX_ROMS 9		// One for each of the keys 1 to 9.
 #define NAME_SIZE 64
 #define SECONDS 10
+#define SECONDS_ONE_ROM 3
 
 // USB HID usages. The keys 1 to 9 follow each other, on the main keys and on the keypad.
 #define USAGE_R 0x15
@@ -67,31 +68,38 @@ char *
 BootMenu(CScreenDevice *screen, char *rom)
 {
 	unsigned count = find_roms();
-	if (count < 2)
+	if (count == 0)
 		return rom;
 
 	CString line;
-	print(screen, "\n\nBoot which ROM?\n\n");
-	for (unsigned i = 0; i < count; i++) {
-		line.Format("  %u  %s\n", i + 1, names[i]);
-		print(screen, line);
+	unsigned seconds = SECONDS_ONE_ROM;
+	// Both take rom and the seconds left. The escape clears the rest of the line, where the last count
+	// was longer.
+	const char *prompt = "\rPress R to receive files from the PC. Booting %s in %u s.\x1b[K";
+	print(screen, "\n\n");
+	if (count > 1) {
+		seconds = SECONDS;
+		prompt = "\rPress a number. Enter boots %s, and so does no key in %u s.\x1b[K";
+		print(screen, "Boot which ROM?\n\n");
+		for (unsigned i = 0; i < count; i++) {
+			line.Format("  %u  %s\n", i + 1, names[i]);
+			print(screen, line);
+		}
+		print(screen, "\n  R  Receive files from the PC\n\n");
 	}
-	print(screen, "\n  R  Receive files from the PC\n\n");
 
 	uint64_t start = host_micros();
 	unsigned shown = 0;
 	char *choice = 0;
 	while (!choice) {
 		unsigned gone = (unsigned)((host_micros() - start) / 1000000);
-		if (gone >= SECONDS) {
+		if (gone >= seconds) {
 			choice = rom;
 			break;
 		}
-		if (SECONDS - gone != shown) {
-			shown = SECONDS - gone;
-			// The escape clears the rest of the line, where the last count was longer.
-			line.Format("\rPress a number. Enter boots %s, and so does no key in %u s.\x1b[K",
-				rom, shown);
+		if (seconds - gone != shown) {
+			shown = seconds - gone;
+			line.Format(prompt, rom, shown);
 			print(screen, line);
 		}
 		u8 usage = InputUsage();

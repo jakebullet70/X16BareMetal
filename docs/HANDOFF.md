@@ -133,7 +133,7 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
   kernel passes it to the core as `-sdcard` and logs its name. `sound=` is `hdmi` or `jack`, and `hdmi` without
   it. The kernel passes it to the core as `-sound`. An unknown name, and a value that does not fit, is logged. `host/circle/x16bm.txt` is the copy for a new card. `CARD.BAT` never writes over
   the one on a card. The log goes to the serial port only once the first frame shows.
-- `host/circle/receive.cpp` is the boot menu's choice R. It starts Circle's scheduler and TCP/IP, gets an
+- `host/circle/receive.cpp` is the choice R at power on. It starts Circle's scheduler and TCP/IP, gets an
   address by DHCP under the name `x16bm`, shows it, and takes files on TCP port 6502. It uses the Pi's own
   Wi-Fi when the card has a `wpa_supplicant.conf`, else the Ethernet port. The Wi-Fi is Circle's `addon/wlan`
   with its WPA supplicant. It joins WPA2 networks, on 2.4 and 5 GHz, and logs each try to the screen. A
@@ -141,7 +141,8 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
   QEMU kernels leave it out: there the SD card is on the Wi-Fi chip's controller. A file goes to
   `RECEIVE.TMP` in the card's root, is read back and compared with the PC's CRC-32, and then gets its name.
   The file it replaces stays with `.bak` after its name, one generation. Escape restarts the Pi, but not while a file arrives. The only way out of this mode is a
-  restart. The menu, and R with it, shows only on a card with two or more `.ROM` files. Anyone on the network
+  restart. With two or more `.ROM` files on the card, R is in the boot menu. With one, the Pi shows "Press R to
+  receive files from the PC", waits 3 seconds and boots. Anyone on the network
   can send files while the mode is on. Without R, the scheduler and the network do not start.
 - **Trap.** A kernel whose `_end` is past `0x480000` stops before it has a screen. The limit is
   `KERNEL_MAX_SIZE`, 4 MB, in Circle's `Config.mk`. The largest kernels, with `TIMING=1`, end at `0x40A438`.
@@ -609,6 +610,7 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
 | The same ten builds, `vera_spi_step`, with test runs beside them | As for step 7 | 71.8 s for all |
 | The three PC builds, partial, one after the other, `vera_spi_step`, with two test builds beside them | `make -j8` for each | 23.4 s for all |
 | The same ten builds, `-abufs 16` | As for step 7 | 45.0 s for all |
+| The same ten builds, R with one ROM | As for step 7 | 62.4 s for all |
 | `build/VERANDA.IMG`, 162 files | The `mksd.py` command above | 0.4 s |
 | `build/X16.IMG`, 4,601 files, with its folder | `git archive`, then the `mksd.py` command in "Resume here" | 38.1 s |
 | `build/X16.IMG`, 4,610 files, with a download of 126 MB | `tools/mkx16card.py -xfmgr ZIP` | 54.7 s |
@@ -704,6 +706,12 @@ builds. Both ROMs are in scope.
 The user has no serial adapter.
 
 ## Resume here
+
+The wait for R on a card with one ROM is built, in `host/circle/bootmenu.cpp`. In QEMU, on a card with the files of the
+Beta 1 zip, the ROM is read 3.2 s after the mount without a key and right after Enter or 1. R shows the receive screen,
+and Escape there restarts. With two ROMs the menu's keys and its 10 seconds are as before. With no ROM the log says
+"Cannot open 6502DOS.ROM". It is not yet run on a Pi. The images are 1,440,288 (Pi 4), 1,442,960 (Pi 4, `TIMING=1`),
+1,412,464 (Pi 3B) and 950,000 (QEMU) bytes. The largest `_end` is `0x40C188`.
 
 PLAN phase 1, steps 10 to 12.5 pass and are committed. In step 12.1 the machine dump and the NVRAM
 are untested. In 12.2, `host_start` and `host_stop` replace `main.c`'s SDL hints, `SDL_Init` and

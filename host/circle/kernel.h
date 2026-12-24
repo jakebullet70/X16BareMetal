@@ -127,8 +127,9 @@ char *SettingSpeed(void);
 unsigned SettingKeyboard(void);
 
 // Lists the ROM files in the card's root on the screen and returns the path of the one picked, in
-// bootmenu.cpp. Without a key it returns rom after 10 seconds. With fewer than two ROM files it shows
-// nothing and returns rom. Call it before the core runs.
+// bootmenu.cpp. Without a key it returns rom after 10 seconds. With one ROM file it lists nothing, and
+// waits 3 seconds for R, which receives files, or Enter. With none it returns rom at once. Call it before
+// the core runs.
 char *BootMenu(CScreenDevice *screen, char *rom);
 
 // Takes files from the PC over the network and writes them to the card, in receive.cpp. Never returns: it

@@ -81,6 +81,9 @@ Keys
 
 Shift+Ctrl+R         Resets the X16.
 Shift+Ctrl+Escape    Restarts the Pi.
+R, at power on       Receives files from a PC over the network. The
+                     README on GitHub says how. Without a key the Pi
+                     boots after 3 seconds.
 
 
 Settings

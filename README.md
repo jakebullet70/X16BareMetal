@@ -78,11 +78,15 @@ card and every file you saved on it. A new `x16bm.txt` would replace your settin
 |---|---|
 | 1 to 9, in the boot menu | Boots that ROM |
 | Enter, in the boot menu | Boots the ROM that `rom=` names. So does no key for 10 seconds. |
-| R, in the boot menu | Receives files over the network |
+| R, at power on | Receives files over the network |
 | Shift+Ctrl+R | Resets the X16 |
 | Shift+Ctrl+Escape | Restarts the Pi |
 
-The boot menu shows when the card has two or more `.ROM` files.
+The boot menu shows when the card has two or more `.ROM` files. With one, the Pi waits 3 seconds for R and then boots
+that ROM. Enter boots it at once.
+
+0.1.0 Beta 1 has no wait for R. There a second `.ROM` file, such as a copy of `6502DOS.ROM` with the name `RECEIVE.ROM`,
+brings the boot menu, which has R.
 
 ## The SD card
 
@@ -137,7 +141,7 @@ network={
 
 To send files:
 
-1. Press R in the boot menu. The Pi shows its address.
+1. Press R at power on, in the boot menu or in the wait for R. The Pi shows its address.
 2. On the PC, run `SEND` with that address and the files:
 
 ```bat
