@@ -34,7 +34,8 @@ What works on the Pi 4:
 - A boot menu that picks the ROM
 - New files for the Pi's card over Wi-Fi
 
-USB gamepads are in the kernel and not yet tested on a real Pi.
+The USB joystick of THEC64 Mini works: up, down, left, right and two buttons. Other joysticks and gamepads are not
+yet tested on a real Pi.
 
 These parts of x16emu are left out: cartridges, the debugger, GIF and WAV recording, the host file system,
 MIDI and the serial port.

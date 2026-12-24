@@ -22,17 +22,17 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
   Wi-Fi chip's files are not in it. The kernel is the one of commit `3faafda` that runs on the Pi 4. The script
   stops when a file in `core/`, `host/` or `stub/` is newer than the kernel or not committed. `release/` holds
   `INSTALL.TXT` and the Plan 9 notice. `INSTALL.TXT` names the tag `v0.1.0-beta1`, which is on GitHub.
-  The zip is not published. `INSTALL.TXT` gives the screen mode for a screen that squeezes the picture.
+  The zip is on the releases page on GitHub, and its download is the same as the file here. `INSTALL.TXT` gives the screen mode for a screen that squeezes the picture.
 - The 8 GB card is the beta's test card: the zip's files and the stock ROM as `X16.ROM`. Its `config.txt` holds
   `hdmi_group=2` and `hdmi_mode=35` for the user's monitor. The release's mode, 1920 by 1080, starts on the
   Pi 4 and is squeezed there. It has `build/X16.IMG`, with `card.X16.ROM=X16.IMG` in its `x16bm.txt`, so the X16 has
   its own files and 6502DOS has `SD.IMG`. On the Pi 4 the picture in that mode is fine, and the X16 lists the files of
-  `X16.IMG`. The card's `X16.IMG` has the label `6502DOS`; the one in `build/` has `X16 CARD`. `DIR` in
+  `X16.IMG`. The card's `X16.IMG` has the label `X16 CARD`. `DIR` in
   6502DOS, Shift+Ctrl+Escape and the sound of `/X16BM/SOUND.PRG` pass too. The beta has no test left on the Pi 4.
 - `tools/mkx16card.py` makes `build/X16.IMG`, the X16's own card. It downloads the standard card from GitHub and
   adds the nine programs of `samples/` in `/X16BM`. `-xfmgr ZIP` adds XFMGR2.
 - The project is under the GPL-3.0, in `LICENSE`. `README.md` says how to install 0.1.0 Beta 1 from the releases page on
-  GitHub. The release is not there yet, so the push of this `README.md` goes with it.
+  GitHub.
 - `tools/mksd.py` is a copy from `C:\dev\6502DOS\tools`. It differs in one thing: `make` takes the volume's `label`,
   `6502DOS` by default. `tools/mkx16card.py` gives `X16 CARD`. `VERANDA.IMG` has the default.
 - `REF.BAT` runs the payload in the PC's x16emu R49 on a copy of the card, `build\REF.IMG`.
@@ -618,6 +618,11 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
 
 **The speed to use is 8 MHz**, a real X16's speed and the default of `speed=`. 10 MHz stays as an option.
 
+**To do: a drop folder for the X16's cards.** The user's own files go into an image with `tools/mksd.py` only, which needs
+Python and makes the whole image again. 7-Zip reads an image and cannot write one. With a folder `SD` for `SD.IMG` and `X16` for
+`X16.IMG` on the Pi's card, the Pi copies the files into the image when it starts. The plan is not written. A trap: `SD.IMG` has
+6016 clusters, and FatFs takes that for FAT16 and does not mount it.
+
 **To do: the X16's card in a USB card reader.** `card=USB` in `x16bm.txt` gives the X16 a real SD card in a reader on the
 Pi, in place of an image file. The X16's ROM has the FAT32 code, so `core/sdcard.c` needs only 512-byte sectors, by
 number: `x16seek`, `x16read`, `x16write` and `x16size`. Circle's `CUSBBulkOnlyMassStorageDevice` has `Seek`, `Read`, `Write`
@@ -1039,7 +1044,7 @@ of the restart key below. `build/card-roms/x16bm.txt` has `rom=6502DOS.ROM`, `ca
 `build/X16.IMG` is the X16's standard SD card with XFMGR2 and the programs of `samples/` on it, 337,265,664 bytes and
 4,610 files. `tools/mkx16card.py -xfmgr C:\dev\CmdrX16\dos_tools\XFMGR2\release\XFMGR-197.ZIP` makes it. 7-Zip finds
 no fault in it. It has 73,138,176 bytes free and the label `X16 CARD`. `build/X16.IMG.bak` has the same files and the
-label `6502DOS`; it is the one on the 8 GB card. `LOAD"/X16BM/SOUND.PRG"` loads one of the samples. The download
+label `6502DOS`. `LOAD"/X16BM/SOUND.PRG"` loads one of the samples. The download
 stays as `build/sdcard-main.zip`, and `-zip` uses it again.
 
 The script asks whether to download Veranda. After a y, it adds the folders `VERANDA` and `DOCUMENTS` of
@@ -1225,8 +1230,9 @@ In the menu, a number key and no key boot as before.
 
 On the Pi 4 without a network, R shows "Waiting for the network", and Escape restarts the Pi.
 
-PLAN phase 9, step 1 is built: the Pi kernels take USB gamepads. It passes in QEMU and is not yet run on a Pi
-or with a real pad. The images are 873,024 (Pi 4), 875,712 (Pi 4, `TIMING=1`), 853,504 (Pi 3B) and 843,968
+PLAN phase 9, step 1 is built: the Pi kernels take USB gamepads. It passes in QEMU. On the
+Pi 4 the USB joystick of THEC64 Mini works: up, down, left, right and two buttons. The table in `joystick.cpp` has no
+row for it. The user's own pad, below, is not yet run on a Pi. The images are 873,024 (Pi 4), 875,712 (Pi 4, `TIMING=1`), 853,504 (Pi 3B) and 843,968
 (QEMU) bytes. All ten kernels have it.
 
 `samples/GAMEPAD.BAS` tests the pads. It draws a pad for ports 1 and 2 and for the keyboard joystick, `JOY(0)`.
