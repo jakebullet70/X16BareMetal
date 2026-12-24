@@ -11,3 +11,7 @@ rom=6502DOS.ROM
 # the X16 uses SD.IMG.
 card=SD.IMG
 # card=GAMES.IMG
+
+# Where the sound comes out: hdmi, or jack for the Pi's headphone jack. Without this line it is hdmi.
+sound=hdmi
+# sound=jack

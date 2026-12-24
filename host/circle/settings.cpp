@@ -15,6 +15,7 @@ static const char from[] = "settings";
 
 static char rom[VALUE_SIZE] = DEFAULT_ROM;
 static char card[VALUE_SIZE] = DEFAULT_CARD;
+static char sound[] = "hdmi";		// Or jack, which is as long.
 
 // Removes the spaces and line ends around text.
 static char *
@@ -35,6 +36,8 @@ set(const char *name, const char *value)
 		strcpy(rom, value);
 	else if (strcmp(name, "card") == 0 && *value && strlen(value) < sizeof card)
 		strcpy(card, value);
+	else if (strcmp(name, "sound") == 0 && (strcmp(value, "hdmi") == 0 || strcmp(value, "jack") == 0))
+		strcpy(sound, value);
 	else
 		CLogger::Get()->Write(from, LogWarning, "%s: cannot use %s=%s", SETTINGS_PATH, name,
 			value);
@@ -90,4 +93,10 @@ char *
 SettingCard(void)
 {
 	return card;
+}
+
+char *
+SettingSound(void)
+{
+	return sound;
 }

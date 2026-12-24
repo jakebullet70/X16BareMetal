@@ -124,7 +124,10 @@ CKernel::Run(void)
 	static char card_option[] = "-sdcard";
 	char *card = SettingCard();
 	m_logger.Write(from, LogNotice, "The X16's card is %s", card);
-	char *argv[] = { name, rom_option, rom, card_option, card, nvram_option, nvram, 0 };
+	// host_audio_open, in audio.cpp, gets this option's value.
+	static char sound_option[] = "-sound";
+	char *argv[] = { name, rom_option, rom, card_option, card, sound_option, SettingSound(),
+		nvram_option, nvram, 0 };
 	atexit(finish);
 	int status = x16_main(sizeof argv / sizeof *argv - 1, argv);
 	m_logger.Write(from, LogNotice, "The core returned %d", status);

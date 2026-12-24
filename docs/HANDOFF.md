@@ -110,7 +110,8 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
 - `host/circle/settings.cpp` reads `x16bm.txt` on the card, one `name=value` a line. `rom=` names the ROM
   file to boot. Without the file, or when the ROM does not open, the X16 boots `6502DOS.ROM`. `card=` names the
   image file that is the X16's card. Without it, or when the image does not open, the X16 uses `SD.IMG`. The
-  kernel passes it to the core as `-sdcard` and logs its name. An unknown name is logged. `host/circle/x16bm.txt` is the copy for a new card. `CARD.BAT` never writes over
+  kernel passes it to the core as `-sdcard` and logs its name. `sound=` is `hdmi` or `jack`, and `hdmi` without
+  it. The kernel passes it to the core as `-sound`. An unknown name, and a value that does not fit, is logged. `host/circle/x16bm.txt` is the copy for a new card. `CARD.BAT` never writes over
   the one on a card. The log goes to the serial port only once the first frame shows.
 - `host/circle/receive.cpp` is the boot menu's choice R. It starts Circle's scheduler and TCP/IP, gets an
   address by DHCP under the name `x16bm`, shows it, and takes files on TCP port 6502. It uses the Pi's own
@@ -123,7 +124,7 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
   restart. The menu, and R with it, shows only on a card with two or more `.ROM` files. Anyone on the network
   can send files while the mode is on. Without R, the scheduler and the network do not start.
 - **Trap.** A kernel whose `_end` is past `0x480000` stops before it has a screen. The limit is
-  `KERNEL_MAX_SIZE`, 4 MB, in Circle's `Config.mk`. The largest kernel, `NOYM=1 TIMING=1`, ends at `0x408838`.
+  `KERNEL_MAX_SIZE`, 4 MB, in Circle's `Config.mk`. The largest kernels, with `TIMING=1`, end at `0x40A3F8`.
 - `SEND.BAT ADDRESS FILE...` sends files to that mode with `tools/send.py`. They go to the card's root under
   their own names. The Pi restarts after the last one. It does not send an `SD.IMG`: the one on the card holds
   the user's files. The PC opens the connection, so the Windows firewall needs no rule. TFTP answers from
@@ -192,14 +193,15 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
   PC `host_reboot` returns false, and the X16 resets. The stock ROM and 6502DOS do not send that command.
 - `host/circle/stubs.cpp` holds the other `host_*` calls. `host_ask_reset` logs its message and
   returns false. The rest do nothing. `host_start` and `host_init` return true.
-- `host/circle/audio.cpp` holds the audio calls, over Circle's `CHDMISoundBaseDevice` at 48,000 Hz.
-  The core resamples to that rate. A ring of 2,048 stereo samples lies between `host_audio_write` and
+- `host/circle/audio.cpp` holds the audio calls, over Circle's `CHDMISoundBaseDevice` at 48,000 Hz or, with
+  `sound=jack`, its `CPWMSoundBaseDevice` at the X16's 48,828 Hz. The core resamples to the HDMI rate. At the
+  jack's rate it resamples only the YM2151. The jack has 2,560 levels on the Pi 4, about 11 bits. A ring of 2,048 stereo samples lies between `host_audio_write` and
   `GetChunk`, which runs in an interrupt on core 0 every 8 ms. The ring plays silence until it is
   half full, and again after it runs dry. When it overflows, the oldest samples go. Without HDMI
   sound the X16 runs silent. `hdmi_drive=2` in both config files picks HDMI mode, which the driver
   needs. The kernel links `lib/sound/libsound.a`. `host_audio_open` calls `host_draw_start` before it
   starts the driver.
-- **Trap.** Circle's HDMI driver tells its two chunks apart by counting its interrupts. When core 0 keeps
+- **Trap.** Circle's HDMI and jack drivers tell their two chunks apart by counting interrupts. When core 0 keeps
   interrupts off for longer than 8 ms, one can get lost. From then on `GetChunk` fills the chunk that is
   playing, and the sound has a quiet buzz, 125 times a second, until the Pi restarts. A write to Circle's
   screen device keeps interrupts off, so do not write to it once the sound runs.
@@ -559,6 +561,7 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
 | The same ten builds, country message | As for step 7 | 41.7 s for all |
 | The same ten builds, hard reboot | As for step 7 | 40.3 s for all |
 | The same ten builds, `card=` | As for step 7 | 43.9 s for all |
+| The same ten builds, `sound=` | As for step 7 | 55.8 s for all, the first build of the day |
 | `build/x16bm.exe`, `build/x16bm-draw.exe` and `build/x16bm-check.exe`, partial, one after the other, hard reboot | `make -j8` for each | 21.9 s for all |
 
 ## Open questions
@@ -876,14 +879,37 @@ card, and `POWEROFF` in the stock ROM ends with "Safe to turn off the Pi". The t
 frames are the same in the normal build, `DRAW=1`, `CHECK=1`, the threaded build and a queue of 64
 messages, for 8 runs of random VERA writes, `SPRITES`, `MUSIC`, raster effects and sprite collisions.
 
+PLAN phase 10, step 1 has its third setting: `sound=` in `x16bm.txt` picks HDMI or the headphone jack, which is
+also PLAN phase 8, step 4. The jack works on the Pi 4. The images are 1,435,056 (Pi 4), 1,437,808 (Pi 4,
+`TIMING=1`), 1,407,296 (Pi 3B) and 946,816 (QEMU) bytes. `build/card-sound/x16bm.txt` has `sound=jack` and
+`card=SD.IMG`. The 32 GB SD card has the kernel, the one from before as `kernel8-rpi4.img.bak`, `x16bm.txt` with
+`sound=hdmi`, and the jack's settings as `x16bm.txt.bak`.
+
+Speakers in the jack crackle while the Pi restarts, with `sound=jack` and with `sound=hdmi`. With `sound=hdmi` the
+kernel does not touch the jack's pins. The noise stops before the first text on the screen. `gpio=40,41=op,dl` in
+`config.txt` does not help. The 32 GB card's `config.txt` still has that line, and `config.txt.bak` is the one
+without it. `host/circle/config.txt` does not have the line.
+
+When the Pi gets power, the jack is quiet. The likely cause is the Pi 4's boot EEPROM. `rpi-eeprom-update` says that
+its SPI pins are shared with the analog audio. A Raspberry Pi engineer writes that without the audio's power regulator
+turned off, there is noise when the ROM reads the EEPROM (`github.com/raspberrypi/firmware/issues/1443`).
+
+Linux sends the firmware the mailbox tag `RPI_FIRMWARE_NOTIFY_REBOOT`, `0x00030048`, with no payload, before each
+restart. Circle has no name for the tag, and the kernel does not send it. No page says that the tag turns the regulator
+off. The kernel restarts the Pi in `kernel.cpp` and in `receive.cpp`.
+
+The tests still open, on the Pi 4:
+
+- With `sound=hdmi`, `BEEP` in 6502DOS, and `SOUND` and `MUSIC` in the X16's BASIC, play over HDMI as before.
+- On a `TIMING=1` kernel with `sound=jack`, `gaps` stays at 0.
+
 PLAN phase 10, step 1 has its second setting: `card=` in `x16bm.txt` names the X16's card image. It works
 on the Pi 4. The images are 1,427,984 (Pi 4), 1,430,656 (Pi 4, `TIMING=1`), 1,398,160 (Pi 3B) and 937,680
-(QEMU) bytes. The speed, the sound output and the keyboard layout of that step have no setting yet.
+(QEMU) bytes. The speed and the keyboard layout of that step have no setting yet.
 
 `build/card-test` holds two files for the test. `TEST.IMG` is `SD-2026-12-23-g.IMG` with `RESTART.COM` in `SYS`,
 and `RESTART.PRG` and `GAMEPAD.PRG` in `X16`. `x16bm.txt` has `card=TEST.IMG`. The 32 GB SD card
-has this Pi 4 kernel, `TEST.IMG`, and an `x16bm.txt` with `card=SD.IMG`. Its settings from before are in
-`x16bm.txt.bak`.
+has `TEST.IMG` too. Its settings from before the test are in `x16bm.txt.bak`.
 
 On the Pi 4, with `card=TEST.IMG`, `RESTART` in 6502DOS and `RESTART.PRG` in the X16's BASIC each bring the boot
 menu back. The card's own `SD.IMG` holds the two now too. `build/card-backup/SD-2026-12-24.IMG` is that image from
@@ -896,8 +922,7 @@ The tests still open, on the Pi 4:
 
 PLAN phase 10a, step 3 is built: Shift+Ctrl+Escape and the X16's hard reboot restart the Pi,
 and R says what to do about a country code that the Wi-Fi chip does not know. The images are 1,427,824 (Pi 4),
-1,430,512 (Pi 4, `TIMING=1`), 1,397,952 (Pi 3B) and 937,472 (QEMU) bytes. The 32 GB SD card has this
-Pi 4 kernel as `kernel8-rpi4.img.bak`.
+1,430,512 (Pi 4, `TIMING=1`), 1,397,952 (Pi 3B) and 937,472 (QEMU) bytes.
 
 `samples/RESTART.BAS` sends the hard reboot from BASIC. `RESTART.COM` for 6502DOS does the same. It is in
 `C:\dev\6502DOS\src\dos\RESTART.UXB` and `C:\dev\6502DOS\card\sys\RESTART.COM`, 1,165 bytes. It does not count
