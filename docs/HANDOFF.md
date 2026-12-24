@@ -751,8 +751,11 @@ that arrive over the network do too.
   to a card that has none.
 - `build/drop-test/drop4_test.py ZIP` tests the zip's image, in 18 s: 7-Zip finds the same files as in the old one, 6502DOS writes on
   both in x16emu with `CHKDSK` 0, and the QEMU kernel moves a folder `SD` into it. 6502DOS starts on it in QEMU.
-- To do: 6502DOS on that image on the Pi 4. `build/drop-test/step4/pi` has the files for the card: `SD.IMG` and the folder `SD`
-  with `DROPTEST.CMD`, which prints "THE DROP FOLDER WORKS!". Then step 5, the texts.
+- 6502DOS works on that image on the Pi 4, by the user's report. `CHKDSK` stands still for about 6 s on it before it prints its
+  result. That is item F36 in `C:\dev\6502DOS\docs\TODO.md`.
+- The 32 GB card has the kernel of commit `71b79e3`, `build/card-speed8/x16bm.txt`, and that image as `DOS64.IMG`, which no setting
+  names. The 64 MB took 66.9 s over Wi-Fi, saved and checked. The user's own `SD.IMG` on that card is not changed.
+- To do: step 5, the texts.
 
 `sd-tools` is built up to step 6 of `docs/SDTOOLS.md`: the image part, the downloads, the switches, the window, `SDTOOLS.EXE`
 with its zip, and the texts. All 22 tests of `sd-tools/tests.py` pass, with the script and with the exe from the unpacked zip.
