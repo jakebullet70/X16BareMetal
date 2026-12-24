@@ -7,6 +7,9 @@ The emulator is [x16emu](https://github.com/X16Community/x16-emulator) from the 
 [Circle](https://github.com/rsta2/circle), a bare metal library for the Raspberry Pi. The model is
 [BMC64](https://github.com/randyrossi/bmc64), which does the same for the Commodore 64.
 
+The standard system is [6502DOS](https://github.com/jakebullet70/6502DOS), a replacement ROM operating system for
+the X16. It comes with the emulator and starts at power on. The stock X16 ROM works too.
+
 This is an independent project. It is not an official Commander X16 or X16 Community project.
 
 ## Status
@@ -20,7 +23,8 @@ The first beta, 0.1.0 Beta 1, is for the Raspberry Pi 4. "Install" says how to p
 
 What works on the Pi 4:
 
-- The stock X16 ROM, 6502DOS and the [Veranda](https://github.com/veranda-x16/veranda) desktop
+- [6502DOS](https://github.com/jakebullet70/6502DOS), the stock X16 ROM and the
+  [Veranda](https://github.com/veranda-x16/veranda) desktop
 - VERA graphics over HDMI
 - PSG, PCM and YM2151 sound, over HDMI or the headphone jack
 - USB keyboard and mouse
