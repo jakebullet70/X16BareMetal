@@ -89,13 +89,16 @@ RestartPi(void)
 }
 
 // Runs from exit, which the core calls when the X16 powers off. The core has closed the X16's
-// card by then. Core 1 still runs and draws the line. The Pi has no power switch of its own.
+// card by then. Core 1 still runs and draws the line. The Pi has no power switch of its own, so it
+// waits here for the power to go or for Shift+Ctrl+Escape.
 static void
 finish(void)
 {
 	ClockSave();
 	CLogger::Get()->Write(from, LogNotice, "Safe to turn off the Pi");
-	VideoStatus("Safe to turn off the Pi");
+	VideoStatus("Safe to turn off the Pi. Shift+Ctrl+Escape restarts it.");
+	InputWaitRestart();
+	RestartPi();
 }
 
 void
@@ -140,7 +143,7 @@ CKernel::Run(void)
 	static char nvram[] = "NVRAM.BIN";
 	static char rom_option[] = "-rom";
 	static char card_option[] = "-sdcard";
-	char *card = SettingCard();
+	char *card = SettingCard(rom);
 	m_logger.Write(from, LogNotice, "The X16's card is %s", card);
 	// host_audio_open, in audio.cpp, gets this option's value.
 	static char sound_option[] = "-sound";

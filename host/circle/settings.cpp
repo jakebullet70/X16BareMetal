@@ -4,6 +4,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 #include <circle/logger.h>
 #include "kernel.h"
 
@@ -11,6 +12,8 @@
 #define DEFAULT_ROM "6502DOS.ROM"
 #define DEFAULT_CARD "SD.IMG"
 #define VALUE_SIZE 128
+#define ROM_CARD "card."
+#define MAX_ROM_CARDS 9		// One for each ROM that the boot menu lists.
 
 // The X16's fastest CPU clock, in MHz.
 //
@@ -25,6 +28,13 @@ static char rom[VALUE_SIZE] = DEFAULT_ROM;
 static char card[VALUE_SIZE] = DEFAULT_CARD;
 static char sound[] = "hdmi";		// Or jack, which is as long.
 static char speed[3] = "8";		// In MHz, two digits at most.
+
+// The ROMs with a card image of their own, from lines such as card.X16.ROM=GAMES.IMG.
+static struct {
+	char rom[VALUE_SIZE];
+	char card[VALUE_SIZE];
+} rom_cards[MAX_ROM_CARDS];
+static unsigned rom_card_count;
 
 // Removes the spaces and line ends around text.
 static char *
@@ -47,6 +57,31 @@ is_speed(const char *value)
 	return !*end && number >= 1 && number <= MAX_SPEED;
 }
 
+// Returns the place of name in rom_cards, or rom_card_count when it is not there. Upper and lower case are
+// the same, as on the card.
+static unsigned
+find_rom_card(const char *name)
+{
+	unsigned i = 0;
+	while (i < rom_card_count && strcasecmp(rom_cards[i].rom, name) != 0)
+		i++;
+	return i;
+}
+
+// Gives the ROM called name its own card image. Returns false when it cannot.
+static bool
+set_rom_card(const char *name, const char *value)
+{
+	unsigned i = find_rom_card(name);
+	if (!*name || strlen(name) >= VALUE_SIZE || !*value || strlen(value) >= VALUE_SIZE || i == MAX_ROM_CARDS)
+		return false;
+	strcpy(rom_cards[i].rom, name);
+	strcpy(rom_cards[i].card, value);
+	if (i == rom_card_count)
+		rom_card_count++;
+	return true;
+}
+
 static void
 set(const char *name, const char *value)
 {
@@ -54,6 +89,8 @@ set(const char *name, const char *value)
 		strcpy(rom, value);
 	else if (strcmp(name, "card") == 0 && *value && strlen(value) < sizeof card)
 		strcpy(card, value);
+	else if (strncmp(name, ROM_CARD, strlen(ROM_CARD)) == 0 && set_rom_card(name + strlen(ROM_CARD), value))
+		return;
 	else if (strcmp(name, "sound") == 0 && (strcmp(value, "hdmi") == 0 || strcmp(value, "jack") == 0))
 		strcpy(sound, value);
 	else if (strcmp(name, "speed") == 0 && strlen(value) < sizeof speed && is_speed(value))
@@ -101,6 +138,8 @@ SettingsLoad(void)
 	// The core ends when its ROM does not open, and runs with no card when the image does not.
 	fall_back(rom, DEFAULT_ROM);
 	fall_back(card, DEFAULT_CARD);
+	for (unsigned i = 0; i < rom_card_count; i++)
+		fall_back(rom_cards[i].card, card);
 }
 
 char *
@@ -110,9 +149,10 @@ SettingRom(void)
 }
 
 char *
-SettingCard(void)
+SettingCard(const char *rom)
 {
-	return card;
+	unsigned i = find_rom_card(rom);
+	return i < rom_card_count ? rom_cards[i].card : card;
 }
 
 char *

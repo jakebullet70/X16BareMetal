@@ -11,7 +11,7 @@
 //
 // Shift+Ctrl+R resets the machine, as in host/sdl/events.c. Shift+Ctrl+Escape ends the core, and the kernel
 // then restarts the Pi. POKE $9FB7,1 turns both off. The X16's hard reboot, I2CPOKE $42,1,1, restarts the Pi
-// too.
+// too. After the X16 powers off, InputWaitRestart takes Shift+Ctrl+Escape.
 
 #include <string.h>
 #include <circle/input/mouse.h>
@@ -272,6 +272,24 @@ bool
 InputRestart(void)
 {
 	return restart;
+}
+
+void
+InputWaitRestart(void)
+{
+	Report held = {};
+
+	disable_emu_cmd_keys = false;
+	for (;;) {
+		find_devices();
+		Report r;
+		while (next_report(&r)) {
+			if (command_pressed(held, r, USAGE_ESCAPE))
+				return;
+			held = r;
+		}
+		CTimer::SimpleMsDelay(10);
+	}
 }
 
 bool

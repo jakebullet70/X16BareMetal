@@ -529,7 +529,11 @@ emu_write(uint8_t reg, uint8_t value)
 		case 4: save_on_exit = v; break;
 		case 5: emu_recorder_set((gif_recorder_command_t) value); break;
 		case 6: wav_recorder_set((wav_recorder_command_t) value); break;
-		case 7: disable_emu_cmd_keys = v; break;
+		case 7:
+			// X16BM: only 0 and 1 count. A program that looks for a UART writes $55 to the scratch
+			// register of each I/O slot, and this is the one of the slot at $9FB0.
+			if (value <= 1) disable_emu_cmd_keys = v;
+			break;
 		case 8: clock_base = clockticks6502; break;
 		case 9: printf("User debug 1: $%02x\n", value); fflush(stdout); break;
 		case 10: printf("User debug 2: $%02x\n", value); fflush(stdout); break;

@@ -186,9 +186,14 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
   Shift and a Ctrl held, and does not send the R. A held R resets once. `POKE $9FB7,1` turns the
   reset key off. After a power off the core has ended, so the key does nothing. On the PC,
   `host/sdl/events.c` handles it.
+- **Trap.** `$9FB7` is also the scratch register of a UART at `$9FB0`. A program that looks for a network card
+  writes `$55` there, as Veranda's `ser_at` does from About this X16, Term and the internet programs. `emu_write` in
+  `core/memory.c` takes only 0 and 1 there. A reset of the X16 does not change the switch.
 - Shift+Ctrl+Escape restarts the Pi, which shows the boot menu again. `host_poll` returns false, the core
   closes `SD.IMG` and returns, and `CKernel::Run` saves the clock and calls `reboot`. A write that the X16 has
   not finished stays unfinished on its card. `POKE $9FB7,1` turns this key off too. The PC has no such key.
+  After a power off, `finish` in `kernel.cpp` waits in `InputWaitRestart` for the key and restarts the Pi. The
+  switch at `$9FB7` does not count there.
 - The X16's hard reboot, `I2CPOKE $42,1,1`, does the same through `host_reboot`, which `smc.c` calls. On the
   PC `host_reboot` returns false, and the X16 resets. The stock ROM and 6502DOS do not send that command.
 - `host/circle/stubs.cpp` holds the other `host_*` calls. `host_ask_reset` logs its message and
@@ -569,6 +574,9 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
 | The same ten builds, restart message | As for step 7 | 42.5 s for all |
 | The same ten builds, `speed=` | As for step 7 | 44.1 s for all |
 | `build/x16bm.exe`, `build/x16bm-draw.exe` and `build/x16bm-check.exe`, partial, one after the other, hard reboot | `make -j8` for each | 21.9 s for all |
+| The same ten builds, restart key fixes | As for step 7 | 46.7 s for all |
+| The three PC builds, partial, one after the other, `$9FB7` fix | `make -j8` for each | 27.0 s for all |
+| The same ten builds, a card for each ROM | As for step 7 | 44.2 s for all |
 | `build/VERANDA.IMG`, 162 files | The `mksd.py` command above | 0.4 s |
 
 ## Open questions
@@ -764,7 +772,7 @@ and `gaps` stays at 0 at full speed.
 `C:\dev\6502DOS\card\sys\SHUTDOWN.COM`, 1,670 bytes. It counts
 down 30 seconds first, and any key stops it. `-NOW` does not count. It powers off the X16
 through the SMC. The core then closes `SD.IMG` and calls `exit`. `finish` in `host/circle/kernel.cpp`
-runs from `exit` and writes "Safe to turn off the Pi" on the status line and in the log. On a
+runs from `exit` and writes "Safe to turn off the Pi. Shift+Ctrl+Escape restarts it." on the status line. On a
 `TIMING=1` kernel the timing numbers follow it. The last picture stays on the screen.
 
 On the Pi 4 the version before the countdown shut down, and a saved file was still there after the
@@ -897,6 +905,43 @@ card of `docs/NETWORK.md`, which the core does not have. The tests still to do:
 - On the Pi 4, a program from `/VERANDA/APPS`, one with sound, and Veranda > Shut down... In BASIC, `DOS"CD:VERANDA"`,
   then `BOOT`. On a `TIMING=1` kernel, the speed stays at 100% and `gaps` at 0.
 
+`x16bm.txt` can give a ROM a card image of its own: `card.X16.ROM=VERANDA.IMG` is the card when the X16 boots
+`X16.ROM`. Every other ROM uses `card=`, and so does this one when its image does not open. Up to 9 ROMs can have such
+a line. `SettingCard` in `host/circle/settings.cpp` takes the ROM and returns its card. It works on the Pi 4 for `VERANDA.ROM`. The images
+are 1,437,456 (Pi 4), 1,440,128 (Pi 4, `TIMING=1`), 1,409,632 (Pi 3B) and 947,168 (QEMU) bytes, and hold the two fixes
+of the restart key below. `build/card-roms/x16bm.txt` has `rom=6502DOS.ROM`, `card=SD.IMG`,
+`card.X16.ROM=VERANDA.IMG` and `speed=10`. The 32 GB SD card has the kernel, sent over Wi-Fi. Its
+`kernel8-rpi4.img.bak` is the kernel with the two fixes and no `card.` lines, and its `x16bm.txt.bak` is
+`build/card-roms/x16bm.txt`.
+
+A copy of a ROM under another name is one more line in the boot menu, with a card of its own. `build/card-menu` holds
+`VERANDA.ROM`, a copy of `X16.ROM`, and an `x16bm.txt` with `card=SD.IMG` and `card.VERANDA.ROM=VERANDA.IMG`. The menu
+then has 6502DOS, X16 and Veranda. The 32 GB SD card has the two files, sent over Wi-Fi. Veranda starts by itself when the
+image's top folder has Veranda's `AUTOBOOT.X16`. Veranda writes that file: in Preferences, the button on the row
+"Desktop, at power on" set to Veranda, Save, then close Preferences. The same file from BASIC is the program
+`10 DOS"CD:/VERANDA":BOOT`, saved in the top folder as `AUTOBOOT.X16`. The stock ROM loads
+`AUTOBOOT.X16` at each start and goes to BASIC when the load fails. On the Pi 4, `VERANDA.ROM` in the boot menu starts
+Veranda's desktop with nothing typed.
+
+**Trap.** 6502DOS on a card image without `C:\sys\ROMSHELL.COM` stops with "Cannot run C:\sys\ROMSHELL.COM".
+`VERANDA.IMG` does not have the file.
+
+The tests still open, on the Pi 4, with that kernel and `build/card-menu/x16bm.txt`:
+
+- `6502DOS.ROM` in the boot menu gives the shell, and `DIR` lists the files of `SD.IMG`.
+- `X16.ROM` in the boot menu gives BASIC, and `DOS"$"` lists the files of `SD.IMG`.
+
+The restart key has two fixes, built and not yet run: the trap about `$9FB7` above, and Shift+Ctrl+Escape after a power
+off. The images are 1,437,328 (Pi 4), 1,440,016 (Pi 4, `TIMING=1`), 1,407,456 (Pi 3B) and 946,976 (QEMU) bytes. The
+tests, on the Pi 4:
+
+- In Veranda, open About this X16 and close it. Shift+Ctrl+R restarts the X16. After the same in a new start of
+  Veranda, Shift+Ctrl+Escape restarts the Pi.
+- Veranda > Shut down... shows the line about Shift+Ctrl+Escape above the frame, and the key restarts the Pi.
+
+With the `speed=` kernel, after Veranda, the user reports that Shift+Ctrl+Escape does nothing and that the boot menu
+reads no key. The user found the cause of the second: a wireless mouse. Without that fault the menu reads keys.
+
 PLAN phase 10, step 1 has its fourth setting: `speed=` in `x16bm.txt` is the speed of the X16's CPU in MHz, a whole
 number from 1 to 10. The kernel gives it to the core as `-mhz`. It runs on the Pi 4. The images are 1,437,232
 (Pi 4), 1,439,920 (Pi 4, `TIMING=1`), 1,407,360 (Pi 3B) and 946,944 (QEMU) bytes. The keyboard layout of that step has
@@ -910,10 +955,9 @@ that waits, and 6502DOS's writes wait. `MAX_SPEED` in `host/circle/settings.cpp`
 At 8 MHz `MUSIC` gives `cpu` 11.1 and `snd` 1.0. By that, 10 MHz takes about 14.9 ms of the 16.7 ms in a frame. This is
 an estimate.
 
-The 32 GB SD card has the kernel, `VERANDA.IMG` and `build/card-veranda/x16bm.txt`, which has `rom=X16.ROM`,
-`card=VERANDA.IMG` and `speed=10`. `x16bm.txt.bak` is `build/card-speed/x16bm.txt`, with `rom=6502DOS.ROM`,
-`card=TEST.IMG` and `speed=10`. `kernel8-rpi4.img.bak` is the kernel from before. `tools/send.py` took 49.0 s for
-`VERANDA.IMG`.
+The 32 GB SD card has `VERANDA.IMG`. `build/card-veranda/x16bm.txt` has `rom=X16.ROM`, `card=VERANDA.IMG` and
+`speed=10`. `build/card-speed/x16bm.txt` has `rom=6502DOS.ROM`, `card=TEST.IMG` and `speed=10`. `tools/send.py` took
+49.0 s for `VERANDA.IMG`.
 
 On the Pi 4 with `speed=10`, `MUSIC` sounds clean, and the line above the frame is "Commander X16" with no percentage.
 The boot text "The X16 runs at 10 MHz" gives way to the X16's picture too fast to read.

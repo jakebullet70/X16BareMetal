@@ -94,6 +94,10 @@ u8 InputUsage(void);
 // Returns true when Shift+Ctrl+Escape or the X16's hard reboot ended the core. The Pi then restarts.
 bool InputRestart(void);
 
+// Returns when Shift+Ctrl+Escape goes down, also when the X16 turned that key off. Call it on core 0, after
+// the core has ended.
+void InputWaitRestart(void);
+
 // Tells the firmware that the Pi is about to restart, and restarts it, in kernel.cpp. Call it on core 0,
 // before the core runs or after it has ended.
 void RestartPi(void) NORETURN;
@@ -109,8 +113,9 @@ void SettingsLoad(void);
 // Returns the path of the ROM to boot.
 char *SettingRom(void);
 
-// Returns the path of the image file that is the X16's card.
-char *SettingCard(void);
+// Returns the path of the image file that is the X16's card when it boots rom: the one that rom has of
+// its own, or the one for every other ROM.
+char *SettingCard(const char *rom);
 
 // Returns the sound output, hdmi or jack.
 char *SettingSound(void);

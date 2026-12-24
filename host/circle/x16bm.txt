@@ -12,6 +12,10 @@ rom=6502DOS.ROM
 card=SD.IMG
 # card=GAMES.IMG
 
+# A card for one ROM only: card. and the ROM's file name, then the image file. When the X16 boots that ROM it
+# uses this card. Every other ROM uses card= above, and so does this one when the file is not there.
+# card.X16.ROM=GAMES.IMG
+
 # Where the sound comes out: hdmi, or jack for the Pi's headphone jack. Without this line it is hdmi.
 sound=hdmi
 # sound=jack
