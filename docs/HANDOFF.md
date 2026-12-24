@@ -622,10 +622,13 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
 
 **The speed to use is 8 MHz**, a real X16's speed and the default of `speed=`. 10 MHz stays as an option.
 
-**To do: a drop folder for the X16's cards.** The user's own files go into an image with `tools/mksd.py` only, which needs
-Python and makes the whole image again. 7-Zip reads an image and cannot write one. With a folder `SD` for `SD.IMG` and `X16` for
-`X16.IMG` on the Pi's card, the Pi copies the files into the image when it starts. `docs/DROP.md` is the plan, for 0.1.0 Beta 2.
-No step of it is built.
+**To do: `sd-tools`, for 0.1.0 Beta 2.** The user's own files go into an image with `tools/mksd.py` only, which needs Python and
+makes the whole image again. 7-Zip reads an image and cannot write one. `sd-tools` is a PC program with a window, in a zip of its
+own. It makes an image from what the user picks, or adds files to one. `docs/SDTOOLS.md` is the plan. No step of it is built.
+The zip for the Pi gets no `X16.IMG`.
+
+**On hold: a drop folder for the X16's cards.** With a folder `SD` for `SD.IMG` on the Pi's card, the Pi copies the files into the
+image when it starts. `docs/DROP.md` is the plan. No step of it is built.
 
 **To do: the X16's card in a USB card reader.** `card=USB` in `x16bm.txt` gives the X16 a real SD card in a reader on the
 Pi, in place of an image file. The X16's ROM has the FAT32 code, so `core/sdcard.c` needs only 512-byte sectors, by

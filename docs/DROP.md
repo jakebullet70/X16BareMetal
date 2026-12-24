@@ -1,6 +1,6 @@
 # The drop folder
 
-A plan for beta 2. Nothing here is built.
+A plan, on hold. `sd-tools`, in `docs/SDTOOLS.md`, comes first. Nothing here is built.
 
 The user copies files into a folder on the Pi's card, in any PC or Mac. When the Pi starts, it copies them into the X16's
 card image. No program on the PC is needed.
@@ -45,8 +45,7 @@ To get files out of an image, open it with 7-Zip on a PC. That works today.
 | 2 | The copy, the reading back and the deleting. | QEMU: folders, long names, a full image, a file that is there already, no image, a small image. The image is then read on the PC with `mksd.py` and 7-Zip. |
 | 3 | The speed. | The Pi 4, with a file of 1 MB and with 100 small ones |
 | 4 | A bigger `SD.IMG` in the zip, with the same files: 66,000 clusters, 35 MB, 32 MB more room. The zip grows by about 34 KB. | 6502DOS on the PC and on the Pi 4 |
-| 5 | A small `X16.IMG` in the zip, with the 9 programs of `samples/` and XFMGR2, and `card.X16.ROM=X16.IMG` in its `x16bm.txt`. | The Pi 4 |
-| 6 | The texts: the drop folder in `INSTALL.TXT` and `README.md`, and Veranda's steps without Python. | The user |
+| 5 | The texts: the drop folder in `INSTALL.TXT` and `README.md`. | The user |
 
 ## Open
 
