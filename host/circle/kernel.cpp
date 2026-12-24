@@ -119,6 +119,7 @@ CKernel::Run(void)
 
 	// newlib's fopen reaches the card through FatFs. It takes a path with no drive on SD:.
 	SettingsLoad();
+	ClockLoad();
 	DropFolders();
 	char *rom = BootMenu(&m_screen, SettingRom());
 	FILE *f = fopen(rom, "rb");
@@ -138,7 +139,6 @@ CKernel::Run(void)
 #ifdef X16BM_NO_YM
 	m_logger.Write(from, LogNotice, "This build leaves out the YM2151");
 #endif
-	ClockLoad();
 	VideoAttach(&m_screen, &m_tee);
 	static char name[] = "x16bm";
 	// The core reads its 64 bytes of NVRAM from this file, and writes the file after a frame in

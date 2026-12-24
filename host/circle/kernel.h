@@ -126,8 +126,9 @@ char *SettingSpeed(void);
 // Returns the place of the keyboard layout in the stock ROM's table, which the ROM reads from $9FBD.
 unsigned SettingKeyboard(void);
 
-// Mounts the image X16.IMG on the Pi's card and logs its free space, in drop.cpp. Does nothing without that
-// file. Call it with the card mounted, before the core opens its card.
+// Moves the files in a folder on the Pi's card, such as X16, into the X16 card image of that name, X16.IMG, in
+// drop.cpp. Logs a line for each such folder, and nothing without one that holds files. The dates it writes come
+// from Circle's clock. Call it after ClockLoad, before the core opens its card.
 void DropFolders(void);
 
 // Lists the ROM files in the card's root on the screen and returns the path of the one picked, in
@@ -140,9 +141,9 @@ char *BootMenu(CScreenDevice *screen, char *rom);
 // ends with a restart of the Pi. Call it with the card mounted, before the core runs.
 void ReceiveFiles(CScreenDevice *screen) NORETURN;
 
-// Keep the X16's clock in CLOCK.TXT, in datetime.cpp. Call ClockLoad with the card mounted, before
-// the core runs. host_poll calls ClockPoll, which saves the clock a second after the X16 sets it and
-// every 10 minutes. Call ClockSave last, when the core has ended.
+// Keep the X16's clock in CLOCK.TXT, in datetime.cpp. Call ClockLoad once, with the card mounted, before
+// anything writes a file, which gets its date from that clock. host_poll calls ClockPoll, which saves the
+// clock a second after the X16 sets it and every 10 minutes. Call ClockSave last, when the core has ended.
 void ClockLoad(void);
 void ClockPoll(void);
 void ClockSave(void);

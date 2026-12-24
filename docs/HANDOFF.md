@@ -611,7 +611,8 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
 | The three PC builds, partial, one after the other, `vera_spi_step`, with two test builds beside them | `make -j8` for each | 23.4 s for all |
 | The same ten builds, `-abufs 16` | As for step 7 | 45.0 s for all |
 | The same ten builds, R with one ROM | As for step 7 | 62.4 s for all |
-| The same ten builds, `drop.cpp`, with two agents at work beside them | As for step 7 | 65.1 s for all |
+| The same ten builds, `drop.cpp`, with two agents at work beside them | As for step 7 | 49.3 s to 65.1 s for all |
+| The drop folders' 17 tests in QEMU, eight side by side | `python -B build/drop-test/drop2_test.py` | 70.6 s |
 | `build/VERANDA.IMG`, 162 files | The `mksd.py` command above | 0.4 s |
 | `build/X16.IMG`, 4,601 files, with its folder | `git archive`, then the `mksd.py` command in "Resume here" | 38.1 s |
 | `build/X16.IMG`, 4,610 files, with a download of 126 MB | `tools/mkx16card.py -xfmgr ZIP` | 54.7 s |
@@ -633,7 +634,18 @@ it is.
 The zip for the Pi gets no `X16.IMG`.
 
 **To do: a drop folder for the X16's cards.** With a folder `SD` for `SD.IMG` on the Pi's card, the Pi copies the files into the
-image when it starts. `docs/DROP.md` is the plan. Step 1 is built.
+image when it starts. `docs/DROP.md` is the plan. Steps 1 and 2 are built.
+
+**To do, not decided: another system on the same Pi card.** The boot menu could start another system that runs on the Pi without
+Linux. The candidates, all GPL-3.0 with a release for the Pi 4: BMC64 (`randyrossi/bmc64`, C64, C128, VIC-20, PET and Plus/4;
+Commodore's ROMs are not in it), BMA800XL (`aminch/bma800xl`, Atari 800XL; needs no ROM files), nes-pi (`alessioscand/nes-pi`)
+and ZXMetalCircle (`shaeon/ZXMetalCircle`; some of its ROMs are for non-commercial use only). None of them has been run.
+
+- The way to try first is the firmware's `tryboot`: for one start, the Pi reads `tryboot.txt` in place of `config.txt`. The next start
+  comes back to our menu. A kernel asks for it with the firmware call `0x00038064`, value 1, before the restart that `RestartPi`
+  does. Linux does it that way. It is not tried in Circle, and not known for the Pi 3B.
+- BMC64 writes its own `config.txt` when the user picks another machine, which would replace ours. BMA800XL names its Pi 4 kernel
+  `kernel8-rpi4.img`, as we do.
 
 **To do: the X16's card in a USB card reader.** `card=USB` in `x16bm.txt` gives the X16 a real SD card in a reader on the
 Pi, in place of an image file. The X16's ROM has the FAT32 code, so `core/sdcard.c` needs only 512-byte sectors, by
@@ -715,16 +727,21 @@ The user has no serial adapter.
 
 ## Resume here
 
-The drop folder of `docs/DROP.md` has its step 1. `DropFolders`, in `host/circle/drop.cpp`, mounts `X16.IMG` from the Pi's card
-with FatFs, logs a line such as "X16.IMG: 69 of 320 MB free" and closes the image. It opens the image for reading only.
-`CKernel::Run` calls it between `SettingsLoad` and `BootMenu`. Without an `X16.IMG` it does nothing.
+The drop folder of `docs/DROP.md` has its steps 1 and 2. `DropFolders`, in `host/circle/drop.cpp`, moves the files of a folder such as
+`X16` on the Pi's card into `X16.IMG`, for each folder with an image of its name. `CKernel::Run` calls it between `ClockLoad` and
+`BootMenu`. `ClockLoad` runs once now, right after `SettingsLoad`, so that the files get their dates from the X16's clock. The files
+that arrive over the network do too.
 
-- In QEMU, nine cards pass: `build/X16.IMG`, the same without its stored count of free clusters, `build/VERANDA.IMG`, a 64 MB card of
-  6502DOS, no `X16.IMG`, an image of 4 MB, an empty one and two that are cut off. Each boots 6502DOS after it, and `X16.IMG` stays as it
-  was. An image that FatFs cannot mount gives "X16.IMG: cannot use it, FatFs error 13".
-- It is not yet run on a Pi. The images are 1,440,752 (Pi 4), 1,443,440 (Pi 4, `TIMING=1`), 1,412,928 (Pi 3B) and 950,464 (QEMU)
-  bytes. The largest `_end` is `0x40C348`.
-- To do: step 2, the copy.
+- In QEMU, 17 cards pass: two images in one start, 300 files with long names, a full image, names that are taken, a 4 MB image, a cut-off
+  one, a file that is not an image, wrong counts of free clusters, names in other scripts, an image in 10,033 pieces on the card,
+  the dates, `build/X16.IMG` with 101 files, and four starts that end in the middle of the copy. After each one the test compares
+  every file, the two file tables and the count of free clusters. A start with nothing to copy changes no image.
+- 7-Zip, 6502DOS with `CHKDSK`, and the X16's ROM read the images that the Pi's kernel has filled.
+- `build/drop-test/` holds the tests: `drop2_test.py`, then `drop2_emu.py` for 7-Zip and `drop2_emu2.py` for the two ROMs.
+- It is not yet run on a Pi. The images are 1,446,224 (Pi 4), 1,448,896 (Pi 4, `TIMING=1`), 1,416,352 (Pi 3B) and 955,424 (QEMU)
+  bytes. The largest `_end` is `0x40E008`.
+- To do: step 3, the speed on the Pi 4. It needs a card with the new kernel. QEMU takes about 4 s for a megabyte, which says nothing
+  about the Pi.
 
 `sd-tools` is built up to step 6 of `docs/SDTOOLS.md`: the image part, the downloads, the switches, the window, `SDTOOLS.EXE`
 with its zip, and the texts. All 22 tests of `sd-tools/tests.py` pass, with the script and with the exe from the unpacked zip.

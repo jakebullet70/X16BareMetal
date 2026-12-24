@@ -380,8 +380,6 @@ ReceiveFiles(CScreenDevice *s)
 {
 	screen = s;
 	print("\n\nReceive files. Escape restarts the Pi.\n\n");
-	// The files get their dates from this clock.
-	ClockLoad();
 	new CScheduler;
 	CNetSubSystem *net = start_network();
 	if (net)
