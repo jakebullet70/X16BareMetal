@@ -21,7 +21,7 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
   `config.txt`, `x16bm.txt`, 6502DOS, `INSTALL.TXT`, `LICENSE` and the folder `licenses`. The stock ROM and the
   Wi-Fi chip's files are not in it. The kernel is the one of commit `3faafda` that runs on the Pi 4. The script
   stops when a file in `core/`, `host/` or `stub/` is newer than the kernel or not committed. `release/` holds
-  `INSTALL.TXT` and the Plan 9 notice. `INSTALL.TXT` names the tag `v0.1.0-beta1`, which does not exist yet.
+  `INSTALL.TXT` and the Plan 9 notice. `INSTALL.TXT` names the tag `v0.1.0-beta1`. The user pushes it.
   The zip is not published. `INSTALL.TXT` gives the screen mode for a screen that squeezes the picture.
 - The 8 GB card is the beta's test card: the zip's files and the stock ROM as `X16.ROM`. Its `config.txt` holds
   `hdmi_group=2` and `hdmi_mode=35` for the user's monitor. The release's mode, 1920 by 1080, starts on the
@@ -31,7 +31,8 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
   6502DOS, Shift+Ctrl+Escape and the sound of `/X16BM/SOUND.PRG` pass too. The beta has no test left on the Pi 4.
 - `tools/mkx16card.py` makes `build/X16.IMG`, the X16's own card. It downloads the standard card from GitHub and
   adds the nine programs of `samples/` in `/X16BM`. `-xfmgr ZIP` adds XFMGR2.
-- The project is under the GPL-3.0, in `LICENSE`. `README.md` says that there is no release yet.
+- The project is under the GPL-3.0, in `LICENSE`. `README.md` says how to install 0.1.0 Beta 1 from the releases page on
+  GitHub. The release is not there yet, so the push of this `README.md` goes with it.
 - `tools/mksd.py` is a copy from `C:\dev\6502DOS\tools`. It differs in one thing: `make` takes the volume's `label`,
   `6502DOS` by default. `tools/mkx16card.py` gives `X16 CARD`. `VERANDA.IMG` has the default.
 - `REF.BAT` runs the payload in the PC's x16emu R49 on a copy of the card, `build\REF.IMG`.

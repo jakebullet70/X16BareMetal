@@ -11,7 +11,7 @@ This is an independent project. It is not an official Commander X16 or X16 Commu
 
 ## Status
 
-There is no release yet. To try it, build it from source.
+The first beta, 0.1.0 Beta 1, is for the Raspberry Pi 4. "Install" says how to put it on a card.
 
 | Board | State |
 |---|---|
@@ -34,6 +34,38 @@ USB gamepads are in the kernel and not yet tested on a real Pi.
 
 These parts of x16emu are left out: cartridges, the debugger, GIF and WAV recording, the host file system,
 MIDI and the serial port.
+
+## Install
+
+You need a Raspberry Pi 4, an SD card, a USB keyboard and an HDMI screen that takes 1920 x 1080 at 60 Hz.
+
+1. Download `X16BareMetal-0.1.0-beta1-pi4.zip` from the
+   [releases page](https://github.com/jakebullet70/X16BareMetal/releases).
+2. Format the SD card as FAT32. **This erases everything on the card.** The
+   [Raspberry Pi Imager](https://www.raspberrypi.com/software/) does this for a card of any size: pick "Erase" as
+   the operating system. Windows does it for a card of up to 32 GB.
+3. Unzip all the files to the card. They go in the root of the card, not in a folder.
+4. Put the card in the Pi. Use the HDMI port next to the power plug.
+5. Turn on the power. 6502DOS starts.
+
+When the screen stays black or the picture is squeezed, change the screen mode in `config.txt`. `INSTALL.TXT` in
+the zip gives the lines to change.
+
+### Add the stock X16 ROM
+
+The stock ROM is not in the zip.
+
+1. Download x16emu from its [releases page](https://github.com/X16Community/x16-emulator/releases).
+2. Copy its file `rom.bin` to the root of the card.
+3. Rename it to `X16.ROM`.
+
+At power on, a menu then asks which ROM to boot. Both ROMs use the same X16 SD card, `SD.IMG`, which holds the
+files of 6502DOS. `card.X16.ROM=` in "Settings" gives the stock ROM a card of its own.
+
+### Update
+
+Copy only `kernel8-rpi4.img` and `6502DOS.ROM` from the new zip to the card. A new `SD.IMG` would replace the X16's
+card and every file you saved on it. A new `x16bm.txt` would replace your settings.
 
 ## Keys
 
@@ -59,7 +91,7 @@ The Pi's card is FAT32. These files go in its root:
 | `6502DOS.ROM` | The ROM that boots by default |
 | `X16.ROM` | The stock X16 ROM. This project does not include it. |
 | `SD.IMG` | The X16's SD card |
-| The Pi's boot files | See "Build" |
+| The Pi's boot files | They are in the zip. For a build of your own, see "Build". |
 
 The emulator makes `NVRAM.BIN` and `CLOCK.TXT` itself.
 
