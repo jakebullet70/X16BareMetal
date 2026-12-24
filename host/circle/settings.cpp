@@ -2,6 +2,7 @@
 // empty line do nothing. To add a setting, give it a variable, a case in set and lines in x16bm.txt.
 
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <circle/logger.h>
 #include "kernel.h"
@@ -11,11 +12,19 @@
 #define DEFAULT_CARD "SD.IMG"
 #define VALUE_SIZE 128
 
+// The X16's fastest CPU clock, in MHz.
+//
+// Trap: the emulated SD card is busy for 0.8 CPU cycles a byte for each MHz. The stock ROM's fast read loop
+// takes a byte every 9 cycles and does not check. Above 11 MHz it gets wrong bytes, and a write after that
+// can spoil the X16's card image.
+#define MAX_SPEED 10
+
 static const char from[] = "settings";
 
 static char rom[VALUE_SIZE] = DEFAULT_ROM;
 static char card[VALUE_SIZE] = DEFAULT_CARD;
 static char sound[] = "hdmi";		// Or jack, which is as long.
+static char speed[3] = "8";		// In MHz, two digits at most.
 
 // Removes the spaces and line ends around text.
 static char *
@@ -29,6 +38,15 @@ trim(char *text)
 	return text;
 }
 
+// Returns true when value is a whole number from 1 to MAX_SPEED.
+static bool
+is_speed(const char *value)
+{
+	char *end;
+	long number = strtol(value, &end, 10);
+	return !*end && number >= 1 && number <= MAX_SPEED;
+}
+
 static void
 set(const char *name, const char *value)
 {
@@ -38,6 +56,8 @@ set(const char *name, const char *value)
 		strcpy(card, value);
 	else if (strcmp(name, "sound") == 0 && (strcmp(value, "hdmi") == 0 || strcmp(value, "jack") == 0))
 		strcpy(sound, value);
+	else if (strcmp(name, "speed") == 0 && strlen(value) < sizeof speed && is_speed(value))
+		strcpy(speed, value);
 	else
 		CLogger::Get()->Write(from, LogWarning, "%s: cannot use %s=%s", SETTINGS_PATH, name,
 			value);
@@ -99,4 +119,10 @@ char *
 SettingSound(void)
 {
 	return sound;
+}
+
+char *
+SettingSpeed(void)
+{
+	return speed;
 }

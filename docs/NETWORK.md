@@ -1,0 +1,90 @@
+# The X16 online
+
+This is the plan for X16 programs that use the network. Nothing in it is built. Files over the network, from the
+boot menu, are PLAN phase 10a.
+
+**Read** marks a fact from source code. **Page** marks a claim from a web page. The rest is a conclusion.
+
+## What x16net is
+
+`github.com/retrodores/x16net`, MIT, version 0.2.1 of 2026-12-06.
+
+- It is a library for X16 programs, 1,432 bytes, loaded at `$8000`. It opens one TCP connection at a time. It has
+  bindings for Prog8 and a jump table for other languages. **Read.**
+- It is not a web browser. It has no HTTP, no TLS and no UDP. A Gopher browser comes with it as a demo. **Read.**
+- It drives the TexElec Serial & ESP32 Network Card. It writes the card's UART at `$9FE0` and sends modem commands
+  such as `ATQ1D"host:port"`. The card's ESP32 does TCP/IP and DNS. **Read.**
+- It does not run on this emulator, which has no such card.
+- Its README says that the new builds are tested in an emulator, and that a test on a real card is pending.
+
+## The cards
+
+| Card | How a program uses it | Programs |
+|---|---|---|
+| TexElec Serial & ESP32 | Two UARTs of the TL16C2550 kind, at `$9FE0` (network) and `$9FE8` (RS-232). The ESP32 runs the modem firmware Zimodem. | x16net and its Gopher browser; ROMTERM; BASTERM; Veranda Term. **Page**, but for x16net. |
+| Calypso | A second device on VERA's SPI, through its driver `NET.BIN`. Four TCP connections. | Programs for `NET.BIN`; an x16net Gopher build. |
+
+The TexElec card has the most programs.
+
+## Emulators that have the card
+
+| Where | What | Licence |
+|---|---|---|
+| `github.com/oodler577/x16-emulator`, branch `serial-network` | `src/netcard.c`, 971 lines, holds both UARTs and the modem. It reaches the network only through `src/net_socket.h`, 17 functions. `src/calypso.c`, 211 lines, uses the same functions. The x16net README names this fork. **Read.** | BSD 2-clause |
+| `github.com/X16Community/x16-emulator`, pull request 386, open since 2026-05-13 | Both UARTs, and Zimodem as a library, `libximodem`. 3,883 lines added in 16 files. **Page.** | BSD, MIT and Apache 2.0 |
+| x16emu R49, `src/midi.c` | The same kind of UART, for the MIDI card. It has no modem, its carrier line is always off, and its crystal is 16 MHz, not 14.7456 MHz. This project leaves the file out. **Read.** | BSD 2-clause |
+
+## The options
+
+| | Option | Runs | Work | Against it |
+|---|---|---|---|---|
+| A | Copy `netcard.c` from the fork into `core/`. Write its socket functions over Circle for the Pi and over Winsock for the PC. | All programs for the TexElec card | Medium | The fork is a month old and has one author. A fix there has to be merged by hand. |
+| B | Build the card from upstream's `midi.c`, and write a small modem. | The same programs, as far as the modem's commands go | Medium to large | It repeats work that A copies. |
+| C | Wait for pull request 386, then take it with the next upstream release. | The same programs. Its modem comes from Zimodem's own code. | Small now, unknown later | It can stay open. `libximodem` still needs a port to Circle. |
+| D | Emulate Calypso with the fork's `calypso.c`. | Programs for `NET.BIN` | Small after A, medium alone | Few programs. |
+| E | No card. Use the network for the Pi only: set the X16's clock from an NTP server. | No X16 program goes online | Small | It does not do what x16net is for. |
+
+The pick is A. Step 1 below is the same for A to E, and D and E can follow A.
+
+## The steps of option A
+
+1. **The network next to a running X16.** `network=on` in `x16bm.txt` starts the Wi-Fi or the Ethernet port before
+   the core. `host_poll` gives Circle's network tasks a turn once a frame. Measure `rest` and `gaps` on a
+   `TIMING=1` kernel while `MUSIC` plays and files arrive. This is the go or no-go.
+2. **The card on the PC.** Copy `netcard.c`, with its hooks in `main.c` and `memory.c`, behind an option that is off
+   by default. Write the socket functions for the PC, TCP only. Test with the x16net Gopher browser.
+3. **The card on the Pi.** Write the same functions over Circle's `CSocket`. Each `Connect` runs in a Circle task of
+   its own, because it waits. Test in QEMU over its Ethernet, then on the Pi 4 over Wi-Fi.
+4. **Programs.** Try ROMTERM and the Gopher browser on the Pi. A terminal or a file fetch for 6502DOS is a separate
+   project in `C:\dev\6502DOS`.
+5. **Extras, each on the user's word.** The clock from NTP; Calypso; TLS through circle-stdlib's `--opt-tls`.
+
+Done when: the Gopher browser shows a page on the Pi 4, and `MUSIC` plays with `gaps` at 0 while the network is on.
+
+## What decides it
+
+- Circle's `doc/multicore.txt` says that its scheduler runs on one core only and should always be core 0. The network
+  tasks need the scheduler, so idle core 3 cannot take them. **Read.**
+- Core 0 has about 4.5 ms free in a frame of 16.7 ms while `MUSIC` plays at 8 MHz. At `speed=10` it has about 1.8 ms,
+  an estimate. How long a turn of the Wi-Fi tasks takes is not known. Step 1 measures it.
+- One turn a frame is enough for the data. A UART at 115,200 baud moves 192 bytes a frame, and Circle's TCP window is
+  about 14,600 bytes. **Read.**
+- The emulated card adds a call for each X16 instruction. While no program has written to the card, the call
+  returns early. Its cost while a connection is open is not measured.
+- Starting the network makes firmware calls. It must end before the X16's first frame, by the trap in
+  `host/circle/kernel.h`. Joining the Wi-Fi takes time; the X16 must not wait for it.
+
+## Safety
+
+- The network is off without `network=on`.
+- The Wi-Fi password stays in `wpa_supplicant.conf` on the Pi's card. The X16 sees only its own card image, so no X16
+  program can read it. The modem's Wi-Fi commands change nothing.
+- Any X16 program can then reach any address that the Pi can reach, the home network too.
+- Telnet, Gopher and HTTP are not encrypted. Type no password that matters into them.
+- `ATA`, which waits for calls from outside, stays out of the first version.
+
+## Not known
+
+- The forum thread `cx16forum.com/forum/viewtopic.php?t=9250` refuses automated reading. Nothing here comes from it.
+- No program but x16net is checked against the source of the fork's card.
+- Whether 6502DOS leaves `$8000` to `$9EFF` free for `x16net.bin` is not checked.

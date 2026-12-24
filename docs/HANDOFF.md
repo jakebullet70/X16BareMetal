@@ -563,6 +563,7 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
 | The same ten builds, `card=` | As for step 7 | 43.9 s for all |
 | The same ten builds, `sound=` | As for step 7 | 55.8 s for all, the first build of the day |
 | The same ten builds, restart message | As for step 7 | 42.5 s for all |
+| The same ten builds, `speed=` | As for step 7 | 44.1 s for all |
 | `build/x16bm.exe`, `build/x16bm-draw.exe` and `build/x16bm-check.exe`, partial, one after the other, hard reboot | `make -j8` for each | 21.9 s for all |
 
 ## Open questions
@@ -880,17 +881,42 @@ card, and `POWEROFF` in the stock ROM ends with "Safe to turn off the Pi". The t
 frames are the same in the normal build, `DRAW=1`, `CHECK=1`, the threaded build and a queue of 64
 messages, for 8 runs of random VERA writes, `SPRITES`, `MUSIC`, raster effects and sprite collisions.
 
+PLAN phase 10, step 1 has its fourth setting: `speed=` in `x16bm.txt` is the speed of the X16's CPU in MHz, a whole
+number from 1 to 10. The kernel gives it to the core as `-mhz`. It runs on the Pi 4. The images are 1,437,232
+(Pi 4), 1,439,920 (Pi 4, `TIMING=1`), 1,407,360 (Pi 3B) and 946,944 (QEMU) bytes. The keyboard layout of that step has
+no setting yet.
+
+**Trap.** The emulated SD card is busy for 10 SPI clocks a byte at 12.5 MHz, which is 0.8 CPU cycles for each MHz of
+the CPU. The stock ROM's fast read loop, in ROM bank 3 at `$E64A`, takes a byte every 9 cycles and does not check, so it
+gets wrong bytes above 11 MHz. 6502DOS's fast loop takes 12 cycles and holds to 15 MHz. Both have a slow loop
+that waits, and 6502DOS's writes wait. `MAX_SPEED` in `host/circle/settings.cpp` is 10. The core's `-mhz` takes up to 40.
+
+At 8 MHz `MUSIC` gives `cpu` 11.1 and `snd` 1.0. By that, 10 MHz takes about 14.9 ms of the 16.7 ms in a frame. This is
+an estimate.
+
+The 32 GB SD card has the kernel and `build/card-speed/x16bm.txt`, which has `speed=10` and `card=TEST.IMG`. The
+files from before are `kernel8-rpi4.img.bak` and `x16bm.txt.bak`, with `card=SD.IMG` and `sound=hdmi`.
+
+On the Pi 4 with `speed=10`, `MUSIC` sounds clean, and the line above the frame is "Commander X16" with no percentage.
+The boot text "The X16 runs at 10 MHz" gives way to the X16's picture too fast to read.
+
+In the X16's BASIC, `T=TI:FOR I=1 TO 20000:NEXT:PRINT TI-T` prints 143 on the Pi 4 with `speed=10`. On the PC,
+`build/x16bm.exe` prints 142 with `-mhz 10` and 178 with `-mhz 8`.
+
+The test still to do, on the Pi 4: with `speed=12` the text above the boot menu says "cannot use speed=12", and the
+timing line prints about 178.
+
 The kernel tells the firmware that the Pi is about to restart. `RestartPi`, in `kernel.cpp`, sends the mailbox tag
 `RPI_FIRMWARE_NOTIFY_REBOOT`, `0x00030048`, and restarts the Pi. Shift+Ctrl+Escape, the X16's hard reboot and the end
-of a file transfer call it. It works on the Pi 4 with Shift+Ctrl+Escape. The images are 1,435,104 (Pi 4), 1,437,856 (Pi 4,
-`TIMING=1`), 1,407,344 (Pi 3B) and 946,864 (QEMU) bytes. The 32 GB SD card has the kernel, and the one with
+of a file transfer call it. It works on the Pi 4 with Shift+Ctrl+Escape. The images are 1,435,104 (Pi 4), 1,437,856
+(Pi 4, `TIMING=1`), 1,407,344 (Pi 3B) and 946,864 (QEMU) bytes. The 32 GB SD card has the kernel, and the one with
 `sound=` from before as `kernel8-rpi4.img.bak`.
 
 It is for a noise in the headphone jack. Without the tag, speakers in the jack crackle while the Pi restarts, with
-`sound=jack` and with `sound=hdmi`. With the tag they do not. The noise stops before the first text on the screen. When the Pi gets power, the
-jack is quiet. The likely cause is the Pi 4's boot EEPROM. `rpi-eeprom-update` says that its SPI pins are shared with
-the analog audio. A Raspberry Pi engineer writes that without the audio's power regulator turned off, there is noise
-when the ROM reads the EEPROM (`github.com/raspberrypi/firmware/issues/1443`). Linux sends the tag before each
+`sound=jack` and with `sound=hdmi`. With the tag they do not. The noise stops before the first text on the screen.
+When the Pi gets power, the jack is quiet. The likely cause is the Pi 4's boot EEPROM. `rpi-eeprom-update` says
+that its SPI pins are shared with the analog audio. A Raspberry Pi engineer writes that without the audio's power
+regulator turned off, there is noise when the ROM reads the EEPROM (`github.com/raspberrypi/firmware/issues/1443`). Linux sends the tag before each
 restart. No page says that the tag turns the regulator off.
 
 `gpio=40,41=op,dl` in `config.txt` does not help. The 32 GB card's `config.txt` does not have that line, and its
@@ -911,11 +937,11 @@ The test still open, on the Pi 4:
 
 PLAN phase 10, step 1 has its second setting: `card=` in `x16bm.txt` names the X16's card image. It works
 on the Pi 4. The images are 1,427,984 (Pi 4), 1,430,656 (Pi 4, `TIMING=1`), 1,398,160 (Pi 3B) and 937,680
-(QEMU) bytes. The speed and the keyboard layout of that step have no setting yet.
+(QEMU) bytes.
 
 `build/card-test` holds two files for the test. `TEST.IMG` is `SD-2026-12-23-g.IMG` with `RESTART.COM` in `SYS`,
 and `RESTART.PRG` and `GAMEPAD.PRG` in `X16`. `x16bm.txt` has `card=TEST.IMG`. The 32 GB SD card
-has `TEST.IMG` too. Its settings from before the test are in `x16bm.txt.bak`.
+has `TEST.IMG` too.
 
 On the Pi 4, with `card=TEST.IMG`, `RESTART` in 6502DOS and `RESTART.PRG` in the X16's BASIC each bring the boot
 menu back. The card's own `SD.IMG` holds the two now too. `build/card-backup/SD-2026-12-24.IMG` is that image from

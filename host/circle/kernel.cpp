@@ -144,8 +144,11 @@ CKernel::Run(void)
 	m_logger.Write(from, LogNotice, "The X16's card is %s", card);
 	// host_audio_open, in audio.cpp, gets this option's value.
 	static char sound_option[] = "-sound";
+	static char speed_option[] = "-mhz";
+	char *speed = SettingSpeed();
+	m_logger.Write(from, LogNotice, "The X16 runs at %s MHz", speed);
 	char *argv[] = { name, rom_option, rom, card_option, card, sound_option, SettingSound(),
-		nvram_option, nvram, 0 };
+		speed_option, speed, nvram_option, nvram, 0 };
 	atexit(finish);
 	int status = x16_main(sizeof argv / sizeof *argv - 1, argv);
 	m_logger.Write(from, LogNotice, "The core returned %d", status);

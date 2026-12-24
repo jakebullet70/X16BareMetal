@@ -15,3 +15,8 @@ card=SD.IMG
 # Where the sound comes out: hdmi, or jack for the Pi's headphone jack. Without this line it is hdmi.
 sound=hdmi
 # sound=jack
+
+# The speed of the X16's CPU in MHz, a whole number from 1 to 10. A real X16 runs at 8. Without this line
+# it is 8. When the Pi cannot keep up, the X16 slows down and its sound breaks up.
+speed=8
+# speed=10
