@@ -27,7 +27,6 @@
 #include <circle/net/netsubsystem.h>
 #include <circle/net/socket.h>
 #include <circle/sched/scheduler.h>
-#include <circle/startup.h>
 #include <circle/string.h>
 #include <circle/sysconfig.h>
 #include <wlan/bcm4343.h>
@@ -86,7 +85,7 @@ restart(void)
 {
 	print("\nRestarting\n");
 	CScheduler::Get()->MsSleep(1000);
-	reboot();
+	RestartPi();
 }
 
 // Returns why the card cannot take a file called name, or 0.

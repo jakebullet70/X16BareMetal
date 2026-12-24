@@ -124,7 +124,7 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
   restart. The menu, and R with it, shows only on a card with two or more `.ROM` files. Anyone on the network
   can send files while the mode is on. Without R, the scheduler and the network do not start.
 - **Trap.** A kernel whose `_end` is past `0x480000` stops before it has a screen. The limit is
-  `KERNEL_MAX_SIZE`, 4 MB, in Circle's `Config.mk`. The largest kernels, with `TIMING=1`, end at `0x40A3F8`.
+  `KERNEL_MAX_SIZE`, 4 MB, in Circle's `Config.mk`. The largest kernels, with `TIMING=1`, end at `0x40A438`.
 - `SEND.BAT ADDRESS FILE...` sends files to that mode with `tools/send.py`. They go to the card's root under
   their own names. The Pi restarts after the last one. It does not send an `SD.IMG`: the one on the card holds
   the user's files. The PC opens the connection, so the Windows firewall needs no rule. TFTP answers from
@@ -562,6 +562,7 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
 | The same ten builds, hard reboot | As for step 7 | 40.3 s for all |
 | The same ten builds, `card=` | As for step 7 | 43.9 s for all |
 | The same ten builds, `sound=` | As for step 7 | 55.8 s for all, the first build of the day |
+| The same ten builds, restart message | As for step 7 | 42.5 s for all |
 | `build/x16bm.exe`, `build/x16bm-draw.exe` and `build/x16bm-check.exe`, partial, one after the other, hard reboot | `make -j8` for each | 21.9 s for all |
 
 ## Open questions
@@ -879,28 +880,33 @@ card, and `POWEROFF` in the stock ROM ends with "Safe to turn off the Pi". The t
 frames are the same in the normal build, `DRAW=1`, `CHECK=1`, the threaded build and a queue of 64
 messages, for 8 runs of random VERA writes, `SPRITES`, `MUSIC`, raster effects and sprite collisions.
 
+The kernel tells the firmware that the Pi is about to restart. `RestartPi`, in `kernel.cpp`, sends the mailbox tag
+`RPI_FIRMWARE_NOTIFY_REBOOT`, `0x00030048`, and restarts the Pi. Shift+Ctrl+Escape, the X16's hard reboot and the end
+of a file transfer call it. It works on the Pi 4 with Shift+Ctrl+Escape. The images are 1,435,104 (Pi 4), 1,437,856 (Pi 4,
+`TIMING=1`), 1,407,344 (Pi 3B) and 946,864 (QEMU) bytes. The 32 GB SD card has the kernel, and the one with
+`sound=` from before as `kernel8-rpi4.img.bak`.
+
+It is for a noise in the headphone jack. Without the tag, speakers in the jack crackle while the Pi restarts, with
+`sound=jack` and with `sound=hdmi`. With the tag they do not. The noise stops before the first text on the screen. When the Pi gets power, the
+jack is quiet. The likely cause is the Pi 4's boot EEPROM. `rpi-eeprom-update` says that its SPI pins are shared with
+the analog audio. A Raspberry Pi engineer writes that without the audio's power regulator turned off, there is noise
+when the ROM reads the EEPROM (`github.com/raspberrypi/firmware/issues/1443`). Linux sends the tag before each
+restart. No page says that the tag turns the regulator off.
+
+`gpio=40,41=op,dl` in `config.txt` does not help. The 32 GB card's `config.txt` does not have that line, and its
+`config.txt.bak` does. `build/card-restart/config.txt` is the same as the card's `config.txt`.
+
+The test still open, on the Pi 4:
+
+- After a file transfer the Pi restarts as before.
+
 PLAN phase 10, step 1 has its third setting: `sound=` in `x16bm.txt` picks HDMI or the headphone jack, which is
-also PLAN phase 8, step 4. The jack works on the Pi 4. The images are 1,435,056 (Pi 4), 1,437,808 (Pi 4,
+also PLAN phase 8, step 4. Both work on the Pi 4. The images are 1,435,056 (Pi 4), 1,437,808 (Pi 4,
 `TIMING=1`), 1,407,296 (Pi 3B) and 946,816 (QEMU) bytes. `build/card-sound/x16bm.txt` has `sound=jack` and
-`card=SD.IMG`. The 32 GB SD card has the kernel, the one from before as `kernel8-rpi4.img.bak`, `x16bm.txt` with
-`sound=hdmi`, and the jack's settings as `x16bm.txt.bak`.
+`card=SD.IMG`. The 32 GB SD card has `x16bm.txt` with `sound=hdmi`, and the jack's settings as `x16bm.txt.bak`.
 
-Speakers in the jack crackle while the Pi restarts, with `sound=jack` and with `sound=hdmi`. With `sound=hdmi` the
-kernel does not touch the jack's pins. The noise stops before the first text on the screen. `gpio=40,41=op,dl` in
-`config.txt` does not help. The 32 GB card's `config.txt` still has that line, and `config.txt.bak` is the one
-without it. `host/circle/config.txt` does not have the line.
+The test still open, on the Pi 4:
 
-When the Pi gets power, the jack is quiet. The likely cause is the Pi 4's boot EEPROM. `rpi-eeprom-update` says that
-its SPI pins are shared with the analog audio. A Raspberry Pi engineer writes that without the audio's power regulator
-turned off, there is noise when the ROM reads the EEPROM (`github.com/raspberrypi/firmware/issues/1443`).
-
-Linux sends the firmware the mailbox tag `RPI_FIRMWARE_NOTIFY_REBOOT`, `0x00030048`, with no payload, before each
-restart. Circle has no name for the tag, and the kernel does not send it. No page says that the tag turns the regulator
-off. The kernel restarts the Pi in `kernel.cpp` and in `receive.cpp`.
-
-The tests still open, on the Pi 4:
-
-- With `sound=hdmi`, `BEEP` in 6502DOS, and `SOUND` and `MUSIC` in the X16's BASIC, play over HDMI as before.
 - On a `TIMING=1` kernel with `sound=jack`, `gaps` stays at 0.
 
 PLAN phase 10, step 1 has its second setting: `card=` in `x16bm.txt` names the X16's card image. It works

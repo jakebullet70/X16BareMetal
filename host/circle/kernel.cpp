@@ -3,10 +3,14 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <circle_glue.h>
+#include <circle/bcmpropertytags.h>
 #include <circle/startup.h>
 #include "kernel.h"
 
 #define DRIVE "SD:"
+
+// The firmware call that says that the Pi is about to restart. Circle has no name for it.
+#define PROPTAG_NOTIFY_REBOOT 0x00030048
 
 static const char from[] = "x16bm";
 
@@ -68,6 +72,20 @@ CKernel::Initialize(void)
 		return false;
 	}
 	return true;
+}
+
+void
+RestartPi(void)
+{
+	// Core 1 shows the last picture in this time, and then makes no more firmware calls.
+	CTimer::SimpleMsDelay(100);
+	// The firmware answers without a value, so GetTag returns false.
+	CBcmPropertyTags tags;
+	TPropertyTagSimple notify;
+	notify.nValue = 0;
+	tags.GetTag(PROPTAG_NOTIFY_REBOOT, &notify, sizeof notify);
+	CTimer::SimpleMsDelay(100);
+	reboot();
 }
 
 // Runs from exit, which the core calls when the X16 powers off. The core has closed the X16's
@@ -135,7 +153,7 @@ CKernel::Run(void)
 	if (InputRestart()) {
 		ClockSave();
 		m_logger.Write(from, LogNotice, "Restarting the Pi");
-		reboot();
+		RestartPi();
 	}
 	exit(status);
 }

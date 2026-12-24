@@ -8,8 +8,8 @@
 // DrawRun. The other cores sleep.
 //
 // Trap: Circle fills the one buffer for its firmware property calls before it takes the lock, so
-// two cores must not make those calls at the same time. From the X16's first frame, only core 1
-// makes them. They include CCPUThrottle's calls and most of CBcmFrameBuffer's.
+// two cores must not make those calls at the same time. From the X16's first frame until the core
+// ends, only core 1 makes them. They include CCPUThrottle's calls and most of CBcmFrameBuffer's.
 
 #ifndef KERNEL_H
 #define KERNEL_H
@@ -93,6 +93,10 @@ u8 InputUsage(void);
 
 // Returns true when Shift+Ctrl+Escape or the X16's hard reboot ended the core. The Pi then restarts.
 bool InputRestart(void);
+
+// Tells the firmware that the Pi is about to restart, and restarts it, in kernel.cpp. Call it on core 0,
+// before the core runs or after it has ended.
+void RestartPi(void) NORETURN;
 
 // Give the USB gamepads to the core, in joystick.cpp. Call PadsFind after a USB device comes or goes.
 // Call PadsSend from host_poll.
