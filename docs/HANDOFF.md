@@ -617,6 +617,8 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
 | `build/X16.IMG`, 4,610 files, without the download | `tools/mkx16card.py -xfmgr ZIP -zip build/sdcard-main.zip` | 37.4 s |
 | `X16.IMG` copied to the 8 GB card and read back | A Python copy in 4 MB pieces | 27.7 s and 16.6 s |
 | An X16 card with Veranda, 4,766 files, with a download of 2.5 MB | `tools/mkx16card.py IMAGE -xfmgr ZIP -zip ZIP`, answer y | 43.3 s |
+| `sd-tools`, the five size tests, 64 MB to 2 GB, side by side | `python -B sd-tools/tests.py size` | 32.4 s |
+| `sd-tools`, a 512 MB card with everything, 5,125 files, with 4.2 MB of downloads | `sdtools.py FULL.IMG -card -veranda -xfmgr -gpc -tests` | 8.9 s |
 
 ## Open questions and to-do
 
@@ -624,7 +626,8 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
 
 **To do: `sd-tools`, for 0.1.0 Beta 2.** The user's own files go into an image with `tools/mksd.py` only, which needs Python and
 makes the whole image again. 7-Zip reads an image and cannot write one. `sd-tools` is a PC program with a window, in a zip of its
-own. It makes an image from what the user picks, or adds files to one. `docs/SDTOOLS.md` is the plan. No step of it is built.
+own. It makes an image from what the user picks, or adds files to one. `docs/SDTOOLS.md` is the plan. "Resume here" says how far
+it is.
 The zip for the Pi gets no `X16.IMG`.
 
 **On hold: a drop folder for the X16's cards.** With a folder `SD` for `SD.IMG` on the Pi's card, the Pi copies the files into the
@@ -709,6 +712,26 @@ builds. Both ROMs are in scope.
 The user has no serial adapter.
 
 ## Resume here
+
+`sd-tools` is in work, by `docs/SDTOOLS.md`. The code is in `sd-tools/`. `.gitignore` names `sd-tools/downloads/`,
+`sd-tools/files/` and `__pycache__/`. The user said to do all steps of the plan and the tests that need no Pi.
+
+- Step 1, `image.py`, is built and its ten tests in `sd-tools/tests.py` pass: `SD.IMG`, `X16.IMG` and `VERANDA.IMG` in and out,
+  names, damaged images, and 64 MB to 2 GB. At each size the X16's ROM and 6502DOS read and write the image in the PC's x16emu,
+  and `CHKDSK` finds no error. 6502DOS so runs with clusters up to 16 KB.
+- Step 2, `sources.py`, `sdtools.py` and `mkfiles.py`, is written. `sdtools.py FULL.IMG -card -veranda -xfmgr -gpc -tests` makes
+  a 512 MB image with 5,125 files, all read back the same. From a 64 MB image, GPC compiles a program on the card, XFMGR2 prints
+  its menu, Veranda prints "SHELL STARTED" and `/X16BM/KEYS.PRG` starts. These were runs by hand. `tests.py` has no tests of
+  step 2 yet, and the compiled program and the pictures of XFMGR2 and Veranda are not looked at.
+- To do in step 2: the tests of the plan, and tests of the license's no, no network, `-from` with the image's own name, `.bak`,
+  replaced and kept files, a size that is too small. `END` in `tests.py` is `ALL`, which XFMGR2's menu also prints: take another word.
+  The scratch script `gif.py` makes a PNG from the recording of `-gif FILE,wait` and `POKE$9FB5,2`. It was stopped in its run.
+- `-6502dos` of step 3 is written and not run. A card that has them keeps its `6502DOS.INI`, `6502DOS.REG`, `startup.cmd`,
+  `XFMGR.CFG` and the files in `DOCUMENTS`.
+- Steps 4 to 6 are not started: `window.py`, which `sdtools.py` opens without switches, `SDTOOLS.EXE` with its zip, and the texts.
+- `docs/SDTOOLS.md` needs these changes: `window.py` and `mkfiles.py` in the list of files, the size "automatic" as the window's
+  first choice, and the settings that a card keeps.
+- `build/sdtest/` holds only test images, and `tests.py` empties it.
 
 The wait for R on a card with one ROM is built, in `host/circle/bootmenu.cpp`. In QEMU, on a card with the files of the
 Beta 1 zip, the ROM is read 3.2 s after the mount without a key and right after Enter or 1. R shows the receive screen,

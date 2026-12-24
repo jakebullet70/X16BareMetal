@@ -1,3 +1,6 @@
 upstream/
 build/
 wpa_supplicant.conf
+sd-tools/downloads/
+sd-tools/files/
+__pycache__/
