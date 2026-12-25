@@ -786,10 +786,35 @@ not pushed.
 - The six suites in `compiler-runtime`, `dctest.py` and `bstrtest.py` pass. `shared_test.py` stops at its step WARM, which is
   out of date. `dcstrip.py`, `fntest.py` and `banktest3.py` lack test programs that are not in Git.
 - `build/gpc-fix/` holds the tests and the fixed engine as `GPC-fixed.BIN`. The scripts expect copies of the GPC folder beside them.
-- The user wants a review before the release, and maybe more fixes. An agent reviews the compiler and the runtime in a copy of its own.
-  Its report goes to `gpc-review-work/REPORT.md` in the scratchpad. Any fix in assembly needs the user's yes first.
-- To do for 1.2.1: `RELEASE-NOTES.md`, `README.md` lines 23 and 162, the zip with `release.sh`, the push, and the release on GitHub with
-  the tag `V1.2.1`. Without more fixes, only `GPC.BIN` and the texts differ from the 1.2.0 zip.
+- The review is in `build/gpc-fix/review/REPORT.md`. It does not cover the `GP.*` words, banked programs or the front end.
+
+Six more bugs of GPC are fixed in the same folder, on the user's word, and not committed. The runtime is build 134.
+
+| Bug | File under `source/` |
+|---|---|
+| `FOR ... STEP n` ran too long when the index passed a multiple of 256 without landing on it | `runtime/source/commands/next.asm` |
+| `-X^2` gave `(-X)^2` | `compiler/source/evaluate/term/term.asm`, `expression.asm` |
+| The rest of a line after `DEF FN` was dropped | `compiler/source/commands/deffn.asm` |
+| The rest of a line after `DATA` was dropped | `compiler/source/commands/data.asm` |
+| `VAL`, `READ` and `INPUT` misread `+3` and `1E-2` | `runtime/source/functions/strings/val.asm`, `ifloat32/source/utility/float/tofloat.asm` |
+| `INPUT#` past the end of a file hung | `runtime/source/commands/input.asm` |
+
+- `make libs` takes 9 s, `make -C source/runtime gpc-rt` 1 s, `make -C source/gpc build` 10 s. `GPC.BIN` is 33,467 bytes.
+- `make libs` packs three `tokenise.zip` files again. Put them back with `git checkout` before a commit.
+- 27 programs give what ROM BASIC gives, apart from the last digit of a power and the known differences below. The file programs give
+  the same on a PC folder and on a card image.
+- The 12 samples compile to the same bytes as before. The six suites, `dctest.py`, banked regions, `GP.IF` blocks, `INPUT` from the
+  keyboard and a compile from the front end pass.
+- A program compiled shared names its runtime by number. The front end `source/drive/GPC.PRG` is rebuilt for 134. `GPC.HELP`,
+  `GPC.ERR` and `GPC.GUI` still ask for 133 and are rebuilt for the release.
+- The samples need the BASLOAD-GPC of `source/drive/`, 10,088 bytes. Most sample folders hold one of 9,478 bytes, whose symbol file
+  the compiler refuses with `UNKNOWN VARIABLE IN {}`.
+- `build/gpc-fix/` holds the three fix scripts, and the tests in `check2/` and `reg/`.
+- Known problems that stay: a long loop on one line that builds a string hangs; `FN` before its `DEF` does not compile; `=` between
+  large numbers is approximate; `A%=-1.9` gives -1; past the end of a file `INPUT#` gives an empty item, where ROM BASIC keeps the old
+  value.
+- To do for 1.2.1: the commit; `RELEASE-NOTES.md`, `README.md` with the known problems, `GP-BASIC.md`; the shared programs; the zip with
+  `release.sh`; the push; the release on GitHub with the tag `V1.2.1`.
 
 The wait for R on a card with one ROM is built, in `host/circle/bootmenu.cpp`. In QEMU, on a card with the files of the
 Beta 1 zip, the ROM is read 3.2 s after the mount without a key and right after Enter or 1. R shows the receive screen,
