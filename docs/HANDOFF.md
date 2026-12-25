@@ -738,7 +738,7 @@ The user has no serial adapter.
 ## Resume here
 
 Step 1 of `docs/NETWORK.md` is built on the branch `network`, in the folder `C:\dev\X16BareMetal-network`. It starts in QEMU and
-has not run on a Pi. The branch is not on GitHub. `network=on` in `x16bm.txt` starts the Wi-Fi, or the Ethernet port, before the X16. Circle's scheduler and
+has not run on a Pi. The branch is on GitHub and not merged into `main`. `network=on` in `x16bm.txt` starts the Wi-Fi, or the Ethernet port, before the X16. Circle's scheduler and
 the network's tasks run on core 3, which was free. The Pi joins the network while the X16 runs.
 
 - `host/circle/online.cpp` has the network on core 3. `NetworkOpen` in `host/circle/receive.cpp` starts it, for R too. Without
