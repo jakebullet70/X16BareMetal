@@ -620,7 +620,7 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
 | `build/X16.IMG`, 4,610 files, without the download | `tools/mkx16card.py -xfmgr ZIP -zip build/sdcard-main.zip` | 37.4 s |
 | `X16.IMG` copied to the 8 GB card and read back | A Python copy in 4 MB pieces | 27.7 s and 16.6 s |
 | An X16 card with Veranda, 4,766 files, with a download of 2.5 MB | `tools/mkx16card.py IMAGE -xfmgr ZIP -zip ZIP`, answer y | 43.3 s |
-| `sd-tools`, all 22 tests, some side by side | `python -B sd-tools/tests.py` | 48.3 s, and 52.1 s with `-exe`, or 72.3 s with an agent at work beside it |
+| `sd-tools`, all 22 tests, some side by side | `python -B sd-tools/tests.py` | 48.3 s to 51.1 s, and 52.1 s with `-exe`, or 72.3 s with an agent at work beside it |
 | `sd-tools`, `SDTOOLS.EXE` and the zip | `python -B sd-tools/mkzip.py 0.1.0-beta2` | 17.9 s to 21.4 s, 28.7 s to 34.7 s the first time after a start of the PC, and 3.4 s when only the texts change |
 | `sd-tools`, a 512 MB card with everything, 5,125 files, with 4.2 MB of downloads | `sdtools.py FULL.IMG -card -veranda -xfmgr -gpc -tests` | 8.9 s |
 
@@ -759,8 +759,8 @@ that arrive over the network do too.
   give 64 MB with every file the same, on the PC. `INSTALL.TXT` names sd-tools on the releases page, so the two go up together.
 
 `sd-tools` is built up to step 6 of `docs/SDTOOLS.md`: the image part, the downloads, the switches, the window, `SDTOOLS.EXE`
-with its zip, and the texts. All 22 tests of `sd-tools/tests.py` pass at commit `7df4b4a`, with the script and with the exe from
-the unpacked zip. They are not run since.
+with its zip, and the texts. All 22 tests of `sd-tools/tests.py` pass with the script at commit `37c7f93`. With the exe from the
+unpacked zip they pass at commit `7df4b4a` and are not run since. No test covers a Stop while GitHub does not answer.
 
 - Commit `ab18c4b` has four changes, and the user has not tried them yet. The list shows "Starting..." after a click on "Make the
   image". Veranda, XFMGR2 and GPC say "A download of" before their size, as the standard card does. Stop does not wait for GitHub:
