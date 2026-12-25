@@ -5,7 +5,7 @@ Veranda 1.1.1 runs under the X16's stock ROM. This file lists what 6502DOS lacks
 - **Way A, add.** 6502DOS gets the stock ROM's calls. The released Veranda runs as it is.
 - **Way B, port.** Veranda's source changes to 6502DOS's own calls. Every Veranda program is built again.
 
-List 1 is needed for both ways. List 2 is for way A only, list 3 for way B only. Nothing here is built. Today Veranda runs
+List 1 is needed for both ways. List 2 is for way A only, list 3 for way B only. The rows of list 1 marked Done are built, and nothing else. Today Veranda runs
 from the boot menu, under the stock ROM.
 
 The facts come from the source in `C:\dev\veranda` and `C:\dev\6502DOS`. "F" numbers are items of 6502DOS's `docs/TODO.md`.
@@ -23,8 +23,8 @@ The facts come from the source in `C:\dev\veranda` and `C:\dev\6502DOS`. "F" num
 
 | # | What | 6502DOS now | Needed |
 |---|---|---|---|
-| 1 | Zero page | The kernel uses `$80-$CB` and `$E9-$FF`. | Veranda's programs use `$A9-$FF`. The kernel fits in `$80-$A8`, 41 bytes, or saves and restores the rest in each call and interrupt. |
-| 2 | Low RAM | `reg_get` and `reg_set` use `$0400-$05E5`, the kernel `$0600-$06FF`, the running program's data `$0700-$07FF`. | Veranda clears `$0400-$07FF` and keeps 77 public variables there. The kernel's data moves, for example to RAM bank 0. Programs read their command tail at `$0780`, so they are built again when that moves. |
+| 1 | Zero page | Done: the kernel uses `$80-$A8` only (F39). | Veranda's programs use `$A9-$FF`. |
+| 2 | Low RAM | Done: `$0400-$07FF` belongs to the program (F39). `exec` writes the command tail at `$0780` and a byte at `$0701` before the start, and nothing after it. | Veranda clears `$0400-$07FF` and keeps 77 public variables there. |
 | 3 | RAM banks | The kernel uses banks 0 and 11, and 12 for the host's files. `exec` saves the shell in more. | Veranda takes the top 19 banks, or 20 with 1 MB and more, and hands out all the others from bank 2 up. 6502DOS keeps only bank 0, or Veranda learns which banks are taken. |
 | 4 | Interrupt hook | Done: `setvect` with vector 0 (F3). | A program's routine runs at each VSYNC. |
 | 5 | BRK hook | A BRK opens the monitor. | Veranda's crash box gets the BRK. |
@@ -40,7 +40,7 @@ The facts come from the source in `C:\dev\veranda` and `C:\dev\6502DOS`. "F" num
 
 | # | What | Detail |
 |---|---|---|
-| 1 | The call entries | 30 entries at the stock addresses in ROM bank 0, listed below. Bank 0 has 5,811 bytes free, so the code behind them goes in a new ROM bank, 9 or up. |
+| 1 | The call entries | 30 entries at the stock addresses in ROM bank 0, listed below. Bank 0 has 4,505 bytes free, so the code behind them goes in a new ROM bank, 9 or up. |
 | 2 | Files the Commodore way | Channels with `OPEN`, `CHKIN`, `CHRIN` and `CLOSE` on top of 6502DOS's handles. Names with `,S,R`, `,S,W`, `,S,M` and `@:`. |
 | 3 | The command channel | `CD:`, `MD:`, `RD:`, `S:`, `R:`, `P` for the position, `T` to tell it, and the status text with the numbers 00, 62, 63 and 70. |
 | 4 | Folder listings | `$` and the long form `$=L`, as BASIC program text. |
@@ -101,7 +101,7 @@ In Veranda:
 | Changes in 6502DOS | Lists 1 and 2 | List 1, a little more |
 | Changes in Veranda | None | List 3 |
 | Released programs and updates | Work | Do not work |
-| 6502DOS's own programs | Built again if the command tail moves | The same |
+| 6502DOS's own programs | Run as they are | The same |
 | What is left out | Stock `.PRG` programs | The same, and each program that is not ported |
 
 The interrupt hook and the mouse are on 6502DOS's own to-do list, F3 and F10. Its own programs can use both, with or
