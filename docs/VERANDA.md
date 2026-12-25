@@ -40,7 +40,7 @@ The facts come from the source in `C:\dev\veranda` and `C:\dev\6502DOS`. "F" num
 
 | # | What | Detail |
 |---|---|---|
-| 1 | The call entries | 30 entries at the stock addresses in ROM bank 0, listed below. Bank 0 has 4,505 bytes free, so the code behind them goes in a new ROM bank, 9 or up. |
+| 1 | The call entries | 30 entries at the stock addresses in ROM bank 0, listed below, and 5 for programs. Bank 0 has 4,505 bytes free, so the code behind them goes in a new ROM bank, 9 or up. |
 | 2 | Files the Commodore way | Channels with `OPEN`, `CHKIN`, `CHRIN` and `CLOSE` on top of 6502DOS's handles. Names with `,S,R`, `,S,W`, `,S,M` and `@:`. |
 | 3 | The command channel | `CD:`, `MD:`, `RD:`, `S:`, `R:`, `P` for the position, `T` to tell it, and the status text with the numbers 00, 62, 63 and 70. |
 | 4 | Folder listings | `$` and the long form `$=L`, as BASIC program text. |
@@ -50,6 +50,9 @@ The facts come from the source in `C:\dev\veranda` and `C:\dev\6502DOS`. "F" num
 | 8 | Clock, memory top, restart | The stock forms of the date and time calls, `MEMTOP` with the number of RAM banks, and power off and reset through the SMC. |
 | 9 | "Back to BASIC" | `CINT` and `ENTER_BASIC` start the 6502DOS shell. |
 | 10 | ROM banks for programs | Bank 4 with the math calls, bank 6 with the fonts and bank 10 with the sound calls. 6502DOS has its shell in banks 3 and 4 and XBASE in banks 6 to 8, so both move. |
+
+[VERANDA.ROM.md](VERANDA.ROM.md) has each entry: its address, what goes in, what comes back, what Veranda relies on, and what
+lies in its place in 6502DOS now.
 
 The entries, with the number of calls in Veranda's kernel, loader and desktop:
 
