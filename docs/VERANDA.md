@@ -31,7 +31,7 @@ The facts come from the source in `C:\dev\veranda` and `C:\dev\6502DOS`. "F" num
 | 6 | Mouse | Done: functions `mouse` and `mouseget` of call 61, `vera` (F38). | Position, buttons and wheel, read from the SMC over I2C, and a pointer sprite. |
 | 7 | Keys | Done: the VSYNC interrupt reads them into a ring (F37). | Read in the interrupt, so that no key is lost while a program works. |
 | 8 | File names | 32 characters. A longer name shows as its short alias. | Veranda allows 63. On its card, 9 names are longer than 32, all of them manual pages. |
-| 9 | Screen after the end | `exit` puts screen 0 back after 6502DOS's own bitmap screens. | Font, text map, palette, sprites and both layers set again after a program that changed all of them. |
+| 9 | Screen after the end | Done: `exit` sets the console's screen up again (F42). | Font, text map, palette, sprites and both layers set again after a program that changed all of them. |
 | 10 | Start | `exec` runs a file that starts with a BASIC `SYS` line, as `VERANDA.PRG` does. | A small `VERANDA.COM`: changes to `/VERANDA` and starts it. |
 
 6502DOS's call table is full, 64 of 64 (F11). A new call becomes a function of a call that takes a function number in Y, as the mouse did.
@@ -40,7 +40,7 @@ The facts come from the source in `C:\dev\veranda` and `C:\dev\6502DOS`. "F" num
 
 | # | What | Detail |
 |---|---|---|
-| 1 | The call entries | 30 entries at the stock addresses in ROM bank 0, listed below, and 5 for programs. Bank 0 has 4,416 bytes free, so the code behind them goes in a new ROM bank, 9 or up. |
+| 1 | The call entries | 30 entries at the stock addresses in ROM bank 0, listed below, and 5 for programs. Bank 0 has 5,038 bytes free, so the code behind them goes in a new ROM bank, 9 or up. |
 | 2 | Files the Commodore way | Channels with `OPEN`, `CHKIN`, `CHRIN` and `CLOSE` on top of 6502DOS's handles. Names with `,S,R`, `,S,W`, `,S,M` and `@:`. |
 | 3 | The command channel | `CD:`, `MD:`, `RD:`, `S:`, `R:`, `P` for the position, `T` to tell it, and the status text with the numbers 00, 62, 63 and 70. |
 | 4 | Folder listings | `$` and the long form `$=L`, as BASIC program text. |

@@ -277,7 +277,7 @@ and writes the file that it has selected itself. With a card image it leaves the
 | Keys | `con_getkey`, `con_status`, and the ring that the interrupt fills |
 | Mouse | functions `mouse` and `mouseget` of `vera` |
 | Clock | `getdate`, `gettime`, `setdate`, `settime`, `ticks` |
-| Cursor and end | `con_cursor`, `exit` |
+| Cursor and end | `con_cursor`, `exit`. `CINT` can use `screen_init` of `src/asm/screen.s`, which is not a call |
 | SMC | the I2C routines in `src/asm/i2c.s`, which are not calls |
 | None | the checksum, the fill, `MEMTOP`, the joystick, the key maps, the ISO font, the card's new name |
 
