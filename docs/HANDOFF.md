@@ -621,7 +621,7 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
 | `X16.IMG` copied to the 8 GB card and read back | A Python copy in 4 MB pieces | 27.7 s and 16.6 s |
 | An X16 card with Veranda, 4,766 files, with a download of 2.5 MB | `tools/mkx16card.py IMAGE -xfmgr ZIP -zip ZIP`, answer y | 43.3 s |
 | `sd-tools`, all 22 tests, some side by side | `python -B sd-tools/tests.py` | 48.3 s, and 52.1 s with `-exe`, or 72.3 s with an agent at work beside it |
-| `sd-tools`, `SDTOOLS.EXE` and the zip | `python -B sd-tools/mkzip.py 0.1.0-beta2` | 17.9 s to 21.4 s, 28.7 s the first time, and 3.4 s when only the texts change |
+| `sd-tools`, `SDTOOLS.EXE` and the zip | `python -B sd-tools/mkzip.py 0.1.0-beta2` | 17.9 s to 21.4 s, 28.7 s to 34.7 s the first time after a start of the PC, and 3.4 s when only the texts change |
 | `sd-tools`, a 512 MB card with everything, 5,125 files, with 4.2 MB of downloads | `sdtools.py FULL.IMG -card -veranda -xfmgr -gpc -tests` | 8.9 s |
 
 ## Open questions and to-do
@@ -759,16 +759,24 @@ that arrive over the network do too.
   give 64 MB with every file the same, on the PC. `INSTALL.TXT` names sd-tools on the releases page, so the two go up together.
 
 `sd-tools` is built up to step 6 of `docs/SDTOOLS.md`: the image part, the downloads, the switches, the window, `SDTOOLS.EXE`
-with its zip, and the texts. All 22 tests of `sd-tools/tests.py` pass, with the script and with the exe from the unpacked zip.
+with its zip, and the texts. All 22 tests of `sd-tools/tests.py` pass at commit `7df4b4a`, with the script and with the exe from
+the unpacked zip. They are not run since.
 
-- The zip is `build/release/sd-tools-0.1.0-beta2.zip`, 12,483,715 bytes, made from commit `7df4b4a`. It is not published.
+- Commit `ab18c4b` has four changes, and the user has not tried them yet. The list shows "Starting..." after a click on "Make the
+  image". Veranda, XFMGR2 and GPC say "A download of" before their size, as the standard card does. Stop does not wait for GitHub:
+  `Site.pieces` in `sd-tools/sources.py` reads the network in a thread of its own. When GitHub answers with an error and an
+  earlier download is used, the list says "GitHub answers 504" with the error's number.
+- The zip is `build/release/sd-tools-0.1.0-beta2.zip`, 12,482,217 bytes, made from the files of that commit. It is not published.
   `sd-tools/mkzip.py` makes it, and `SDTOOLS.TXT` names the tag `v0.1.0-beta2`, which does not exist yet.
 - `build/sdtools-try/SDTOOLS.EXE` is that zip, unpacked, with the downloads in place.
 - The pictures of XFMGR2 and Veranda in `build/sdpics/` are looked at: XFMGR2 shows its two panes, and Veranda its desktop.
-- To do, step 4: the user tries the window. Step 6: the user reads `sd-tools/SDTOOLS.TXT` and the parts on Veranda and on own
-  programs in `release/INSTALL.TXT`.
+- **Trap.** PyInstaller can miss a change to a `.py` file that is saved while it runs. The next build then takes 3 s and the exe has
+  the old code. Delete `build/sd-tools/work` and build again.
+- In the window, the user made an image with Veranda: 156 files, 64 MB, all read back the same. GitHub did not answer, and the
+  earlier download was used.
+- To do, step 4: the user tries the window with the four changes, and starts Veranda from the image. Step 6: the user reads
+  `sd-tools/SDTOOLS.TXT` and the parts on Veranda and on own programs in `release/INSTALL.TXT`.
 - To do, step 7: an image for the X16's ROM and one for 6502DOS on the Pi 4.
-- `README.md` does not name `sd-tools`.
 - `SDTOOLS.TXT` has a part "On a Mac or Linux". The zip holds the five `.py` files, which are the program's whole source. On Ubuntu
   26.04 with Python 3.14, from the unpacked zip, the switches make an image for each ROM, and both work in x16emu. The window opens
   there with python3-tk 8.6. Nothing is tested on a Mac. The image picker shows `*.img` and `*.IMG`, because Linux keeps them apart.
