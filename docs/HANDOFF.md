@@ -155,7 +155,10 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
   QEMU retries an empty bulk read by itself, after Circle has ended it. Circle's `doc/qemu.txt` names a patch
   for QEMU. Without it, a test kernel needs two changes in Circle's `lib/usb`: `SetCompleteOnNAK` in
   `usbrequest.cpp` does nothing, and `TransactionComplete` in `dwhcixferstagedata.cpp` clears the NAK bit when
-  the transfer is complete. The project's libraries do not have them.
+  the transfer is complete. The project's libraries do not have them. `tools/qemunet.py build` makes such a kernel.
+- **Trap.** With `restrict=on` in `-netdev user`, QEMU's DHCP answer names no gateway, and Circle does not take the address.
+- **Trap.** Circle's `CSocket::Accept` returns 0 for a connection that the other side has closed by then, and never closes it. The
+  connection stays in memory. `tools/send.py` waits for an answer before it closes, so R does not meet this.
 - `build/rom/X16.ROM`, not in git, is the stock ROM of x16emu R49, 262,144 bytes. `CARD.BAT` puts it on
   the card when it is there. PLAN phase 12 decides whether a release may hold it.
 - `host/circle/datetime.cpp` keeps the X16's clock in `CLOCK.TXT` on the card, as in
@@ -303,8 +306,9 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
   with two cores lost 248 of 168,453 wake-ups in 11.0.91 and none of 847,129 in 11.2.0. The Pi does not have this fault.
 - With `network=on`, QEMU 11.0.91 ended by itself with `0xC0000005` in 2 of 25 starts, 6 s to 10 s after power on. The cause is not
   known. QEMU 11.2.0 did not in 55 starts.
-- **Trap.** In QEMU 11.2.0 the Pi gets no address over `-device usb-net`. It sends its DHCP requests, and QEMU's answers do not reach
+- **Trap.** In QEMU 11.2.0 the Pi gets no address over `-device usb-net` with the project's libraries. It sends its DHCP requests, and QEMU's answers do not reach
   it. Circle's `doc/qemu.txt` names the patch that QEMU needs. R in the boot menu fails the same way there.
+  The kernel of `tools/qemunet.py` gets one.
 - In QEMU, `halt` under `LEAVE_QEMU_ON_HALT` ends QEMU only with `-semihosting`; without it the
   halt loops on exceptions.
 - `qemu-system-aarch64 -M raspi3b -kernel build/circle-qemu/kernel8.img -drive
@@ -621,6 +625,8 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
 | The same ten builds, `drop.cpp`, with two agents at work beside them | As for step 7 | 49.3 s to 65.1 s for all |
 | Kernels of the branch `network`, clean, side by side: Pi 4, Pi 4 `TIMING=1`, Pi 3B and QEMU `TIMING=1`, the first in a new folder | All four at once, each with `make -j4` | 37.8 s for all |
 | The same four, `video.cpp` only | The same, without `make clean` | 5.8 s for all |
+| The kernel for the network test in QEMU | `python tools/qemunet.py build` | 11.3 s the first time, 1.7 s after |
+| The network test in QEMU, its three runs side by side | `python tools/qemunet.py test` | 53.7 s |
 | The drop folders' 17 tests in QEMU, eight side by side | `python -B build/drop-test/drop2_test.py` | 70.6 s |
 | The release zip, with its `SD.IMG` of 64 MB | `python tools/mkrelease.py VERSION` | 3.6 s |
 | `build/VERANDA.IMG`, 162 files | The `mksd.py` command above | 0.4 s |
@@ -737,8 +743,8 @@ The user has no serial adapter.
 
 ## Resume here
 
-Step 1 of `docs/NETWORK.md` is built on the branch `network`, in the folder `C:\dev\X16BareMetal-network`. It starts in QEMU and
-has not run on a Pi. The branch is on GitHub and not merged into `main`. `network=on` in `x16bm.txt` starts the Wi-Fi, or the Ethernet port, before the X16. Circle's scheduler and
+Step 1 of `docs/NETWORK.md` is built on the branch `network`, in the folder `C:\dev\X16BareMetal-network`. It passes
+`tools/qemunet.py` in QEMU and has not run on a Pi. The branch is on GitHub and not merged into `main`. `network=on` in `x16bm.txt` starts the Wi-Fi, or the Ethernet port, before the X16. Circle's scheduler and
 the network's tasks run on core 3, which was free. The Pi joins the network while the X16 runs.
 
 - `host/circle/online.cpp` has the network on core 3. `NetworkOpen` in `host/circle/receive.cpp` starts it, for R too. Without
@@ -759,8 +765,14 @@ the network's tasks run on core 3, which was free. The Pi joins the network whil
 - In QEMU 11.0.91, the `TIMING=1` kernel started 13 times, 7 of them with `network=on`, for 65 s to 180 s each. Each start reached the
   running X16, with and without `-device usb-net`. One start with `network=on` stood still for 33 s, which is the first QEMU trap
   above. In QEMU 11.2.0 it started 57 times, 55 of them with `network=on`, for 12 s to 55 s each, without a crash or a freeze.
-  The status line came in 50 of them, with 2.6 ms as the longest `stall`. The other 7 ended at 12 s, before their first one. The Pi gets
-  no address in either version, which is the second trap. So QEMU does not test a connection, `net K/s` or `tools/netload.py`.
+  The status line came in 50 of them, with 2.6 ms as the longest `stall`. The other 7 ended at 12 s, before their first one.
+- `tools/qemunet.py` tests a connection in QEMU, with a kernel that has the two changes to Circle's USB code. In the branch's folder,
+  `build` takes `-upstream C:\dev\X16BareMetal\upstream`. The Pi gets the address 10.0.2.15, 11 s after QEMU starts. It takes 360,000
+  bytes in 30 s at `-rate 12`, and 28,442,624 bytes in 32 s without `-rate`. 11,111 short connections, a quarter of them cut off, gave no
+  crash and no freeze. The Pi refused 4,723 of them, because others waited. After them it takes each byte of `tools/netload.py`.
+- In QEMU the first DHCP answer does not arrive, so the address comes 4 s later. It is the same with R, where the network runs on core 0.
+  Whether a Pi loses it too is not known.
+- QEMU does not test the Wi-Fi, the Pi's own Ethernet port, the sound or the speed.
 - The test, on the Pi 4 with the `TIMING=1` kernel and `MUSIC`: the status line with `network=off`; with `network=on`; during
   `tools/netload.py ADDRESS -rate 12`; and during `tools/netload.py ADDRESS`. It passes when the speed stays at 100%, `gaps`
   does not grow and the sound is clean.

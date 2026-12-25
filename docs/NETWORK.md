@@ -1,6 +1,6 @@
 # The X16 online
 
-This is the plan for X16 programs that use the network. Step 1 is built. It starts in QEMU and has not run on a Pi. Files over the network, from the
+This is the plan for X16 programs that use the network. Step 1 is built. It passes `tools/qemunet.py` in QEMU and has not run on a Pi. Files over the network, from the
 boot menu, are PLAN phase 10a.
 
 **Read** marks a fact from source code. **Page** marks a claim from a web page. The rest is a conclusion.
@@ -56,7 +56,8 @@ The pick is A. Step 1 below is the same for A to E, and D and E can follow A.
    by default. Write the socket functions for the PC, TCP only. Test with the x16net Gopher browser.
 3. **The card on the Pi.** Write the same functions over Circle's `CSocket`. The card runs on core 0 and the sockets on
    core 3, so a ring buffer in each direction goes between them. Each `Connect` runs in a Circle task of
-   its own, because it waits. Test on the Pi 4 over Wi-Fi. QEMU 11.2.0 gives the Pi no address.
+   its own, because it waits. Test in QEMU with a kernel as
+   `tools/qemunet.py build` makes it, then on the Pi 4 over Wi-Fi.
 4. **Programs.** Try ROMTERM and the Gopher browser on the Pi. A terminal or a file fetch for 6502DOS is a separate
    project in `C:\dev\6502DOS`.
 5. **Extras, each on the user's word.** The clock from NTP; Calypso; TLS through circle-stdlib's `--opt-tls`.
@@ -73,7 +74,10 @@ Done when: the Gopher browser shows a page on the Pi 4, and `MUSIC` plays with `
 - Core 0 has about 4.5 ms free in a frame of 16.7 ms while `MUSIC` plays at 8 MHz.
 - A UART at 115,200 baud moves 192 bytes a frame, and Circle's TCP window is about 14,600 bytes. **Read.**
 - Circle's TCP timers run in an interrupt on core 0. A connection that core 3 closes in that moment is a risk of a crash that one
-  core does not have. **Read.**
+  core does not have. **Read.** 11,111 short connections in QEMU gave no crash. The Pi refused 4,723 of them, because others waited.
+- Circle's `CSocket::Accept` returns 0 for a connection that the other side has closed by then, and never closes it. The
+  connection stays in memory. It concerns only a program that takes calls from outside. **Read.** The records of the frames in QEMU show
+  such connections without an end from the Pi.
 - The emulated card adds a call for each X16 instruction. While no program has written to the card, the call
   returns early. Its cost while a connection is open is not measured.
 - Starting the network makes firmware calls. It must end before the X16's first frame, by the trap in
@@ -86,7 +90,7 @@ Done when: the Gopher browser shows a page on the Pi 4, and `MUSIC` plays with `
   program can read it. The modem's Wi-Fi commands change nothing.
 - Any X16 program can then reach any address that the Pi can reach, the home network too.
 - Telnet, Gopher and HTTP are not encrypted. Type no password that matters into them.
-- `ATA`, which waits for calls from outside, stays out of the first version.
+- `ATA`, which waits for calls from outside, stays out of the first version. It needs a way around the fault in `Accept` above.
 
 ## Not known
 
