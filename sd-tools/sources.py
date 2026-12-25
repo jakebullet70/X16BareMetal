@@ -13,7 +13,9 @@ import hashlib
 import http.client
 import json
 import os
+import queue
 import sys
+import threading
 import urllib.error
 import urllib.request
 import zipfile
@@ -26,6 +28,7 @@ FILES = os.path.join(HERE, "files")             # mkfiles.py makes it.
 DOWNLOADS = os.path.join(HERE, "downloads")
 API = "https://api.github.com/repos/"
 TIMEOUT = 30
+STOP_CHECK = 0.1                                # seconds between two looks at Stop
 
 CARD = "cx16forum/sdcard"
 CARD_URL = f"https://github.com/{CARD}/archive/refs/heads/main.zip"
@@ -57,8 +60,9 @@ class Report:
 
 class Site:
     """The downloads. say(text) tells the user something, progress(done, total) counts bytes, and
-    ask(text) shows a license and returns True for a yes. opened gets each zip that is open: close them
-    when the image is written. folder keeps the zips."""
+    ask(text) shows a license and returns True for a yes. progress() is called again while GitHub does
+    not answer, and can raise an exception to stop. opened gets each zip that is open: close them when
+    the image is written. folder keeps the zips."""
 
     def __init__(self, say, progress, ask, opened, folder=DOWNLOADS):
         self.say = say
@@ -66,14 +70,45 @@ class Site:
         self.ask = ask
         self.opened = opened
         self.folder = folder
+        self.counted = 0, 1             # what progress() gets while GitHub does not answer
 
     def open(self, url):
         request = urllib.request.Request(url, headers={"User-Agent": "sd-tools"})
         return urllib.request.urlopen(request, timeout=TIMEOUT)
 
+    def pieces(self, url, size=None):
+        """Yield the bytes at url in pieces of size, or in one piece without it. A thread of its own waits
+        for the network. After a stop it ends by itself, and what it reads is dropped."""
+        arrived, over = queue.SimpleQueue(), threading.Event()
+
+        def fetch():
+            try:
+                with self.open(url) as reply:
+                    while (data := reply.read(size)) and not over.is_set():
+                        arrived.put(data)
+                arrived.put(b"")
+            except BaseException as error:
+                arrived.put(error)
+
+        self.counted = 0, 1
+        threading.Thread(target=fetch, daemon=True).start()
+        try:
+            while True:
+                try:
+                    data = arrived.get(timeout=STOP_CHECK)
+                except queue.Empty:
+                    self.progress(*self.counted)
+                    continue
+                if isinstance(data, BaseException):
+                    raise data
+                if not data:
+                    return
+                yield data
+        finally:
+            over.set()
+
     def get(self, url):
-        with self.open(url) as reply:
-            return reply.read()
+        return b"".join(self.pieces(url))
 
     def download(self, url, name, size, digest=None):
         """Save the zip at url as name. digest is its SHA-256 when GitHub gives one."""
@@ -83,12 +118,13 @@ class Site:
         done, total = 0, hashlib.sha256()
         self.say(f"Downloading {name}, {size / 1_000_000:,.1f} MB")
         try:
-            with self.open(url) as reply, open(new, "wb") as file:
-                while data := reply.read(1 << 18):
+            with open(new, "wb") as file:
+                for data in self.pieces(url, 1 << 18):
                     file.write(data)
                     total.update(data)
                     done += len(data)
-                    self.progress(done, max(size, done))
+                    self.counted = done, max(size, done)
+                    self.progress(*self.counted)
             if digest and total.hexdigest() != digest or not zipfile.is_zipfile(new):
                 raise ImageError(f"{name} did not arrive whole. Try again.")
             try:
@@ -132,7 +168,7 @@ class Site:
             wanted, tag = old["names"], old.get("tag")
             if not all(name and os.path.isfile(os.path.join(self.folder, name)) for name in wanted):
                 raise ImageError(f"{repository} cannot be downloaded: {reason(error)}") from None
-            self.say(f"GitHub cannot be reached. {tag} of {repository} from an earlier download is used.")
+            self.say(f"{no_answer(error)} {tag} of {repository} from an earlier download is used.")
         return [os.path.join(self.folder, name) for name in wanted], tag
 
     def standard_card(self):
@@ -154,7 +190,7 @@ class Site:
         except NO_NETWORK as error:
             if not there:
                 raise ImageError(f"The standard card cannot be downloaded: {reason(error)}") from None
-            self.say("GitHub cannot be reached. The standard card from an earlier download is used.")
+            self.say(f"{no_answer(error)} The standard card from an earlier download is used.")
             return path
 
 
@@ -166,6 +202,11 @@ def reason(error):
     if isinstance(error, urllib.error.HTTPError):
         return f"GitHub answers {error.code}"
     return str(getattr(error, "reason", "") or error or type(error).__name__)
+
+
+def no_answer(error):
+    """Return the sentence that says why an earlier download is used."""
+    return f"{reason(error)}." if isinstance(error, urllib.error.HTTPError) else "GitHub cannot be reached."
 
 
 def same_file(path, size, digest):

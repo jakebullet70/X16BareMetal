@@ -25,9 +25,9 @@ LABELS = {X16: cards.X16_LABEL, DOS: cards.DOS_LABEL}
 # The name in Job, the text of the check box and what is beside it.
 CHOICES = (
     ("card", "The X16's standard card", "Games, demos and tools. A download of 126 MB."),
-    ("veranda", "Veranda", "A graphical desktop. 2.5 MB."),
-    ("xfmgr", "XFMGR2", "A file manager. 70 KB."),
-    ("gpc", "GPC", "A BASIC compiler. 1.6 MB."),
+    ("veranda", "Veranda", "A graphical desktop. A download of 2.5 MB."),
+    ("xfmgr", "XFMGR2", "A file manager. A download of 70 KB."),
+    ("gpc", "GPC", "A BASIC compiler. A download of 1.6 MB."),
     ("tests", "Test programs", "Keys, mouse, gamepad, sound, sprites and clock."),
 )
 
@@ -213,6 +213,7 @@ class Window:
         self.stop_button.configure(state="normal")
         self.log.configure(state="normal")
         self.log.delete("1.0", "end")
+        self.log.insert("end", "Starting...\n")
         self.log.configure(state="disabled")
         threading.Thread(target=self.work, args=(job,), daemon=True).start()
         self.root.after(TICK, self.tick)

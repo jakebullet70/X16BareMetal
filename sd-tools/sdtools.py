@@ -56,7 +56,7 @@ class Console:
 
     def progress(self, done, total):
         percent = 100 * done // total if total else 100
-        if sys.stdout.isatty() and percent != self.shown:
+        if sys.stdout.isatty() and percent != (self.shown or 0):
             print(f"\r  {percent} %", end="", flush=True)
             self.shown = percent
 

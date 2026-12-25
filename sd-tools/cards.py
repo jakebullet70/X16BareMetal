@@ -42,8 +42,9 @@ def build(job, say, progress, ask):
     """Make the image of job and return its size in megabytes.
 
     say(text) gets lines for the user, progress(done, total) counts bytes and can raise Stopped, and
-    ask(text) shows a license and returns True for a yes. An ImageError or an OSError says why there is
-    no image. The image that was there is then as it was.
+    ask(text) shows a license and returns True for a yes. progress() is also called while GitHub does not
+    answer, with the same bytes again. An ImageError or an OSError says why there is no image. The image
+    that was there is then as it was.
     """
     if not job.path:
         raise ImageError("The image has no name")
