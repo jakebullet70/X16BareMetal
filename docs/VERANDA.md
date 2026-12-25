@@ -27,7 +27,7 @@ The facts come from the source in `C:\dev\veranda` and `C:\dev\6502DOS`. "F" num
 | 2 | Low RAM | Done: `$0400-$07FF` belongs to the program (F39). `exec` writes the command tail at `$0780` and a byte at `$0701` before the start, and nothing after it. | Veranda clears `$0400-$07FF` and keeps 77 public variables there. |
 | 3 | RAM banks | The kernel uses banks 0 and 11, and 12 for the host's files. `exec` saves the shell in more. | Veranda takes the top 19 banks, or 20 with 1 MB and more, and hands out all the others from bank 2 up. 6502DOS keeps only bank 0, or Veranda learns which banks are taken. |
 | 4 | Interrupt hook | Done: `setvect` with vector 0 (F3). | A program's routine runs at each VSYNC. |
-| 5 | BRK hook | A BRK opens the monitor. | Veranda's crash box gets the BRK. |
+| 5 | BRK hook | Done: `setvect` with vector 3 (F40). | Veranda's crash box gets the BRK. |
 | 6 | Mouse | Done: functions `mouse` and `mouseget` of call 61, `vera` (F38). | Position, buttons and wheel, read from the SMC over I2C, and a pointer sprite. |
 | 7 | Keys | Done: the VSYNC interrupt reads them into a ring (F37). | Read in the interrupt, so that no key is lost while a program works. |
 | 8 | File names | 32 characters. A longer name shows as its short alias. | Veranda allows 63. On its card, 9 names are longer than 32, all of them manual pages. |
@@ -40,7 +40,7 @@ The facts come from the source in `C:\dev\veranda` and `C:\dev\6502DOS`. "F" num
 
 | # | What | Detail |
 |---|---|---|
-| 1 | The call entries | 30 entries at the stock addresses in ROM bank 0, listed below, and 5 for programs. Bank 0 has 4,505 bytes free, so the code behind them goes in a new ROM bank, 9 or up. |
+| 1 | The call entries | 30 entries at the stock addresses in ROM bank 0, listed below, and 5 for programs. Bank 0 has 4,458 bytes free, so the code behind them goes in a new ROM bank, 9 or up. |
 | 2 | Files the Commodore way | Channels with `OPEN`, `CHKIN`, `CHRIN` and `CLOSE` on top of 6502DOS's handles. Names with `,S,R`, `,S,W`, `,S,M` and `@:`. |
 | 3 | The command channel | `CD:`, `MD:`, `RD:`, `S:`, `R:`, `P` for the position, `T` to tell it, and the status text with the numbers 00, 62, 63 and 70. |
 | 4 | Folder listings | `$` and the long form `$=L`, as BASIC program text. |
