@@ -28,13 +28,13 @@ The facts come from the source in `C:\dev\veranda` and `C:\dev\6502DOS`. "F" num
 | 3 | RAM banks | The kernel uses banks 0 and 11, and 12 for the host's files. `exec` saves the shell in more. | Veranda takes the top 19 banks, or 20 with 1 MB and more, and hands out all the others from bank 2 up. 6502DOS keeps only bank 0, or Veranda learns which banks are taken. |
 | 4 | Interrupt hook | Done: `setvect` with vector 0 (F3). | A program's routine runs at each VSYNC. |
 | 5 | BRK hook | A BRK opens the monitor. | Veranda's crash box gets the BRK. |
-| 6 | Mouse | None (F10). | Position, buttons and wheel, read from the SMC over I2C, and a pointer sprite. `i2c.s` has the byte read and write. |
+| 6 | Mouse | Done: functions `mouse` and `mouseget` of call 61, `vera` (F38). | Position, buttons and wheel, read from the SMC over I2C, and a pointer sprite. |
 | 7 | Keys | Done: the VSYNC interrupt reads them into a ring (F37). | Read in the interrupt, so that no key is lost while a program works. |
 | 8 | File names | 32 characters. A longer name shows as its short alias. | Veranda allows 63. On its card, 9 names are longer than 32, all of them manual pages. |
 | 9 | Screen after the end | `exit` puts screen 0 back after 6502DOS's own bitmap screens. | Font, text map, palette, sprites and both layers set again after a program that changed all of them. |
 | 10 | Start | `exec` runs a file that starts with a BASIC `SYS` line, as `VERANDA.PRG` does. | A small `VERANDA.COM`: changes to `/VERANDA` and starts it. |
 
-6502DOS's call table is full, 64 of 64 (F11). The mouse calls need a group call with a function number in Y, as `gfx` has.
+6502DOS's call table is full, 64 of 64 (F11). A new call becomes a function of a call that takes a function number in Y, as the mouse did.
 
 ## 2. Way A: add the stock ROM's calls
 
