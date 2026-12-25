@@ -25,7 +25,7 @@ The facts come from the source in `C:\dev\veranda` and `C:\dev\6502DOS`. "F" num
 |---|---|---|---|
 | 1 | Zero page | Done: the kernel uses `$80-$A8` only (F39). | Veranda's programs use `$A9-$FF`. |
 | 2 | Low RAM | Done: `$0400-$07FF` belongs to the program (F39). `exec` writes the command tail at `$0780` and a byte at `$0701` before the start, and nothing after it. | Veranda clears `$0400-$07FF` and keeps 77 public variables there. |
-| 3 | RAM banks | The kernel uses banks 0 and 11, and 12 for the host's files. `exec` saves the shell in more. | Veranda takes the top 19 banks, or 20 with 1 MB and more, and hands out all the others from bank 2 up. 6502DOS keeps only bank 0, or Veranda learns which banks are taken. |
+| 3 | RAM banks | Done: 6502DOS keeps bank 0 and the last banks of the machine, and all between them are free (F41). `MEMTOP` is to give the number of free banks plus 1. | Veranda uses bank 1 for the program that runs. It takes 19 banks below the number from `MEMTOP`, or 20 with 128 banks and more, and hands out the others from bank 2 up. A program that ended with `keep` holds low banks, which Veranda overwrites; the start program of row 10 checks for one. |
 | 4 | Interrupt hook | Done: `setvect` with vector 0 (F3). | A program's routine runs at each VSYNC. |
 | 5 | BRK hook | Done: `setvect` with vector 3 (F40). | Veranda's crash box gets the BRK. |
 | 6 | Mouse | Done: functions `mouse` and `mouseget` of call 61, `vera` (F38). | Position, buttons and wheel, read from the SMC over I2C, and a pointer sprite. |
@@ -40,7 +40,7 @@ The facts come from the source in `C:\dev\veranda` and `C:\dev\6502DOS`. "F" num
 
 | # | What | Detail |
 |---|---|---|
-| 1 | The call entries | 30 entries at the stock addresses in ROM bank 0, listed below, and 5 for programs. Bank 0 has 4,458 bytes free, so the code behind them goes in a new ROM bank, 9 or up. |
+| 1 | The call entries | 30 entries at the stock addresses in ROM bank 0, listed below, and 5 for programs. Bank 0 has 4,416 bytes free, so the code behind them goes in a new ROM bank, 9 or up. |
 | 2 | Files the Commodore way | Channels with `OPEN`, `CHKIN`, `CHRIN` and `CLOSE` on top of 6502DOS's handles. Names with `,S,R`, `,S,W`, `,S,M` and `@:`. |
 | 3 | The command channel | `CD:`, `MD:`, `RD:`, `S:`, `R:`, `P` for the position, `T` to tell it, and the status text with the numbers 00, 62, 63 and 70. |
 | 4 | Folder listings | `$` and the long form `$=L`, as BASIC program text. |
