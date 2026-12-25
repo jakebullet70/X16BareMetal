@@ -971,13 +971,19 @@ def in_window():
 
         # The license
         for button, answer in (("I accept", True), ("No", False)):
+            stop = time.time() + 60
+
             def press():
+                # The license takes the grab when it is on the screen. A press before that ends the run.
+                if root.grab_current() is None and time.time() < stop:
+                    root.after(50, press)
+                    return
                 parts = [w for w in root.winfo_children() if isinstance(w, tkinter.Toplevel)]
                 for part in parts:      # It grows to all that is in the first one.
                     parts += part.winfo_children()
                 next(w for w in parts if w.winfo_class() == "TButton" and w.cget("text") == button).invoke()
 
-            root.after(300, press)
+            root.after(0, press)
             check(window.License(root, "A LICENSE").yes is answer, f"{button} gives {not answer}")
         check(not faults, f"faults: {faults}")
         return "both systems, the user's files, Stop, errors, the license"
