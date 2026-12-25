@@ -47,7 +47,7 @@ The result ships under GPL-3.0. Every file taken from x16-emulator keeps its cop
 | Python | `/c/Users/Admin/AppData/Local/Programs/Python/Python313/python.exe`; `python` is not on PATH. Open files with `encoding='utf-8'`. |
 | ARM GCC | Arm GNU toolchain 15.2.Rel1 `aarch64-none-elf`, in `C:\8bitProgramming\arm-gnu-toolchain-15.2.rel1-aarch64-none-elf`. Its `bin` is on the user PATH. |
 | MSYS2 | `C:\8bitProgramming\msys64`, not on PATH. The PC build of x16emu runs in its MINGW64 shell: `MSYSTEM=MINGW64`, then `C:\8bitProgramming\msys64\usr\bin\bash.exe -lc "..."`. |
-| QEMU 11.0.91 | `C:\Program Files\qemu`. The machine `raspi3b` runs Circle built with `--qemu`. |
+| QEMU 11.2.0 | `C:\Program Files\qemu`. The machine `raspi3b` runs Circle built with `--qemu`. |
 
 ## Compact
 

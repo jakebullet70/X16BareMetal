@@ -51,7 +51,7 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
 - The Arm GNU toolchain 15.2.Rel1 `aarch64-none-elf` is in
   `C:\8bitProgramming\arm-gnu-toolchain-15.2.rel1-aarch64-none-elf`. Its `bin` is on the user PATH.
   Circle 51.1.1 is tested with this version.
-- QEMU 11.0.91 is in `C:\Program Files\qemu`. It has the machines `raspi3b` and `raspi4b`.
+- QEMU 11.2.0 is in `C:\Program Files\qemu`. It has the machines `raspi3b` and `raspi4b`.
   `raspi4b` has no working USB.
 - MSYS2 base 2026-11-20 is in `C:\8bitProgramming\msys64`. It is not on PATH. It holds 870 MB
   before cmake, ninja and python. Its MINGW64 packages are gcc 16.2.0, `sdl2-compat` 2.32.76 over
@@ -298,9 +298,12 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
   `tools/mksd.py build/veranda-card build/VERANDA.IMG --clusters 127006`. It is 67,108,864 bytes, with 57 MB free.
   `build/veranda-card` holds the 162 files of the release's two zips, the card and the Shop programs. The zips are
   in `C:\dev\veranda-release`, and the source is in `C:\dev\veranda`. No card script copies the image.
-- **Trap.** In QEMU 11.0.91 a core can sleep through a `SendEvent`. The X16 then stands still, in `stall`, until something wakes
-  the core, such as a `screendump` in QEMU's monitor. QEMU's commit `8def1f30d5` of 2026-11-02 mends it. The Pi does not have this fault.
-- **Trap.** In QEMU 11.0.91 the Pi gets no address over `-device usb-net`. It sends its DHCP requests, and QEMU's answers do not reach
+- **Trap.** Use QEMU 11.2.0 or later. In 11.0.91 a core can sleep through a `SendEvent`. The X16 then stands still, in `stall`, until
+  something wakes the core, such as a `screendump` in QEMU's monitor. QEMU's commit `8def1f30d5` of 2026-11-02 mends it. A test program
+  with two cores lost 248 of 168,453 wake-ups in 11.0.91 and none of 847,129 in 11.2.0. The Pi does not have this fault.
+- With `network=on`, QEMU 11.0.91 ended by itself with `0xC0000005` in 2 of 25 starts, 6 s to 10 s after power on. The cause is not
+  known. QEMU 11.2.0 did not in 55 starts.
+- **Trap.** In QEMU 11.2.0 the Pi gets no address over `-device usb-net`. It sends its DHCP requests, and QEMU's answers do not reach
   it. Circle's `doc/qemu.txt` names the patch that QEMU needs. R in the boot menu fails the same way there.
 - In QEMU, `halt` under `LEAVE_QEMU_ON_HALT` ends QEMU only with `-semihosting`; without it the
   halt loops on exceptions.
@@ -753,9 +756,11 @@ the network's tasks run on core 3, which was free. The Pi joins the network whil
   `make -j4 STDLIB=/c/dev/X16BareMetal/upstream/circle-stdlib`, with `TIMING=1` as before. `PI3=1` takes `circle-stdlib-pi3` there, and
   `QEMU=1` takes `circle-stdlib-qemu`.
 - The images are 1,446,816 (Pi 4), 1,449,904 (Pi 4, `TIMING=1`), 1,418,992 (Pi 3B) and 961,104 (QEMU, `TIMING=1`) bytes. The largest `_end` is `0x40EA38`.
-- In QEMU, the `TIMING=1` kernel started 13 times, 7 of them with `network=on`, for 65 s to 180 s each. Each start reached the
+- In QEMU 11.0.91, the `TIMING=1` kernel started 13 times, 7 of them with `network=on`, for 65 s to 180 s each. Each start reached the
   running X16, with and without `-device usb-net`. One start with `network=on` stood still for 33 s, which is the first QEMU trap
-  above. The Pi got no address there, which is the second one. So QEMU does not test a connection, `net K/s` or `tools/netload.py`.
+  above. In QEMU 11.2.0 it started 57 times, 55 of them with `network=on`, for 12 s to 55 s each, without a crash or a freeze.
+  The status line came in 50 of them, with 2.6 ms as the longest `stall`. The other 7 ended at 12 s, before their first one. The Pi gets
+  no address in either version, which is the second trap. So QEMU does not test a connection, `net K/s` or `tools/netload.py`.
 - The test, on the Pi 4 with the `TIMING=1` kernel and `MUSIC`: the status line with `network=off`; with `network=on`; during
   `tools/netload.py ADDRESS -rate 12`; and during `tools/netload.py ADDRESS`. It passes when the speed stays at 100%, `gaps`
   does not grow and the sound is clean.

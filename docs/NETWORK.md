@@ -56,7 +56,7 @@ The pick is A. Step 1 below is the same for A to E, and D and E can follow A.
    by default. Write the socket functions for the PC, TCP only. Test with the x16net Gopher browser.
 3. **The card on the Pi.** Write the same functions over Circle's `CSocket`. The card runs on core 0 and the sockets on
    core 3, so a ring buffer in each direction goes between them. Each `Connect` runs in a Circle task of
-   its own, because it waits. Test on the Pi 4 over Wi-Fi. QEMU 11.0.91 gives the Pi no address.
+   its own, because it waits. Test on the Pi 4 over Wi-Fi. QEMU 11.2.0 gives the Pi no address.
 4. **Programs.** Try ROMTERM and the Gopher browser on the Pi. A terminal or a file fetch for 6502DOS is a separate
    project in `C:\dev\6502DOS`.
 5. **Extras, each on the user's word.** The clock from NTP; Calypso; TLS through circle-stdlib's `--opt-tls`.
