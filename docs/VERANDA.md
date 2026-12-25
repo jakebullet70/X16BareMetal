@@ -26,10 +26,10 @@ The facts come from the source in `C:\dev\veranda` and `C:\dev\6502DOS`. "F" num
 | 1 | Zero page | The kernel uses `$80-$CB` and `$E9-$FF`. | Veranda's programs use `$A9-$FF`. The kernel fits in `$80-$A8`, 41 bytes, or saves and restores the rest in each call and interrupt. |
 | 2 | Low RAM | `reg_get` and `reg_set` use `$0400-$05E5`, the kernel `$0600-$06FF`, the running program's data `$0700-$07FF`. | Veranda clears `$0400-$07FF` and keeps 77 public variables there. The kernel's data moves, for example to RAM bank 0. Programs read their command tail at `$0780`, so they are built again when that moves. |
 | 3 | RAM banks | The kernel uses banks 0 and 11, and 12 for the host's files. `exec` saves the shell in more. | Veranda takes the top 19 banks, or 20 with 1 MB and more, and hands out all the others from bank 2 up. 6502DOS keeps only bank 0, or Veranda learns which banks are taken. |
-| 4 | Interrupt hook | `setvect` is not written (F3). | A program's routine runs at each VSYNC. |
+| 4 | Interrupt hook | Done: `setvect` with vector 0 (F3). | A program's routine runs at each VSYNC. |
 | 5 | BRK hook | A BRK opens the monitor. | Veranda's crash box gets the BRK. |
 | 6 | Mouse | None (F10). | Position, buttons and wheel, read from the SMC over I2C, and a pointer sprite. `i2c.s` has the byte read and write. |
-| 7 | Keys | Read from the SMC when a program asks. | Read in the interrupt, so that no key is lost while a program works. |
+| 7 | Keys | Done: the VSYNC interrupt reads them into a ring (F37). | Read in the interrupt, so that no key is lost while a program works. |
 | 8 | File names | 32 characters. A longer name shows as its short alias. | Veranda allows 63. On its card, 9 names are longer than 32, all of them manual pages. |
 | 9 | Screen after the end | `exit` puts screen 0 back after 6502DOS's own bitmap screens. | Font, text map, palette, sprites and both layers set again after a program that changed all of them. |
 | 10 | Start | `exec` runs a file that starts with a BASIC `SYS` line, as `VERANDA.PRG` does. | A small `VERANDA.COM`: changes to `/VERANDA` and starts it. |
