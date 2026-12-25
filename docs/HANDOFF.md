@@ -788,7 +788,8 @@ not pushed.
 - `build/gpc-fix/` holds the tests and the fixed engine as `GPC-fixed.BIN`. The scripts expect copies of the GPC folder beside them.
 - The review is in `build/gpc-fix/review/REPORT.md`. It does not cover the `GP.*` words, banked programs or the front end.
 
-Six more bugs of GPC are fixed in the same folder, on the user's word, and not committed. The runtime is build 134.
+Six more bugs of GPC are fixed in the same folder, on the user's word. They are committed there as `8fc5c66`, not pushed. The runtime is
+build 134.
 
 | Bug | File under `source/` |
 |---|---|
@@ -806,15 +807,22 @@ Six more bugs of GPC are fixed in the same folder, on the user's word, and not c
 - The 12 samples compile to the same bytes as before. The six suites, `dctest.py`, banked regions, `GP.IF` blocks, `INPUT` from the
   keyboard and a compile from the front end pass.
 - A program compiled shared names its runtime by number. The front end `source/drive/GPC.PRG` is rebuilt for 134. `GPC.HELP`,
-  `GPC.ERR` and `GPC.GUI` still ask for 133 and are rebuilt for the release.
+  `GPC.ERR` and `GPC.GUI` are rebuilt for the release.
 - The samples need the BASLOAD-GPC of `source/drive/`, 10,088 bytes. Most sample folders hold one of 9,478 bytes, whose symbol file
   the compiler refuses with `UNKNOWN VARIABLE IN {}`.
 - `build/gpc-fix/` holds the three fix scripts, and the tests in `check2/` and `reg/`.
 - Known problems that stay: a long loop on one line that builds a string hangs; `FN` before its `DEF` does not compile; `=` between
   large numbers is approximate; `A%=-1.9` gives -1; past the end of a file `INPUT#` gives an empty item, where ROM BASIC keeps the old
   value.
-- To do for 1.2.1: the commit; `RELEASE-NOTES.md`, `README.md` with the known problems, `GP-BASIC.md`; the shared programs; the zip with
-  `release.sh`; the push; the release on GitHub with the tag `V1.2.1`.
+- The release is built and committed there, not pushed: `release/gpc-release-1.2.1.zip` in the GPC folder, 359 files, 1,605,307 bytes, SHA-256
+  `f919b4ff014161c9819d551e36de8ecfc35606c23f0560fd9e9513b47aa4ff30`. The samples build in 106 s side by side with
+  `build/gpc-fix/release/build.sh`.
+- Against the 1.2.0 zip only `GPC.BIN`, the runtimes, the compiled programs, `README.md` and `RELEASE-NOTES.md` differ, and the build
+  numbers in GPBMODS and GUI-LITE.
+- From the zip, 12 programs start with the same screen as in 1.2.0, and the 27 test programs give the tested results.
+- `USER-RUNS/tmp-emu.bat` in the GPC folder starts x16emu on the staged release, for the user's own test.
+- To do for 1.2.1: the user's test, the push of the GPC commits, and the release on GitHub with the tag `V1.2.1`. After it,
+  `docs/SDTOOLS.md` still names GPC 1.2.0 in two places.
 
 The wait for R on a card with one ROM is built, in `host/circle/bootmenu.cpp`. In QEMU, on a card with the files of the
 Beta 1 zip, the ROM is read 3.2 s after the mount without a key and right after Enter or 1. R shows the receive screen,
