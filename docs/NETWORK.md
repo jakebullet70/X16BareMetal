@@ -26,6 +26,21 @@ boot menu, are PLAN phase 10a.
 
 The TexElec card has the most programs.
 
+## Veranda's programs
+
+Veranda 1.1.1 is on `build/VERANDA.IMG`. Its network programs drive the TexElec card.
+
+| Programs | On the card of option A |
+|---|---|
+| Term, Veranda FTP, Veranda Gopher, Veranda Chat | They use plain TCP. **Read.** They need the change for `&M` and `&D` below. |
+| Veranda Web | `http` pages only, with the same change. `https` needs TLS. **Read.** |
+| Veranda Gemini, Maps, Ask, Claude with an API key, Update from GitHub, the FujiNet games | They need TLS, which step 2 leaves out. **Page.** |
+| Veranda File Share, the MP3 and chip-music stations of Veranda Radio | They need the firmware Veranda Zimodem, with its commands `AT+VFILE`, `AT+VMP3` and `AT+VCHIP`. The fork's card answers `ERROR` to them. **Read.** |
+
+Veranda's network library `sdk/lib/vrnet.c` and Term's Connect both set the modem up with `ATE0V1X1Q0&M&D`. The fork's `netcard.c`
+of commit `11da01f` knows no `&M` and no `&D`, and answers `ERROR`. The library then reports a fault, and Term reports that no
+modem is there. **Read.** In Zimodem the two commands clear a mask and a list of delimiters. The fork's card has neither.
+
 ## Emulators that have the card
 
 | Where | What | Licence |
@@ -53,12 +68,15 @@ The pick is A. Step 1 below is the same for A to E, and D and E can follow A.
    `rest`, `gaps` and the temperature on a `TIMING=1` kernel while `MUSIC` plays: with the network off, on, and while
    `tools/netload.py` sends data. This is the go or no-go.
 2. **The card on the PC.** Copy `netcard.c`, with its hooks in `main.c` and `memory.c`, behind an option that is off
-   by default. Write the socket functions for the PC, TCP only. Test with the x16net Gopher browser.
+   by default. Write the socket functions for the PC, TCP only. Make the card accept `&M` and `&D` without a number and do
+   nothing, as a marked change. Test with the x16net Gopher browser, then with Term, Veranda Gopher, Veranda Chat and
+   Veranda FTP.
 3. **The card on the Pi.** Write the same functions over Circle's `CSocket`. The card runs on core 0 and the sockets on
    core 3, so a ring buffer in each direction goes between them. Each `Connect` runs in a Circle task of
    its own, because it waits. Test in QEMU with a kernel as
    `tools/qemunet.py build` makes it, then on the Pi 4 over Wi-Fi.
-4. **Programs.** Try ROMTERM and the Gopher browser on the Pi. A terminal or a file fetch for 6502DOS is a separate
+4. **Programs.** Try the Gopher browser, Veranda's four plain TCP programs, Veranda Web with an `http` page, and ROMTERM
+   on the Pi. A terminal or a file fetch for 6502DOS is a separate
    project in `C:\dev\6502DOS`.
 5. **Extras, each on the user's word.** The clock from NTP; Calypso; TLS through circle-stdlib's `--opt-tls`.
 
@@ -95,5 +113,6 @@ Done when: the Gopher browser shows a page on the Pi 4, and `MUSIC` plays with `
 ## Not known
 
 - The forum thread `cx16forum.com/forum/viewtopic.php?t=9250` refuses automated reading. Nothing here comes from it.
-- No program but x16net is checked against the source of the fork's card.
+- Only x16net and the setup commands of Veranda's network library are checked against the source of the fork's card. No
+  Veranda program has run with it.
 - Whether 6502DOS leaves `$8000` to `$9EFF` free for `x16net.bin` is not checked.
