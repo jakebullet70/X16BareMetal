@@ -51,7 +51,7 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
 - The Arm GNU toolchain 15.2.Rel1 `aarch64-none-elf` is in
   `C:\8bitProgramming\arm-gnu-toolchain-15.2.rel1-aarch64-none-elf`. Its `bin` is on the user PATH.
   Circle 51.1.1 is tested with this version.
-- QEMU 11.0.91 is in `C:\Program Files\qemu`. It has the machines `raspi3b` and `raspi4b`.
+- QEMU 11.2.0 is in `C:\Program Files\qemu`. It has the machines `raspi3b` and `raspi4b`.
   `raspi4b` has no working USB.
 - MSYS2 base 2026-11-20 is in `C:\8bitProgramming\msys64`. It is not on PATH. It holds 870 MB
   before cmake, ninja and python. Its MINGW64 packages are gcc 16.2.0, `sdl2-compat` 2.32.76 over
