@@ -18,7 +18,8 @@
 // driver loads the Wi-Fi chip's program from the card's folder firmware. docs/HANDOFF.md names the files. The
 // network has to take WPA2, and the .conf file has to name a country that the chip knows.
 //
-// The network runs as Circle tasks, on core 0. Circle switches tasks only in a call that waits.
+// The network runs as Circle tasks, on core 0. Circle switches tasks only in a call that waits. NetworkOpen
+// also starts the network that runs next to the X16, on core 3, for online.cpp.
 
 #include <stdio.h>
 #include <string.h>
@@ -346,11 +347,10 @@ start_wifi(void)
 }
 #endif
 
-// Starts the network. IsRunning says when it has an address. Returns 0 when it does not start; the screen
-// says why.
-static CNetSubSystem *
-start_network(void)
+CNetSubSystem *
+NetworkOpen(CScreenDevice *s)
 {
+	screen = s;
 	TNetDeviceType type = NetDeviceTypeEthernet;
 #ifdef HAS_WIFI
 	FILINFO info;
@@ -381,7 +381,7 @@ ReceiveFiles(CScreenDevice *s)
 	screen = s;
 	print("\n\nReceive files. Escape restarts the Pi.\n\n");
 	new CScheduler;
-	CNetSubSystem *net = start_network();
+	CNetSubSystem *net = NetworkOpen(s);
 	if (net)
 		print("Waiting for the network\n");
 

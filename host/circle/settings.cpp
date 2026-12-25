@@ -28,6 +28,7 @@ static char rom[VALUE_SIZE] = DEFAULT_ROM;
 static char card[VALUE_SIZE] = DEFAULT_CARD;
 static char sound[] = "hdmi";		// Or jack, which is as long.
 static char speed[3] = "8";		// In MHz, two digits at most.
+static bool network;
 
 // The ROMs with a card image of their own, from lines such as card.X16.ROM=GAMES.IMG.
 static struct {
@@ -120,6 +121,8 @@ set(const char *name, const char *value)
 		strcpy(speed, value);
 	else if (strcmp(name, "keyboard") == 0 && set_keyboard(value))
 		return;
+	else if (strcmp(name, "network") == 0 && (strcmp(value, "on") == 0 || strcmp(value, "off") == 0))
+		network = strcmp(value, "on") == 0;
 	else
 		CLogger::Get()->Write(from, LogWarning, "%s: cannot use %s=%s", SETTINGS_PATH, name,
 			value);
@@ -196,4 +199,10 @@ unsigned
 SettingKeyboard(void)
 {
 	return keyboard;
+}
+
+bool
+SettingNetwork(void)
+{
+	return network;
 }

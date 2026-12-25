@@ -122,6 +122,7 @@ tenths(uint64_t sum, unsigned frames)
 //     is the wait for core 2. sound is the sound chips and the mixing. rest is the wait in
 //     host_delay, the time to spare at full speed.
 //   - Core 2 with X16BM_DRAW, or core 0: vera is the drawing of VERA's lines, and draw is host_frame.
+//     With network=on, the network's address or speed takes the place of the two.
 // Trap: a display 640 pixels wide shows 80 characters, and show_text adds up to 5. Runs on core 0.
 static void
 core_text(char *out, size_t size, const char *title)
@@ -162,9 +163,11 @@ core_text(char *out, size_t size, const char *title)
 	unsigned stall = tenths(stall_sum, frames);
 	snprintf(stall_text, sizeof stall_text, " stall %u.%u", stall / 10, stall % 10);
 #endif
-	snprintf(out, size, "%s cpu %u.%u%s snd %u.%u rest %u.%u gaps %u vera %u.%u draw %u.%u", title,
-		cpu / 10, cpu % 10, stall_text, sound / 10, sound % 10, rest / 10, rest % 10, audio_gaps,
-		vera / 10, vera % 10, draw / 10, draw % 10);
+	char end[48];
+	if (!NetworkText(end, sizeof end))
+		snprintf(end, sizeof end, " vera %u.%u draw %u.%u", vera / 10, vera % 10, draw / 10, draw % 10);
+	snprintf(out, size, "%s cpu %u.%u%s snd %u.%u rest %u.%u gaps %u%s", title, cpu / 10, cpu % 10,
+		stall_text, sound / 10, sound % 10, rest / 10, rest % 10, audio_gaps, end);
 	delay_sum = 0;
 }
 

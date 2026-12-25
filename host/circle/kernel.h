@@ -5,11 +5,12 @@
 
 //
 // Core 0 runs the X16 and takes every interrupt. Core 1 runs VideoRun. With X16BM_DRAW, core 2 runs
-// DrawRun. The other cores sleep.
+// DrawRun. With network=on in x16bm.txt, core 3 runs the network in NetworkRun. The other cores sleep.
 //
 // Trap: Circle fills the one buffer for its firmware property calls before it takes the lock, so
 // two cores must not make those calls at the same time. From the X16's first frame until the core
 // ends, only core 1 makes them. They include CCPUThrottle's calls and most of CBcmFrameBuffer's.
+// Starting the network makes some too, on core 3, while core 0 waits in NetworkStart.
 
 #ifndef KERNEL_H
 #define KERNEL_H
@@ -27,23 +28,25 @@
 #include <circle/multicore.h>
 #include <circle/screen.h>
 #include <circle/serial.h>
+#include <circle/spinlock.h>
 #include <circle/timer.h>
 #include <circle/usb/usbhcidevice.h>
 #include <SDCard/emmc.h>
 #include <fatfs/ff.h>
 
 // Writes to two devices. The logger writes each line through it to the screen and the serial
-// port. Write returns the second device's count.
+// port. Write returns the second device's count. Any core can call it.
 class CLogTee : public CDevice
 {
 public:
 	CLogTee(CDevice *first, CDevice *second) : m_first(first), m_second(second) {}
 	int Write(const void *buffer, size_t count) override;
 
-	// Stops writing to the first device.
-	void DropFirst(void) { m_first = 0; }
+	// Stops writing to the first device. When it returns, no core writes to that device.
+	void DropFirst(void);
 
 private:
+	CSpinLock m_lock;	// Guards m_first and the writing to it.
 	CDevice *m_first;
 	CDevice *m_second;
 };
@@ -126,6 +129,9 @@ char *SettingSpeed(void);
 // Returns the place of the keyboard layout in the stock ROM's table, which the ROM reads from $9FBD.
 unsigned SettingKeyboard(void);
 
+// Returns true when x16bm.txt has network=on.
+bool SettingNetwork(void);
+
 // Moves the files in a folder on the Pi's card, such as X16, into the X16 card image of that name, X16.IMG, in
 // drop.cpp. Logs a line for each such folder, and nothing without one that holds files. The dates it writes come
 // from Circle's clock. Call it after ClockLoad, before the core opens its card.
@@ -140,6 +146,25 @@ char *BootMenu(CScreenDevice *screen, char *rom);
 // Takes files from the PC over the network and writes them to the card, in receive.cpp. Never returns: it
 // ends with a restart of the Pi. Call it with the card mounted, before the core runs.
 void ReceiveFiles(CScreenDevice *screen) NORETURN;
+
+// Starts the Pi's own Wi-Fi when wpa_supplicant.conf is on the card, else the Ethernet port, in receive.cpp.
+// The network's IsRunning says when the Pi has an address. Returns 0 when it does not start; the screen says
+// why. Call it on the core that runs the scheduler, with the card mounted. It makes firmware calls.
+class CNetSubSystem;
+CNetSubSystem *NetworkOpen(CScreenDevice *screen);
+
+// Has core 3 start the network, in online.cpp, and returns when it has started or failed. The Pi joins the
+// network later. Call it once, on core 0, with the card mounted and before the core runs.
+void NetworkStart(CScreenDevice *screen);
+
+// Runs the network after NetworkStart. Runs on core 3.
+void NetworkRun(void);
+
+#ifdef X16BM_TIMING
+// Writes the network's part of the status line: the Pi's address, or the speed of the data that arrived since the
+// last call. Returns false when the network is off. At most 20 characters.
+bool NetworkText(char *out, size_t size);
+#endif
 
 // Keep the X16's clock in CLOCK.TXT, in datetime.cpp. Call ClockLoad once, with the card mounted, before
 // anything writes a file, which gets its date from that clock. host_poll calls ClockPoll, which saves the
@@ -161,6 +186,8 @@ public:
 		if (core == 2)
 			DrawRun();
 #endif
+		if (core == 3)
+			NetworkRun();
 	}
 };
 

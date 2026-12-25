@@ -32,3 +32,7 @@ speed=8
 #   EN-CA IS-IS PT-PT HR-HR SK-SK SL-SI LV-LV LT-LT
 keyboard=ABC/X16
 # keyboard=DE-DE
+
+# Starts the Pi's network next to the X16: on or off. It takes the Pi's Wi-Fi when wpa_supplicant.conf is on this
+# card, else the Ethernet port. Without this line it is off. No X16 program can use the network yet.
+# network=on

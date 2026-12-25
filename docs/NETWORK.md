@@ -1,6 +1,6 @@
 # The X16 online
 
-This is the plan for X16 programs that use the network. Nothing in it is built. Files over the network, from the
+This is the plan for X16 programs that use the network. Step 1 is built. It starts in QEMU and has not run on a Pi. Files over the network, from the
 boot menu, are PLAN phase 10a.
 
 **Read** marks a fact from source code. **Page** marks a claim from a web page. The rest is a conclusion.
@@ -49,12 +49,14 @@ The pick is A. Step 1 below is the same for A to E, and D and E can follow A.
 ## The steps of option A
 
 1. **The network next to a running X16.** `network=on` in `x16bm.txt` starts the Wi-Fi or the Ethernet port before
-   the core. `host_poll` gives Circle's network tasks a turn once a frame. Measure `rest` and `gaps` on a
-   `TIMING=1` kernel while `MUSIC` plays and files arrive. This is the go or no-go.
+   the core. Circle's scheduler and its network tasks run on core 3, in `host/circle/online.cpp`. Measure `cpu`, `stall`,
+   `rest`, `gaps` and the temperature on a `TIMING=1` kernel while `MUSIC` plays: with the network off, on, and while
+   `tools/netload.py` sends data. This is the go or no-go.
 2. **The card on the PC.** Copy `netcard.c`, with its hooks in `main.c` and `memory.c`, behind an option that is off
    by default. Write the socket functions for the PC, TCP only. Test with the x16net Gopher browser.
-3. **The card on the Pi.** Write the same functions over Circle's `CSocket`. Each `Connect` runs in a Circle task of
-   its own, because it waits. Test in QEMU over its Ethernet, then on the Pi 4 over Wi-Fi.
+3. **The card on the Pi.** Write the same functions over Circle's `CSocket`. The card runs on core 0 and the sockets on
+   core 3, so a ring buffer in each direction goes between them. Each `Connect` runs in a Circle task of
+   its own, because it waits. Test on the Pi 4 over Wi-Fi. QEMU 11.0.91 gives the Pi no address.
 4. **Programs.** Try ROMTERM and the Gopher browser on the Pi. A terminal or a file fetch for 6502DOS is a separate
    project in `C:\dev\6502DOS`.
 5. **Extras, each on the user's word.** The clock from NTP; Calypso; TLS through circle-stdlib's `--opt-tls`.
@@ -63,12 +65,15 @@ Done when: the Gopher browser shows a page on the Pi 4, and `MUSIC` plays with `
 
 ## What decides it
 
-- Circle's `doc/multicore.txt` says that its scheduler runs on one core only and should always be core 0. The network
-  tasks need the scheduler, so idle core 3 cannot take them. **Read.**
-- Core 0 has about 4.5 ms free in a frame of 16.7 ms while `MUSIC` plays at 8 MHz. At `speed=10` it has about 1.8 ms,
-  an estimate. How long a turn of the Wi-Fi tasks takes is not known. Step 1 measures it.
-- One turn a frame is enough for the data. A UART at 115,200 baud moves 192 bytes a frame, and Circle's TCP window is
-  about 14,600 bytes. **Read.**
+- Circle's scheduler works on one core only. Its `doc/multicore.txt` says that this should be core 0. With the settings of this
+  build, the only other call into it while the X16 runs is `fclose` on core 0, and `online.cpp` stops that one. **Read.**
+- Core 3 has no other work. The Wi-Fi driver hands its turn on in a loop for each transfer and waits up to milliseconds at a time.
+  On core 0, one turn a frame would take many frames for one packet. **Read.**
+- All interrupts go to core 0, the network's too. How many there are and how long they take is not measured.
+- Core 0 has about 4.5 ms free in a frame of 16.7 ms while `MUSIC` plays at 8 MHz.
+- A UART at 115,200 baud moves 192 bytes a frame, and Circle's TCP window is about 14,600 bytes. **Read.**
+- Circle's TCP timers run in an interrupt on core 0. A connection that core 3 closes in that moment is a risk of a crash that one
+  core does not have. **Read.**
 - The emulated card adds a call for each X16 instruction. While no program has written to the card, the call
   returns early. Its cost while a connection is open is not measured.
 - Starting the network makes firmware calls. It must end before the X16's first frame, by the trap in

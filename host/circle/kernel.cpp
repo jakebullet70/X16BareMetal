@@ -23,9 +23,19 @@ extern "C" uint8_t keymap;
 int
 CLogTee::Write(const void *buffer, size_t count)
 {
+	m_lock.Acquire();
 	if (m_first)
 		m_first->Write(buffer, count);
+	m_lock.Release();
 	return m_second->Write(buffer, count);
+}
+
+void
+CLogTee::DropFirst(void)
+{
+	m_lock.Acquire();
+	m_first = 0;
+	m_lock.Release();
 }
 
 CKernel::CKernel(void)
@@ -134,6 +144,8 @@ CKernel::Run(void)
 		total += n;
 	fclose(f);
 	m_logger.Write(from, LogNotice, "Read %s: %u bytes", rom, (unsigned)total);
+	if (SettingNetwork())
+		NetworkStart(&m_screen);
 
 	// The core logs its speed through host_title every 5 s.
 #ifdef X16BM_NO_YM

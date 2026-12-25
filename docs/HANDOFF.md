@@ -298,6 +298,10 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
   `tools/mksd.py build/veranda-card build/VERANDA.IMG --clusters 127006`. It is 67,108,864 bytes, with 57 MB free.
   `build/veranda-card` holds the 162 files of the release's two zips, the card and the Shop programs. The zips are
   in `C:\dev\veranda-release`, and the source is in `C:\dev\veranda`. No card script copies the image.
+- **Trap.** In QEMU 11.0.91 a core can sleep through a `SendEvent`. The X16 then stands still, in `stall`, until something wakes
+  the core, such as a `screendump` in QEMU's monitor. QEMU's commit `8def1f30d5` of 2026-11-02 mends it. The Pi does not have this fault.
+- **Trap.** In QEMU 11.0.91 the Pi gets no address over `-device usb-net`. It sends its DHCP requests, and QEMU's answers do not reach
+  it. Circle's `doc/qemu.txt` names the patch that QEMU needs. R in the boot menu fails the same way there.
 - In QEMU, `halt` under `LEAVE_QEMU_ON_HALT` ends QEMU only with `-semihosting`; without it the
   halt loops on exceptions.
 - `qemu-system-aarch64 -M raspi3b -kernel build/circle-qemu/kernel8.img -drive
@@ -612,6 +616,8 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
 | The same ten builds, `-abufs 16` | As for step 7 | 45.0 s for all |
 | The same ten builds, R with one ROM | As for step 7 | 62.4 s for all |
 | The same ten builds, `drop.cpp`, with two agents at work beside them | As for step 7 | 49.3 s to 65.1 s for all |
+| Kernels of the branch `network`, clean, side by side: Pi 4, Pi 4 `TIMING=1`, Pi 3B and QEMU `TIMING=1`, the first in a new folder | All four at once, each with `make -j4` | 37.8 s for all |
+| The same four, `video.cpp` only | The same, without `make clean` | 5.8 s for all |
 | The drop folders' 17 tests in QEMU, eight side by side | `python -B build/drop-test/drop2_test.py` | 70.6 s |
 | The release zip, with its `SD.IMG` of 64 MB | `python tools/mkrelease.py VERSION` | 3.6 s |
 | `build/VERANDA.IMG`, 162 files | The `mksd.py` command above | 0.4 s |
@@ -727,6 +733,34 @@ builds. Both ROMs are in scope.
 The user has no serial adapter.
 
 ## Resume here
+
+Step 1 of `docs/NETWORK.md` is built on the branch `network`, in the folder `C:\dev\X16BareMetal-network`. It starts in QEMU and
+has not run on a Pi. The branch is not on GitHub. `network=on` in `x16bm.txt` starts the Wi-Fi, or the Ethernet port, before the X16. Circle's scheduler and
+the network's tasks run on core 3, which was free. The Pi joins the network while the X16 runs.
+
+- `host/circle/online.cpp` has the network on core 3. `NetworkOpen` in `host/circle/receive.cpp` starts it, for R too. Without
+  `network=on`, core 3 sleeps.
+- The linker's `--wrap` sends each call of `CScheduler::Yield` from outside Circle's `scheduler.cpp` through `online.cpp`. A call from
+  another core than the scheduler's does nothing. The disassembly of the `TIMING=1` kernel shows it for `_close`, which `fclose`
+  calls on core 0.
+- The firmware calls of the network are in its start: the clock of the Wi-Fi's SD interface and the Ethernet port's address. Core 0 waits in
+  `NetworkStart` for its end.
+- With `TIMING=1` and `network=on`, the status line shows the network in place of `vera` and `draw`: `net joining`, the Pi's
+  address, or the speed of the data that arrives, such as `net 850K/s`. `net failed` means that it did not start.
+- `tools/netload.py ADDRESS` sends data to TCP port 6503 of that kernel for 60 s, which drops it. `-rate 12` sends as much as the
+  X16's network card can take. Other kernels do not listen.
+- A build in the branch's folder takes the libraries of the main folder:
+  `make -j4 STDLIB=/c/dev/X16BareMetal/upstream/circle-stdlib`, with `TIMING=1` as before. `PI3=1` takes `circle-stdlib-pi3` there, and
+  `QEMU=1` takes `circle-stdlib-qemu`.
+- The images are 1,446,816 (Pi 4), 1,449,904 (Pi 4, `TIMING=1`), 1,418,992 (Pi 3B) and 961,104 (QEMU, `TIMING=1`) bytes. The largest `_end` is `0x40EA38`.
+- In QEMU, the `TIMING=1` kernel started 13 times, 7 of them with `network=on`, for 65 s to 180 s each. Each start reached the
+  running X16, with and without `-device usb-net`. One start with `network=on` stood still for 33 s, which is the first QEMU trap
+  above. The Pi got no address there, which is the second one. So QEMU does not test a connection, `net K/s` or `tools/netload.py`.
+- The test, on the Pi 4 with the `TIMING=1` kernel and `MUSIC`: the status line with `network=off`; with `network=on`; during
+  `tools/netload.py ADDRESS -rate 12`; and during `tools/netload.py ADDRESS`. It passes when the speed stays at 100%, `gaps`
+  does not grow and the sound is clean.
+- Not known: how much heat core 3 adds, since its tasks ask the Wi-Fi chip all the time; and whether the traffic on the bus slows core 0
+  or core 2, which `cpu` and `stall` show.
 
 The drop folder of `docs/DROP.md` has its steps 1 to 5. `DropFolders`, in `host/circle/drop.cpp`, moves the files of a folder such as
 `X16` on the Pi's card into `X16.IMG`, for each folder with an image of its name. `CKernel::Run` calls it between `ClockLoad` and

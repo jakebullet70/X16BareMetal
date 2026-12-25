@@ -61,7 +61,7 @@ DEFINE += -DX16BM_TIMING
 endif
 
 VPATH := $(HERE)
-OBJS := main.o kernel.o audio.o bootmenu.o clock.o datetime.o drop.o files.o input.o joystick.o keymap.o log.o receive.o settings.o stubs.o video.o
+OBJS := main.o kernel.o audio.o bootmenu.o clock.o datetime.o drop.o files.o input.o joystick.o keymap.o log.o online.o receive.o settings.o stubs.o video.o
 
 include $(CIRCLEHOME)/Rules.mk
 
@@ -110,6 +110,9 @@ $(TARGET).img: libx16core.a
 WIFI_LIBS := $(CIRCLEHOME)/addon/wlan/hostap/wpa_supplicant/libwpa_supplicant.a $(CIRCLEHOME)/addon/wlan/libwlan.a
 LIBS := libx16core.a $(CIRCLEHOME)/lib/sound/libsound.a $(WIFI_LIBS) $(CIRCLE_STDLIB_LIBS)
 EXTRACLEAN := $(X16_OBJS) $(X16_OBJS:.o=.d)
+
+# CScheduler::Yield goes through online.cpp, which keeps the scheduler on one core.
+LDFLAGS += --wrap=_ZN10CScheduler5YieldEv
 
 -include $(DEPS) $(X16_OBJS:.o=.d)
 
