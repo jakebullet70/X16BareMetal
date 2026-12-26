@@ -746,7 +746,7 @@ The user has no serial adapter.
 ## Resume here
 
 Step 2 of `docs/NETWORK.md`, the network card on the PC, is built on the branch `network`, in the folder
-`C:\dev\X16BareMetal-network`. The Gopher browser of x16net passes with it. No Veranda program has run with it.
+`C:\dev\X16BareMetal-network`. The Gopher browser of x16net passes with it, and so do Veranda's Term, Gopher, Chat and FTP.
 
 - `-serialcard` puts a TexElec Serial & ESP32 card at `$9FE0` in `build/x16bm.exe`. `-serialcard 9F60` puts it at another address.
 - `core/netcard.c`, `core/netcard.h` and `core/net_socket.h` are from commit `11da01f` of the fork `github.com/oodler577/x16-emulator`,
@@ -763,7 +763,12 @@ Step 2 of `docs/NETWORK.md`, the network card on the PC, is built on the branch 
   work, each over its own connection. With `-log s`, the mean load is 43% of a frame, and no frame is late once the browser connects.
 - The test with Veranda: `BM.BAT -rom C:\8bitProgramming\x16emu\rom.bin -sdcard build\VERANDA.IMG -serialcard -capture`. In BASIC, `DOS"CD:VERANDA"`, then
   `BOOT`. Term is in `/VERANDA/APPS/Internet`: `ATI` shows the modem's name, then Connect. Then Veranda Gopher, Veranda Chat and Veranda FTP.
-- To do: the test with Veranda, the speed on the PC during a long transfer, and step 3 once step 1 passes on the Pi 4.
+  Term reaches `telehack.com:23` from its own list. Chat logs in to Libera.Chat. FTP lists `ftp.gnu.org` and downloads 261,762 bytes
+  in 55 s, 4.6 KB/s, and the file on the card has the server's bytes. With `-log s`, the mean load is 54% of a frame. 1% of the frames
+  of the download are late, and 1.5% of the whole run.
+- The search box of Veranda Gopher shows no label. That is a fault of Veranda 1.1.1: `texts` in `apps/gopher/main.c` puts the label in `r5`,
+  and `askbox` shows `r6`. The query reaches the server.
+- To do: step 3, once step 1 passes on the Pi 4. An upload with Veranda FTP and Term's XMODEM have not run.
 
 Step 1 of `docs/NETWORK.md` is built on the branch `network`, in the folder `C:\dev\X16BareMetal-network`. It passes
 `tools/qemunet.py` in QEMU and has not run on a Pi. The branch is on GitHub and not merged into `main`. `network=on` in `x16bm.txt` starts the Wi-Fi, or the Ethernet port, before the X16. Circle's scheduler and

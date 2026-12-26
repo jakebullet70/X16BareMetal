@@ -1,6 +1,6 @@
 # The X16 online
 
-This is the plan for X16 programs that use the network. Step 1 is built. It passes `tools/qemunet.py` in QEMU and has not run on a Pi. Step 2 is built. The Gopher browser of x16net passes with it, and no Veranda program has run with it. Files over the network, from the
+This is the plan for X16 programs that use the network. Step 1 is built. It passes `tools/qemunet.py` in QEMU and has not run on a Pi. Step 2 is built. The Gopher browser of x16net passes with it, and so do Veranda's Term, Gopher, Chat and FTP. Files over the network, from the
 boot menu, are PLAN phase 10a.
 
 **Read** marks a fact from source code. **Page** marks a claim from a web page. The rest is a conclusion.
