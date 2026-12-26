@@ -170,10 +170,16 @@ CKernel::Run(void)
 	char *speed = SettingSpeed();
 	m_logger.Write(from, LogNotice, "The X16 runs at %s MHz", speed);
 	keymap = SettingKeyboard();
+	// The network card, core/netcard.c, at $9FE0.
+	static char network_option[] = "-serialcard";
 	char *argv[] = { name, rom_option, rom, card_option, card, sound_option, SettingSound(),
-		buffers_option, buffers, speed_option, speed, nvram_option, nvram, 0 };
+		buffers_option, buffers, speed_option, speed, nvram_option, nvram,
+		SettingNetwork() ? network_option : 0, 0 };
+	int argc = sizeof argv / sizeof *argv - 1;
+	if (!SettingNetwork())
+		argc--;
 	atexit(finish);
-	int status = x16_main(sizeof argv / sizeof *argv - 1, argv);
+	int status = x16_main(argc, argv);
 	m_logger.Write(from, LogNotice, "The core returned %d", status);
 	// The core has closed the X16's card by now.
 	if (InputRestart()) {

@@ -160,6 +160,12 @@ void NetworkStart(CScreenDevice *screen);
 // Runs the network after NetworkStart. Runs on core 3.
 void NetworkRun(void);
 
+// Returns the Pi's IPv4 address with its first number in the lowest byte, or 0 while there is none.
+uint32_t NetworkAddress(void);
+
+// Dials, hangs up and moves data for the X16's network card, in net_socket.cpp. Call it on core 3 again and again.
+void NetSocketsPoll(CNetSubSystem *net);
+
 #ifdef X16BM_TIMING
 // Writes the network's part of the status line: the Pi's address, or the speed of the data that arrived since the
 // last call. Returns false when the network is off. At most 20 characters.

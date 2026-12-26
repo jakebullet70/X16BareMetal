@@ -627,6 +627,7 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
 | `build/x16bm.exe`, and the kernels Pi 4 `TIMING=1` and Pi 3B, side by side, `netcard.c`, all in new folders | `make -j6` for the PC and `make -j5` for each kernel | 24.7 s for all |
 | The same three, `netcard.c` only | The same | 11.1 s for all |
 | The same four, `video.cpp` only | The same, without `make clean` | 5.8 s for all |
+| Kernels of the branch `network`, side by side: Pi 4 in a new folder, and Pi 4 `TIMING=1`, Pi 3B and the one for `tools/qemunet.py`, partial, `net_socket.cpp`, with a video conversion at 100% CPU load beside them | All four at once, each `make` with `-j4`, and `tools/qemunet.py build` | 69.4 s for all |
 | The kernel for the network test in QEMU | `python tools/qemunet.py build` | 11.3 s the first time, 1.7 s after |
 | The network test in QEMU, its three runs side by side | `python tools/qemunet.py test` | 53.7 s |
 | The drop folders' 17 tests in QEMU, eight side by side | `python -B build/drop-test/drop2_test.py` | 70.6 s |
@@ -745,6 +746,33 @@ The user has no serial adapter.
 
 ## Resume here
 
+Step 3 of `docs/NETWORK.md`, the network card on the Pi, is built on the branch `network`, in the folder
+`C:\dev\X16BareMetal-network`. It passes its tests in QEMU and on the Pi 4 over Wi-Fi.
+
+- With `network=on` in `x16bm.txt`, the kernel gives the core `-serialcard`, so the X16 has the card at `$9FE0`. Without it there is no card.
+- `host/circle/net_socket.cpp` has the functions of `core/net_socket.h` over Circle's `CSocket`, for TCP over IPv4. The card calls them on
+  core 0. `NetSocketsPoll` does the work on core 3, called from the loop in `online.cpp`. Two rings of 16 KB in each socket carry the data.
+- Each dial is a Circle task of its own. The card waits 10 s for it, as on the PC. At most 8 dials run at a time: Circle stops the Pi at more
+  than 20 tasks, and a dial without an answer goes on for about 190 s. Without an address, a dial fails at once, with `NO ANSWER`.
+- Bytes from the X16 wait up to 5 ms for more, because each call of `CSocket::Send` makes a packet of its own.
+- The images are 1,482,192 (Pi 4), 1,485,264 (Pi 4, `TIMING=1`), 1,454,304 (Pi 3B) and 1,000,512 (QEMU, `TIMING=1`) bytes. The largest
+  `_end` is `0x42A0F8`. They are in `build/card-pi4`, `build/card-pi4-timing`, `build/card-pi3` and `build/qemunet/kernel`.
+- `tools/qemunet.py test` runs with the card and passes in 57.3 s: 360,000 bytes at `-rate 12`, 28,442,624 bytes without `-rate`, and
+  1,043 short connections with 500,000 bytes after them.
+- The Gopher browser on `build/NET.IMG` passes in QEMU, under the stock ROM. The menu of `gopher.floodgap.com`, a text document and B
+  for back work, each over its own connection, and both sides close each one. The X16 runs at 8% to 14% there, so the run takes 86 s
+  and says nothing about the speed on a Pi.
+- On the Pi 4 over Wi-Fi, with the `TIMING=1` kernel at 8 MHz, the browser shows the menu of `gopher.floodgap.com`. The speed stays at
+  100%, with `cpu` 11.3, `stall` 0.0, `snd` 0.4, `rest` 5.0, `gaps` 0 and 68C.
+- QEMU's screen pictures show the browser's text in cyan. On the PC and on the Pi 4 it is yellow.
+- The 32 GB card has this kernel, `build/NET.IMG` and `build/nettest3/x16bm.txt`. The normal kernel and settings are there as `.bak`.
+- Veranda's Term works there too: `ATI` shows the modem's name, and Connect reaches `telehack.com`. The readings are 100%, `cpu` 12.8,
+  `stall` 0.0, `snd` 0.4, `rest` 3.5 and `gaps` 1. `gaps` stays at 1 while text comes in. Where that one gap comes from is not known.
+- Veranda's Gopher, Chat and FTP work there too, and `gaps` is still 1 after them.
+- Not tested: a dial that the server refuses or does not answer, the time and the readings of a download on the Pi, a Pi 3B, and the
+  Pi's Ethernet port.
+- To do before a release: the fork's notice in the folder `licenses`, in `tools/mkrelease.py`.
+
 Step 2 of `docs/NETWORK.md`, the network card on the PC, is built on the branch `network`, in the folder
 `C:\dev\X16BareMetal-network`. The Gopher browser of x16net passes with it, and so do Veranda's Term, Gopher, Chat and FTP.
 
@@ -753,9 +781,8 @@ Step 2 of `docs/NETWORK.md`, the network card on the PC, is built on the branch 
   branch `serial-network`. `netcard.c` has one marked change, which accepts `AT&M` and `AT&D`. The other two have none.
 - `host/sdl/net_socket.c` opens TCP connections over IPv4, with a thread for each socket. TLS, SSH, UDP, `AT&G` downloads, `ATA`
   and the card's RS-232 port are left out. The card answers `ERROR` to those commands.
-- `host/circle/net_socket.cpp` holds the same functions for the Pi, and each fails. Step 3 writes them. No setting of the Pi asks for the card.
-- The kernels grow by 32,592 (Pi 4, `TIMING=1`) and 30,544 (Pi 3B) bytes. The larger `_end` is `0x428F38`. They are in `build/card-pi4-timing` and
-  `build/card-pi3`. `build/circle-timing/kernel8-rpi4.img` is still the kernel of step 1.
+- `netcard.c` adds 32,592 (Pi 4, `TIMING=1`) and 30,544 (Pi 3B) bytes to the kernels. `build/circle-timing/kernel8-rpi4.img` is still the kernel
+  of step 1.
 - `build/NET.IMG` is a card of 64 MB with the Gopher browser of x16net as `AUTOBOOT.X16` and `GOPHER.PRG`, and with `X16NET.BIN`:
   `tools/mksd.py build/net-card build/NET.IMG --clusters 127006`. `build/VERANDA.IMG` is a copy of the main folder's.
 - The test, in the branch's folder: `BM.BAT -rom C:\8bitProgramming\x16emu\rom.bin -sdcard build\NET.IMG -serialcard`. The browser starts by itself.
@@ -768,7 +795,7 @@ Step 2 of `docs/NETWORK.md`, the network card on the PC, is built on the branch 
   of the download are late, and 1.5% of the whole run.
 - The search box of Veranda Gopher shows no label. That is a fault of Veranda 1.1.1: `texts` in `apps/gopher/main.c` puts the label in `r5`,
   and `askbox` shows `r6`. The query reaches the server.
-- To do: step 3, the card on the Pi. An upload with Veranda FTP and Term's XMODEM have not run.
+- Not tested: an upload with Veranda FTP, and Term's XMODEM.
 
 Step 1 of `docs/NETWORK.md` is built on the branch `network`, in the folder `C:\dev\X16BareMetal-network`. It passes
 `tools/qemunet.py` in QEMU, and its test on the Pi 4 over Wi-Fi. The branch is on GitHub and not merged into `main`. `network=on` in `x16bm.txt` starts the Wi-Fi, or the Ethernet port, before the X16. Circle's scheduler and

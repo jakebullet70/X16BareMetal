@@ -1,6 +1,6 @@
 # The X16 online
 
-This is the plan for X16 programs that use the network. Step 1 is built. It passes `tools/qemunet.py` in QEMU, and its test on the Pi 4 over Wi-Fi. Step 2 is built. The Gopher browser of x16net passes with it, and so do Veranda's Term, Gopher, Chat and FTP. Files over the network, from the
+This is the plan for X16 programs that use the network. Step 1 is built. It passes `tools/qemunet.py` in QEMU, and its test on the Pi 4 over Wi-Fi. Step 2 is built. The Gopher browser of x16net passes with it, and so do Veranda's Term, Gopher, Chat and FTP. Step 3 is built. The Gopher browser and Veranda's Term, Gopher, Chat and FTP pass with it on the Pi 4 over Wi-Fi. Files over the network, from the
 boot menu, are PLAN phase 10a.
 
 **Read** marks a fact from source code. **Page** marks a claim from a web page. The rest is a conclusion.
@@ -14,7 +14,7 @@ boot menu, are PLAN phase 10a.
 - It is not a web browser. It has no HTTP, no TLS and no UDP. A Gopher browser comes with it as a demo. **Read.**
 - It drives the TexElec Serial & ESP32 Network Card. It writes the card's UART at `$9FE0` and sends modem commands
   such as `ATQ1D"host:port"`. The card's ESP32 does TCP/IP and DNS. **Read.**
-- It needs that card. The PC build has one with `-serialcard`. The Pi has none yet.
+- It needs that card. The PC build has one with `-serialcard`, and the Pi has one with `network=on`.
 - Its README says that the new builds are tested in an emulator, and that a test on a real card is pending.
 
 ## The cards
@@ -71,13 +71,13 @@ The pick is A. Step 1 below is the same for A to E, and D and E can follow A.
    number and does nothing. Its hooks are in `main.c` and `memory.c`. `-serialcard` puts the card at `$9FE0`, and it is off without that
    option. `host/sdl/net_socket.c` has the socket functions for the PC, for TCP over IPv4 only. Test with the x16net Gopher browser, then with Term, Veranda Gopher, Veranda Chat and
    Veranda FTP.
-3. **The card on the Pi.** Write the same functions over Circle's `CSocket`, in `host/circle/net_socket.cpp`, whose functions
-   fail so far. A release with them needs the fork's notice in its folder `licenses`. The card runs on core 0 and the sockets on
+3. **The card on the Pi.** `host/circle/net_socket.cpp` has the same functions over Circle's `CSocket`. `network=on` puts the card at `$9FE0`.
+   A release with it needs the fork's notice in its folder `licenses`. The card runs on core 0 and the sockets on
    core 3, so a ring buffer in each direction goes between them. Each `Connect` runs in a Circle task of
    its own, because it waits. Test in QEMU with a kernel as
    `tools/qemunet.py build` makes it, then on the Pi 4 over Wi-Fi.
-4. **Programs.** Try the Gopher browser, Veranda's four plain TCP programs, Veranda Web with an `http` page, and ROMTERM
-   on the Pi. A terminal or a file fetch for 6502DOS is a separate
+4. **Programs.** The Gopher browser and Veranda's four plain TCP programs work on the Pi 4. Try Veranda Web with an `http` page, and
+   ROMTERM. A terminal or a file fetch for 6502DOS is a separate
    project in `C:\dev\6502DOS`.
 5. **Extras, each on the user's word.** The clock from NTP; Calypso; TLS through circle-stdlib's `--opt-tls`.
 
@@ -98,14 +98,19 @@ Done when: the Gopher browser shows a page on the Pi 4, and `MUSIC` plays with `
 - Circle's `CSocket::Accept` returns 0 for a connection that the other side has closed by then, and never closes it. The
   connection stays in memory. It concerns only a program that takes calls from outside. **Read.** The records of the frames in QEMU show
   such connections without an end from the Pi.
+- Circle acknowledges all that arrives and does not shrink its TCP window. Data that the X16 has not read yet waits in the Pi's memory,
+  without a limit. After a hangup, Circle takes data from the other side for up to 60 s more. **Read.**
+- Circle's asserts are on, and a failed one stops the Pi. `CDNSClient::Resolve` has one that fails on an answer of 512 bytes or more
+  from the name server. 512 bytes is the most that such an answer can have over UDP without an extension that Circle does not ask for. **Read.**
+- Each lookup of a name takes at least 1 s, because `CDNSClient::Resolve` sleeps that long before it looks for the answer. **Read.**
 - The emulated card adds a call for each X16 instruction. While no program has written to the card, the call
-  returns early. Its cost while a connection is open is not measured.
+  returns early. With Veranda's Term connected, the Pi 4 holds 100% and has 3.5 ms free in a frame.
 - Starting the network makes firmware calls. It must end before the X16's first frame, by the trap in
   `host/circle/kernel.h`. Joining the Wi-Fi takes time; the X16 must not wait for it.
 
 ## Safety
 
-- On the Pi, the network is off without `network=on`. On the PC, the card is there only with `-serialcard`.
+- On the Pi, the network is off without `network=on`, and the X16 has no card. On the PC, the card is there only with `-serialcard`.
 - The card takes no calls from outside: `net_socket_open` refuses `NET_LISTEN`, so `ATA` with a port gets `ERROR`.
 - The Wi-Fi password stays in `wpa_supplicant.conf` on the Pi's card. The X16 sees only its own card image, so no X16
   program can read it. The modem's Wi-Fi commands change nothing.

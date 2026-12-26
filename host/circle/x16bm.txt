@@ -34,5 +34,6 @@ keyboard=ABC/X16
 # keyboard=DE-DE
 
 # Starts the Pi's network next to the X16: on or off. It takes the Pi's Wi-Fi when wpa_supplicant.conf is on this
-# card, else the Ethernet port. Without this line it is off. No X16 program can use the network yet.
+# card, else the Ethernet port. The X16 then has a TexElec Serial & ESP32 network card at $9FE0, for programs that
+# use that card. Without this line it is off, and the X16 has no network card.
 # network=on

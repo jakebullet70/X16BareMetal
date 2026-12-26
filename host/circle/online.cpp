@@ -2,7 +2,8 @@
 // uses, so its waits take no time from the X16. Its interrupts still go to core 0.
 //
 // Core 0 calls NetworkStart, which has core 3 start the Wi-Fi or the Ethernet port and waits for that. The
-// Pi joins the network later, while the X16 runs.
+// Pi joins the network later, while the X16 runs. NetSocketsPoll, in net_socket.cpp, then moves the data of the X16's
+// network card.
 //
 // With X16BM_TIMING, it takes connections on TCP port 6503 and drops all that arrives, for the measurement
 // with tools/netload.py.
@@ -40,8 +41,9 @@ static CScreenDevice *screen;
 // The core that runs the scheduler: 0 in ReceiveFiles.
 static unsigned scheduler_core;
 
-#ifdef X16BM_TIMING
 static uint32_t address;	// The Pi's, its first number in the lowest byte. 0 while there is none.
+
+#ifdef X16BM_TIMING
 static uint64_t received;	// The bytes that arrived since NetworkText last took them.
 #endif
 
@@ -88,6 +90,12 @@ NetworkStart(CScreenDevice *s)
 		(unsigned)((CTimer::GetClockTicks64() - start) / 1000));
 }
 
+uint32_t
+NetworkAddress(void)
+{
+	return __atomic_load_n(&address, __ATOMIC_RELAXED);
+}
+
 #ifdef X16BM_TIMING
 // Takes one connection after the other and drops what arrives.
 class CLoad : public CTask
@@ -131,7 +139,7 @@ NetworkText(char *out, size_t size)
 		return false;
 	uint64_t micros = CTimer::GetClockTicks64();
 	uint64_t bytes = __atomic_exchange_n(&received, 0, __ATOMIC_RELAXED);
-	uint32_t ip = __atomic_load_n(&address, __ATOMIC_RELAXED);
+	uint32_t ip = NetworkAddress();
 	if (now == FAILED)
 		snprintf(out, size, " net failed");
 	else if (!ip)
@@ -156,12 +164,10 @@ tell(CNetSubSystem *net, bool up)
 		net->GetConfig()->GetIPAddress()->Format(&text);
 		CLogger::Get()->Write(from, LogNotice, "The Pi has the address %s", (const char *)text);
 	}
-#ifdef X16BM_TIMING
 	uint32_t ip = 0;
 	if (up)
 		net->GetConfig()->GetIPAddress()->CopyTo((u8 *)&ip);
 	__atomic_store_n(&address, ip, __ATOMIC_RELAXED);
-#endif
 }
 
 void
@@ -191,6 +197,7 @@ NetworkRun(void)
 			}
 #endif
 		}
+		NetSocketsPoll(net);
 		CScheduler::Get()->Yield();
 	}
 }
