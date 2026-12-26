@@ -750,8 +750,15 @@ The user has no serial adapter.
 
 The branch `network` has `main` up to its commit `4849cab`, so it has the network card and the card name `6502DOS.IMG`. `main` does not
 have the network.
-It passes `tools/qemunet.py test` and the Gopher browser in QEMU. It has not run on a Pi. The images are 1,482,288 (Pi 4),
+It passes `tools/qemunet.py test` and the Gopher browser in QEMU. The images are 1,482,288 (Pi 4),
 1,485,280 (Pi 4, `TIMING=1`), 1,454,416 (Pi 3B) and 1,000,528 (QEMU, `TIMING=1`) bytes.
+
+- On the Pi 4 over Wi-Fi, the kernel without `TIMING=1` passes with `network=on`. 6502DOS starts, `DIR` lists the files of
+  `6502DOS.IMG`, and the title line says `Commander X16 - 6502DOS`. The stock ROM starts with `X16.IMG`. Veranda's Term reaches
+  `telehack.com`.
+- The 32 GB card has that kernel and `build/card-net-2026-12-26/x16bm.txt`, the user's own settings with `network=on`. The kernel and
+  the settings without the network are there as `.bak`, and `NET.IMG` is there.
+- Not tested: the merged kernel on a Pi 3B, and the merged `build/x16bm.exe`.
 
 Step 3 of `docs/NETWORK.md`, the network card on the Pi, is built on the branch `network`, in the folder
 `C:\dev\X16BareMetal-network`. It passes its tests in QEMU and on the Pi 4 over Wi-Fi.
@@ -772,8 +779,6 @@ Step 3 of `docs/NETWORK.md`, the network card on the Pi, is built on the branch 
 - On the Pi 4 over Wi-Fi, with the `TIMING=1` kernel at 8 MHz, the browser shows the menu of `gopher.floodgap.com`. The speed stays at
   100%, with `cpu` 11.3, `stall` 0.0, `snd` 0.4, `rest` 5.0, `gaps` 0 and 68C.
 - QEMU's screen pictures show the browser's text in cyan. On the PC and on the Pi 4 it is yellow.
-- The 32 GB card has the normal kernel and settings. The kernel of step 3's test and `build/nettest3/x16bm.txt` are there as `.bak`, and
-  `NET.IMG` is there.
 - Veranda's Term works there too: `ATI` shows the modem's name, and Connect reaches `telehack.com`. The readings are 100%, `cpu` 12.8,
   `stall` 0.0, `snd` 0.4, `rest` 3.5 and `gaps` 1. `gaps` stays at 1 while text comes in. Where that one gap comes from is not known.
 - Veranda's Gopher, Chat and FTP work there too, and `gaps` is still 1 after them.

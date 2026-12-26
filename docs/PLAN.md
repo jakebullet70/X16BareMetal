@@ -395,7 +395,7 @@ Done when: each supported model has a measured speed in the README.
    - Let X16 programs go online. The core then needs an emulated network card. x16emu R49 has none.
      `docs/NETWORK.md` has the options, with x16net and the TexElec network card, and the steps of the one to pick.
 
-   Circle's network tasks run on core 0, next to the X16. **Check** how much of a frame they take.
+   Circle's network tasks run on core 3. The X16's network card runs on core 0. `docs/HANDOFF.md` has the readings.
 
 ## 5. Open questions
 
