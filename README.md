@@ -33,6 +33,7 @@ What works on the Pi 4:
   Pi is off.
 - A boot menu that picks the ROM
 - New files for the Pi's card over Wi-Fi
+- A network card for X16 programs, over the Pi's Wi-Fi
 
 The USB joystick of THEC64 Mini works: up, down, left, right and two buttons. Other joysticks and gamepads are not
 yet tested on a real Pi.
@@ -140,6 +141,7 @@ python sd-tools\sdtools.py 6502DOS.IMG -from 6502DOS.IMG -size 64
 | `sound=` | `hdmi` or `jack` | `hdmi` |
 | `speed=` | The CPU's speed in MHz, 1 to 10 | `8` |
 | `keyboard=` | A layout name from the X16's `KEYMAP`, such as `EN-GB` | `ABC/X16`, the US layout |
+| `network=` | `on` or `off`. "The X16 on the network" says what it does. | `off` |
 
 [host/circle/x16bm.txt](host/circle/x16bm.txt) lists every keyboard layout.
 
@@ -177,6 +179,27 @@ The Pi checks each file, keeps the old one as `.bak`, and restarts after the las
 
 **Warning:** while the Pi waits for files, anyone on the same network can send it one. `wpa_supplicant.conf`
 holds your Wi-Fi password as plain text.
+
+## The X16 on the network
+
+With `network=on`, the X16 has a TexElec Serial & ESP32 network card at `$9FE0`, and its programs can go online. 0.1.0
+Beta 1 does not have this.
+
+1. Set up the Pi's Wi-Fi, as in "Files over Wi-Fi".
+2. Add the line `network=on` to `x16bm.txt`.
+3. Start the Pi. It joins the network while the X16 runs. When a program cannot connect at first, wait a little and
+   try again.
+
+These programs work with it on the Pi 4: Term, Gopher, Chat and FTP in Veranda, and the Gopher browser of
+[x16net](https://github.com/retrodores/x16net). Veranda File Share, and the MP3 and chip-music stations of Veranda Radio,
+need firmware that the card does not have.
+
+The card makes plain TCP connections over IPv4. TLS, SSH, UDP and calls from outside are left out. A program that needs
+TLS cannot connect, such as Veranda Maps, or Veranda Web with an `https` page.
+
+The Pi's Ethernet port is not yet tested on a real Pi.
+
+**Warning:** a password that you type in Term or FTP goes over the network as plain text.
 
 ## Build
 
