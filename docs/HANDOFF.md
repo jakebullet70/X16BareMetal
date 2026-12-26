@@ -9,7 +9,7 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
 - The folder is a git repo. `git log` gives the last commit. `.gitignore` names `upstream/` and `build/`.
 - `upstream/Maverick-Shark_bmc64` is a shallow clone, read for PLAN section 7. It is 151 MB,
   checked out at branch `3.6`, commit `9820e93`.
-- `payload/` holds 6502DOS 0.1.3 Beta 3: `6502DOS.ROM`, `SD.IMG`, `LICENSE` and `NOTICE`, copied
+- `payload/` holds 6502DOS 0.1.4 Beta 4: `6502DOS.ROM`, `SD.IMG`, `LICENSE` and `NOTICE`, copied
   from `C:\dev\6502DOS\build\release`.
 - `CARD.BAT` makes or updates the Pi's SD card with `tools/mkcard.py`: `CARD M:` for the Pi 4,
   `CARD M: -pi3` for the Pi 3B. `-timing` adds the `TIMING=1` kernel and boots it. It takes a
