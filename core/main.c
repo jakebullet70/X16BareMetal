@@ -612,7 +612,7 @@ main(int argc, char **argv)
 	char *prg_path = NULL;
 	char *bas_path = NULL;
 	char *sf2_path = NULL;
-	char *sdcard_path = "SD.IMG"; // X16BM
+	char *sdcard_path = "6502DOS.IMG"; // X16BM
 	bool run_test = false;
 	int test_number = 0;
 	int audio_buffers = 8;

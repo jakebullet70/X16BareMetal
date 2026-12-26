@@ -74,27 +74,27 @@ that the emulator does not have.
 Your own programs on the X16's card
 -----------------------------------
 
-The X16's card is the file SD.IMG. The Pi puts your files on it when it
-starts:
+The X16's card is the file 6502DOS.IMG. The Pi puts your files on it
+when it starts:
 
 1. Put the Pi's card in the PC.
-2. Make a folder SD in the root of the card.
-3. Copy your files into that folder. SD\GAMES\MY.PRG becomes
+2. Make a folder 6502DOS in the root of the card.
+3. Copy your files into that folder. 6502DOS\GAMES\MY.PRG becomes
    \GAMES\MY.PRG on the X16's card.
 4. Put the card back in the Pi and turn on the power. Leave the Pi on
    until the screen says how many files it copied, as in:
 
-     SD.IMG: 3 files copied, 59 MB free
+     6502DOS.IMG: 3 files copied, 59 MB free
 
-The files move, so the folder SD is empty after that. Keep your own
-copy on the PC. A file replaces the one with the same name on the X16's
-card. A file that the Pi cannot copy stays in the folder SD, and the
+The files move, so the folder 6502DOS is empty after that. Keep your
+own copy on the PC. A file replaces the one with the same name on the
+X16's card. A file that the Pi cannot copy stays in the folder, and the
 screen says why.
 
 The folder has the name of the image without .IMG. When the card has
 an X16.IMG, the files in a folder X16 go there.
 
-To get files from the X16's card, open SD.IMG with 7-Zip on the PC.
+To get files from the X16's card, open 6502DOS.IMG with 7-Zip on the PC.
 
 sd-tools makes new images for the X16. It adds the X16's standard card,
 a file manager and a BASIC compiler when you tick them. Its SDTOOLS.TXT
@@ -119,7 +119,7 @@ X16's SD card, HDMI or headphone sound, the CPU's speed and the
 keyboard's layout. Open it with a text editor. Each setting is
 explained in the file.
 
-SD.IMG is the X16's own SD card.
+6502DOS.IMG is the X16's own SD card.
 
 
 When the screen stays black
@@ -145,24 +145,13 @@ That is 1280 x 1024 at 60 Hz.
 Update to a newer version
 -------------------------
 
-Copy only kernel8-rpi4.img and 6502DOS.ROM to the card. A new SD.IMG
-would replace the X16's card and every file you saved on it. A new
-x16bm.txt would replace your settings.
+Copy only kernel8-rpi4.img and 6502DOS.ROM to the card. A new
+6502DOS.IMG would replace the X16's card and every file you saved on
+it. A new x16bm.txt would replace your settings.
 
-The folder SD, in "Your own programs on the X16's card", needs an
-SD.IMG of 64 MB or more. The one of 0.1.0 Beta 1 has 4 MB. When you
-have no files of your own on it, copy the new SD.IMG to the card. To
-keep your files, make yours bigger:
-
-1. Put the Pi's card in the PC and copy its SD.IMG to the PC, to be
-   safe.
-2. Get sd-tools, as in "Veranda", and start SDTOOLS.EXE.
-3. Pick "6502DOS" and "An image that is there". Click "Browse..."
-   below that and pick SD.IMG on the Pi's card.
-4. Tick "The files of 6502DOS" and click "Make the image".
-
-Your files and your settings of 6502DOS stay. The old image is then
-SD.IMG.bak. Delete it when the new one works.
+From 0.1.0 Beta 1, copy every file of the zip to the card. The X16's
+card is now 6502DOS.IMG. The one of Beta 1, SD.IMG, is not used any
+more. 7-Zip opens it on the PC, to get files that you saved.
 
 
 What is not finished

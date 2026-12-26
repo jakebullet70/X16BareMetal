@@ -348,7 +348,7 @@ def is_dos(root):
 def dos(root, opened):
     """Add the files of 6502DOS. opened gets the image they are in, which stays open until they are
     written."""
-    source = image.Image(beside("SD.IMG"))
+    source = image.Image(beside("6502DOS.IMG"))
     opened.append(source)
     report = Report("6502DOS")
     for path, entry in list(image.files(source.root)):

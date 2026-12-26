@@ -64,12 +64,12 @@ The stock ROM is not in the zip.
 2. Copy its file `rom.bin` to the root of the card.
 3. Rename it to `X16.ROM`.
 
-At power on, a menu then asks which ROM to boot. Both ROMs use the same X16 SD card, `SD.IMG`, which holds the
+At power on, a menu then asks which ROM to boot. Both ROMs use the same X16 SD card, `6502DOS.IMG`, which holds the
 files of 6502DOS. `card.X16.ROM=` in "Settings" gives the stock ROM a card of its own.
 
 ### Update
 
-Copy only `kernel8-rpi4.img` and `6502DOS.ROM` from the new zip to the card. A new `SD.IMG` would replace the X16's
+Copy only `kernel8-rpi4.img` and `6502DOS.ROM` from the new zip to the card. A new `6502DOS.IMG` would replace the X16's
 card and every file you saved on it. A new `x16bm.txt` would replace your settings.
 
 ## Keys
@@ -99,8 +99,8 @@ The Pi's card is FAT32. These files go in its root:
 | `x16bm.txt` | The emulator's settings |
 | `6502DOS.ROM` | The ROM that boots by default |
 | `X16.ROM` | The stock X16 ROM. This project does not include it. |
-| `SD.IMG` | The X16's SD card |
-| The folder `SD` | Your own files for `SD.IMG`. You make this folder. The next section says how it works. |
+| `6502DOS.IMG` | The X16's SD card |
+| The folder `6502DOS` | Your own files for `6502DOS.IMG`. You make this folder. The next section says how it works. |
 | The Pi's boot files | They are in the zip. For a build of your own, see "Build". |
 
 The emulator makes `NVRAM.BIN` and `CLOCK.TXT` itself.
@@ -109,23 +109,23 @@ The emulator makes `NVRAM.BIN` and `CLOCK.TXT` itself.
 
 The Pi moves files from a folder on its own card to the X16's SD card when it starts. The PC needs no program for it.
 
-1. Make a folder `SD` in the root of the Pi's card.
-2. Copy your files into it. `SD/GAMES/MY.PRG` becomes `/GAMES/MY.PRG` on the X16's card.
+1. Make a folder `6502DOS` in the root of the Pi's card.
+2. Copy your files into it. `6502DOS/GAMES/MY.PRG` becomes `/GAMES/MY.PRG` on the X16's card.
 3. Start the Pi. Leave it on until the screen says how many files it copied, such as
-   `SD.IMG: 3 files copied, 59 MB free`. The boot menu comes after that.
+   `6502DOS.IMG: 3 files copied, 59 MB free`. The boot menu comes after that.
 
-The folder has the name of the image without `.IMG`. `SD` goes into `SD.IMG`, and `X16` into `X16.IMG`.
+The folder has the name of the image without `.IMG`. `6502DOS` goes into `6502DOS.IMG`, and `X16` into `X16.IMG`.
 
 The Pi reads each file back from the image and then deletes it from the folder. A file replaces the one with the same
 name in the image. A file that the Pi cannot copy stays in the folder, and the screen says why.
 
 To get files out of an image, open it with 7-Zip on a PC.
 
-0.1.0 Beta 1 does not do this, and its `SD.IMG` has 4 MB. The image needs 64 MB or more. [sd-tools](sd-tools) makes a
-bigger one with the same files. It keeps the old one as `SD.IMG.bak`:
+0.1.0 Beta 1 does not do this. The image needs 64 MB or more, as the one in the zip has. [sd-tools](sd-tools) makes a
+smaller one bigger, with the same files. It keeps the old one as `6502DOS.IMG.bak`:
 
 ```bat
-python sd-tools\sdtools.py SD.IMG -from SD.IMG -size 64
+python sd-tools\sdtools.py 6502DOS.IMG -from 6502DOS.IMG -size 64
 ```
 
 ## Settings
@@ -135,7 +135,7 @@ python sd-tools\sdtools.py SD.IMG -from SD.IMG -size 64
 | Setting | Values | Without it |
 |---|---|---|
 | `rom=` | The ROM file to boot | `6502DOS.ROM` |
-| `card=` | The image file that is the X16's SD card | `SD.IMG` |
+| `card=` | The image file that is the X16's SD card | `6502DOS.IMG` |
 | `card.X16.ROM=` | The image file for one ROM only, here `X16.ROM` | The one from `card=` |
 | `sound=` | `hdmi` or `jack` | `hdmi` |
 | `speed=` | The CPU's speed in MHz, 1 to 10 | `8` |
@@ -173,7 +173,7 @@ SEND 192.168.1.23 build\circle\kernel8-rpi4.img
 ```
 
 The Pi checks each file, keeps the old one as `.bak`, and restarts after the last file. `SEND` does not send
-`SD.IMG`.
+`6502DOS.IMG`.
 
 **Warning:** while the Pi waits for files, anyone on the same network can send it one. `wpa_supplicant.conf`
 holds your Wi-Fi password as plain text.
@@ -223,7 +223,7 @@ The kernel is `build/circle/kernel8-rpi4.img`.
 CARD M:
 ```
 
-`CARD` does not format the card. It never writes over an `SD.IMG` or an `x16bm.txt` that is already there. When
+`CARD` does not format the card. It never writes over a `6502DOS.IMG` or an `x16bm.txt` that is already there. When
 Python is somewhere else than its default folder, set `PYTHON` to its path first.
 
 **For the Pi 3B**, clone the libraries into `upstream/circle-stdlib-pi3` and use `-r 3` in place of `-r 4`. The

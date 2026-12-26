@@ -9,7 +9,7 @@ The zip holds only the files named below: the Pi's boot files, the kernel, confi
 6502DOS, release/INSTALL.TXT, LICENSE and the notices of every part. It never holds the stock X16
 ROM, a Wi-Fi password or a file from a card.
 
-SD.IMG in the zip has the files of payload/SD.IMG in an image of CARD_MEGABYTES. The Pi's drop folder
+6502DOS.IMG in the zip has the files of payload/6502DOS.IMG in an image of CARD_MEGABYTES. The Pi's drop folder
 does not fill a smaller one.
 
 The script does not build the kernel. It stops when a file in core/, host/ or stub/ is newer than
@@ -47,7 +47,7 @@ FILES.update({
     "config.txt": config,
     "x16bm.txt": "host/circle/x16bm.txt",
     "6502DOS.ROM": "payload/6502DOS.ROM",
-    X16_CARD: "payload/SD.IMG",
+    X16_CARD: "payload/6502DOS.IMG",
     "INSTALL.TXT": "release/INSTALL.TXT",
     "LICENSE": "LICENSE",
     "licenses/x16-emulator.txt": "core/LICENSE",

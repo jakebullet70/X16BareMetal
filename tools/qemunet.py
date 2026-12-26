@@ -134,8 +134,8 @@ def build(upstream):
 
 def make_card(image):
     folder = os.path.join(TEST, "card")
-    write(os.path.join(folder, "x16bm.txt"), "rom=6502DOS.ROM\ncard=SD.IMG\nnetwork=on\n")
-    for name in ("6502DOS.ROM", "SD.IMG"):
+    write(os.path.join(folder, "x16bm.txt"), "rom=6502DOS.ROM\ncard=6502DOS.IMG\nnetwork=on\n")
+    for name in ("6502DOS.ROM", "6502DOS.IMG"):
         shutil.copy2(os.path.join(ROOT, "payload", name), folder)
     mksd.make(folder, image, clusters=CARD_CLUSTERS)
     with open(image, "r+b") as file:
