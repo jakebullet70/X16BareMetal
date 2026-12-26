@@ -22,8 +22,8 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
   `config.txt`, `x16bm.txt`, 6502DOS, `INSTALL.TXT`, `LICENSE` and the folder `licenses`. The stock ROM and the
   Wi-Fi chip's files are not in it. The kernel is the one of commit `3faafda` that runs on the Pi 4. The script
   stops when a file in `core/`, `host/` or `stub/` is newer than the kernel or not committed. `release/` holds
-  `INSTALL.TXT` and the Plan 9 notice. The zip is at the tag `v0.1.0-beta1`, which is on GitHub.
-  `INSTALL.TXT` is now the text for 0.1.0 Beta 2, with how to add Veranda. It names the tag `v0.1.0-beta2`, which does not exist
+  `INSTALL.TXT`, the Plan 9 notice and the notice of the X16's network card. The zip is at the tag `v0.1.0-beta1`, which is on GitHub.
+  `INSTALL.TXT` is now the text for 0.1.0 Beta 2, with how to add Veranda and how to turn on the network. It names the tag `v0.1.0-beta2`, which does not exist
   yet, so the script stops for `0.1.0-beta1`.
   The Beta 1 zip is on the releases page on GitHub, and its download is the same as the file here.
 - The 8 GB card is the beta's test card: the zip's files and the stock ROM as `X16.ROM`. Its `config.txt` holds
@@ -783,7 +783,8 @@ Step 3 of `docs/NETWORK.md`, the network card on the Pi, is built. It passes its
 - Veranda's Gopher, Chat and FTP work there too, and `gaps` is still 1 after them.
 - Not tested: a dial that the server refuses or does not answer, the time and the readings of a download on the Pi, a Pi 3B, and the
   Pi's Ethernet port.
-- To do before a release: the fork's notice in the folder `licenses`, in `tools/mkrelease.py`.
+- `tools/mkrelease.py` puts the fork's notice in the release zip, `licenses/netcard.txt`, from `release/netcard.txt`. No zip with it is
+  made yet.
 
 Step 2 of `docs/NETWORK.md`, the network card on the PC, is built. The Gopher browser of x16net passes with it, and so do Veranda's
 Term, Gopher, Chat and FTP.

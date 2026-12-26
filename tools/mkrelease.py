@@ -51,6 +51,7 @@ FILES.update({
     "INSTALL.TXT": "release/INSTALL.TXT",
     "LICENSE": "LICENSE",
     "licenses/x16-emulator.txt": "core/LICENSE",
+    "licenses/netcard.txt": "release/netcard.txt",
     "licenses/ymfm.txt": "core/extern/ymfm/LICENSE",
     "licenses/6502DOS.txt": "payload/LICENSE",
     "licenses/6502DOS-notice.txt": "payload/NOTICE",

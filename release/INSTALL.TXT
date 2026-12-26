@@ -67,8 +67,32 @@ Windows.
      DOS"CD:VERANDA"
      BOOT
 
-Veranda's network programs do not work here. They need a network card
-that the emulator does not have.
+Veranda's network programs are in /VERANDA/APPS/Internet: Term, Gopher,
+Chat and FTP. They need the network, which is off at first. The next
+part turns it on.
+
+
+The X16 on the network
+----------------------
+
+The X16 can have a network card, the TexElec Serial & ESP32 card, for
+the programs that use one. To turn it on:
+
+1. Set up the Pi's Wi-Fi. It needs three files that are not in this
+   zip, and the file wpa_supplicant.conf with your network's name and
+   password. The part "Files over Wi-Fi" of the README says how:
+   https://github.com/jakebullet70/X16BareMetal
+   Without wpa_supplicant.conf the Pi uses its network port.
+2. Open x16bm.txt on the Pi's card with a text editor. Add this line:
+
+     network=on
+
+3. Start the Pi. It joins the network while the X16 runs. When a
+   program cannot connect at first, wait a little and try again.
+
+The card makes plain connections only. It has no TLS and no SSH, so a
+password that you type in Term or FTP goes over the network as plain
+text.
 
 
 Your own programs on the X16's card
@@ -115,9 +139,9 @@ Settings
 --------
 
 x16bm.txt, on the card, holds the settings: the ROM to boot, the
-X16's SD card, HDMI or headphone sound, the CPU's speed and the
-keyboard's layout. Open it with a text editor. Each setting is
-explained in the file.
+X16's SD card, HDMI or headphone sound, the CPU's speed, the
+keyboard's layout and the network. Open it with a text editor. Each
+setting is explained in the file.
 
 6502DOS.IMG is the X16's own SD card.
 
@@ -159,6 +183,8 @@ What is not finished
 
 - The USB joystick of THEC64 Mini works. Other joysticks and gamepads
   are not yet tested on a real Pi.
+- The X16's network works over the Pi's Wi-Fi. The Pi's network port is
+  not yet tested on a real Pi.
 - The Pi has no clock battery. The X16's clock stops while the Pi is
   off.
 - Cartridges, MIDI, the serial port and the host file system are left
@@ -178,7 +204,8 @@ under the tag v0.1.0-beta2. Its README names the libraries, where they
 come from, and how to build the kernel.
 
 The emulator is x16emu, by Michael Steil, Frank van den Hoef, Stephen
-Horn, MooingLemur and the X16 Community. It runs on Circle, by Rene
+Horn, MooingLemur and the X16 Community. The X16's network card is by
+the retrodores contributors. The emulator runs on Circle, by Rene
 Stange, and circle-stdlib, by Stephan Muehlstrasser. The model for the
 project is BMC64, by Randy Rossi. The folder licenses holds the
 notices of every part.
