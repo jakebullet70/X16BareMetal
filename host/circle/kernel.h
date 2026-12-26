@@ -56,6 +56,9 @@ void VideoAttach(CScreenDevice *screen, CLogTee *log);
 // nothing before host_draw_start or when the line does not fit. Call it on core 0.
 void VideoStatus(const char *text);
 
+// Tells host_title, in log.cpp, which ROM file the X16 boots. Call it before the core runs.
+void TitleRom(const char *rom);
+
 // Shows the frames that host_frame draws. Runs on core 1 and never returns.
 void VideoRun(void);
 

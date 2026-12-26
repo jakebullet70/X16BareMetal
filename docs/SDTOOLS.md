@@ -61,7 +61,7 @@ sdtools.py X16.IMG -card -xfmgr -gpc -size 512
 | Veranda | Download, 2.5 MB, its newest release | MIT |
 | XFMGR2 | Download, 70 KB, its newest release. Build 197 or later. | MIT |
 | GPC, the BASIC compiler | Download, 1.6 MB, the newest release of `github.com/jakebullet70/x16-blitz-compiler` | MIT. Its BASLOAD-GPC has its own license, in the zip. |
-| 6502DOS | In our zip, as `SD.IMG`. It has no release on GitHub. | Its `LICENSE` and `NOTICE` go in the zip |
+| 6502DOS | In our zip, as `6502DOS.IMG`. It has no release on GitHub. | Its `LICENSE` and `NOTICE` go in the zip |
 | Our test programs | In our zip, as `.PRG` files | GPL-3.0 |
 
 The standard card's license names three places to use it: an X16, the official emulator and authorized clones. A Pi with
@@ -100,7 +100,7 @@ It is Python with no added packages, in the folder `sd-tools/`:
 | `sdtools.py` | The switches |
 | `window.py` | The window, in `tkinter`, which comes with Python |
 | `tests.py` | The tests on the PC |
-| `mkfiles.py` | Makes the folder `files/`: `SD.IMG` of 6502DOS, its license and notice, and the test programs |
+| `mkfiles.py` | Makes the folder `files/`: `6502DOS.IMG` of 6502DOS, its license and notice, and the test programs |
 | `mkzip.py` | Makes `SDTOOLS.EXE` with PyInstaller and `sdtools.spec`, and the zip in `build/release/` |
 | `SDTOOLS.TXT` | The text for the user, in the zip |
 
@@ -118,7 +118,7 @@ so each test runs on its own image or a copy. `-exe` runs the tests with the exe
 
 | Test | Passes when |
 |---|---|
-| `same-6502dos`, `same-x16`, `same-veranda` | `SD.IMG`, `X16.IMG` and `VERANDA.IMG` go through `image.py` with every file, date, label and mark the same |
+| `same-6502dos`, `same-x16`, `same-veranda` | `6502DOS.IMG`, `X16.IMG` and `VERANDA.IMG` go through `image.py` with every file, date, label and mark the same |
 | `size-64` to `size-2048` | 7-Zip finds no error. The X16's ROM and 6502DOS read the first and the last file and write one, `CHKDSK` finds no error, and all other files stay the same. |
 | `names`, `damage` | Names that need care go in and out. 14 damaged images give an error. |
 | `full` | Everything with the standard card gives 512 MB, and 7-Zip finds each file of the standard card |

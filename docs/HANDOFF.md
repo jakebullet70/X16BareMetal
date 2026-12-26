@@ -9,11 +9,11 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
 - The folder is a git repo. `git log` gives the last commit. `.gitignore` names `upstream/` and `build/`.
 - `upstream/Maverick-Shark_bmc64` is a shallow clone, read for PLAN section 7. It is 151 MB,
   checked out at branch `3.6`, commit `9820e93`.
-- `payload/` holds 6502DOS 0.1.4 Beta 4: `6502DOS.ROM`, `SD.IMG`, `LICENSE` and `NOTICE`, copied
-  from `C:\dev\6502DOS\build\release`.
+- `payload/` holds 6502DOS 0.1.4 Beta 4: `6502DOS.ROM`, `6502DOS.IMG`, `LICENSE` and `NOTICE`. `6502DOS.IMG` is newer than the
+  release zip: `EDIT.COM` and `FONTEDIT.COM` are in `C:\source\xcbasic`, not in `C:\sys`.
 - `CARD.BAT` makes or updates the Pi's SD card with `tools/mkcard.py`: `CARD M:` for the Pi 4,
   `CARD M: -pi3` for the Pi 3B. `-timing` adds the `TIMING=1` kernel and boots it. It takes a
-  removable FAT32 drive or a folder. It never writes an `SD.IMG` that is on the card, and it reads
+  removable FAT32 drive or a folder. It never writes a `6502DOS.IMG` that is on the card, and it reads
   every file back past the cache. The card's own screen mode, `hdmi_group` and `hdmi_mode`, goes into the
   new `config.txt`. It keeps a `config.txt` that differs as `config.bak`.
 - `tools/mkrelease.py VERSION` makes the zip for the Pi 4. 0.1.0 Beta 1 is
@@ -103,12 +103,12 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
   `host/circle/config.txt`. Each card folder's files go in the root of a FAT32 card.
 - `build/card` holds a Pi 4 card: the Pi 4 boot files, `LICENCE.broadcom`, the arm stub,
   `host/circle/config.txt`, `build/circle/kernel8-rpi4.img`, `build/circle-noym/kernel8-rpi4.img`
-  as `kernel8-rpi4-noym.img`, and `payload/6502DOS.ROM` and `payload/SD.IMG`. `config.txt` boots
+  as `kernel8-rpi4-noym.img`, and `payload/6502DOS.ROM` and `payload/6502DOS.IMG`. `config.txt` boots
   `kernel8-rpi4.img`; a commented line in it names `kernel8-rpi4-noym.img`.
 - `build/card3` holds a Pi 3B card: the Pi 3B boot files, `LICENCE.broadcom`,
   `host/circle/config-pi3.txt` as `config.txt`, `build/circle-pi3/kernel8.img`,
   `build/circle-pi3-noym/kernel8.img` as `kernel8-noym.img`, and `payload/6502DOS.ROM` and
-  `payload/SD.IMG`. `config.txt` boots `kernel8.img`; a commented line in it names
+  `payload/6502DOS.IMG`. `config.txt` boots `kernel8.img`; a commented line in it names
   `kernel8-noym.img`.
 - `host/circle/` holds the Pi kernel: `Makefile`, `main.cpp`, `kernel.h`, `kernel.cpp` and the
   card's `config.txt`, and `config-pi3.txt` for the Pi 3B. The kernel first builds a
@@ -120,7 +120,7 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
   `CLogTee`; `CGlueStdioInit` gives it newlib's stdin, stdout and stderr. The kernel mounts `SD:`
   with FatFs, reads the ROM that `x16bm.txt` names through newlib's `fopen` and logs the byte count. It then
   calls `x16_main`, logs the value it returns, and halts.
-- The core's defaults open `6502DOS.ROM` and `SD.IMG`. FatFs takes a path with no drive on `SD:`.
+- The core's defaults open `6502DOS.ROM` and `6502DOS.IMG`. FatFs takes a path with no drive on `SD:`.
 - `host/circle/clock.cpp` implements `host_micros` over `CTimer::GetClockTicks64`, Circle's 1 MHz
   system timer, and `host_delay` as a spin on the same timer. `host/circle/files.cpp` implements
   the `host_file_*` calls over newlib's `FILE`, and `access` over `stat`. `host/circle/log.cpp`
@@ -129,7 +129,7 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
   8 MHz. circle-newlib's `lseek` takes an `int`, so a file past 2 GB cannot be seeked to its end.
 - `host/circle/settings.cpp` reads `x16bm.txt` on the card, one `name=value` a line. `rom=` names the ROM
   file to boot. Without the file, or when the ROM does not open, the X16 boots `6502DOS.ROM`. `card=` names the
-  image file that is the X16's card. Without it, or when the image does not open, the X16 uses `SD.IMG`. The
+  image file that is the X16's card. Without it, or when the image does not open, the X16 uses `6502DOS.IMG`. The
   kernel passes it to the core as `-sdcard` and logs its name. `sound=` is `hdmi` or `jack`, and `hdmi` without
   it. The kernel passes it to the core as `-sound`. An unknown name, and a value that does not fit, is logged. `host/circle/x16bm.txt` is the copy for a new card. `CARD.BAT` never writes over
   the one on a card. The log goes to the serial port only once the first frame shows.
@@ -147,7 +147,7 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
 - **Trap.** A kernel whose `_end` is past `0x480000` stops before it has a screen. The limit is
   `KERNEL_MAX_SIZE`, 4 MB, in Circle's `Config.mk`. The largest kernels, with `TIMING=1`, end at `0x40A438`.
 - `SEND.BAT ADDRESS FILE...` sends files to that mode with `tools/send.py`. They go to the card's root under
-  their own names. The Pi restarts after the last one. It does not send an `SD.IMG`: the one on the card holds
+  their own names. The Pi restarts after the last one. It does not send a `6502DOS.IMG`: the one on the card holds
   the user's files. The PC opens the connection, so the Windows firewall needs no rule. TFTP answers from
   another port, which the firewall blocks.
 - **Trap.** QEMU's network adapter, `-netdev user,id=n0,hostfwd=tcp:127.0.0.1:6502-:6502 -device
@@ -167,8 +167,8 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
 - The kernel starts the core with `-nvram NVRAM.BIN`, so the X16's 64 bytes of NVRAM are on the card.
   The core writes the file after a frame in which the X16 changed them. 6502DOS does not use the
   NVRAM. Without the file the bytes start at 0.
-- `host_file_write` on the Pi calls `fflush` after each write. The core writes `SD.IMG` in whole,
-  aligned sectors, and FatFs passes such a sector straight to the card. `SD.IMG` stays open until
+- `host_file_write` on the Pi calls `fflush` after each write. The core writes `6502DOS.IMG` in whole,
+  aligned sectors, and FatFs passes such a sector straight to the card. `6502DOS.IMG` stays open until
   power-off. Its size does not change, so its directory entry needs no update.
 - `host/circle/keymap.cpp` holds `KeyNumber`, which gives the X16 key number for a USB HID usage
   code, or 0 for a key the X16 lacks. A modifier's usage is `USAGE_MODIFIERS`, 0xE0, plus its bit
@@ -211,7 +211,7 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
   writes `$55` there, as Veranda's `ser_at` does from About this X16, Term and the internet programs. `emu_write` in
   `core/memory.c` takes only 0 and 1 there. A reset of the X16 does not change the switch.
 - Shift+Ctrl+Escape restarts the Pi, which shows the boot menu again. `host_poll` returns false, the core
-  closes `SD.IMG` and returns, and `CKernel::Run` saves the clock and calls `reboot`. A write that the X16 has
+  closes `6502DOS.IMG` and returns, and `CKernel::Run` saves the clock and calls `reboot`. A write that the X16 has
   not finished stays unfinished on its card. `POKE $9FB7,1` turns this key off too. The PC has no such key.
   After a power off, `finish` in `kernel.cpp` waits in `InputWaitRestart` for the key and restarts the Pi. The
   switch at `$9FB7` does not count there.
@@ -291,7 +291,7 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
   `CFLAGS` has changed since the previous run. `git clean -xdf build install` empties both folders and
   keeps the tracked files; then `configure`, `make clean` and `make` run again.
 - `build/QPI.IMG` is the QEMU test card: `tools/mksd.py` on `build/qcard`, which holds
-  `6502DOS.ROM` and a copy of `payload/SD.IMG`, with
+  `6502DOS.ROM` and a copy of `payload/6502DOS.IMG`, with
   `--clusters 66000`, padded to 64 MB. QEMU takes an SD image only in a power-of-2 size. FatFs
   reads `mksd.py`'s default 6016 clusters as FAT16 and does not mount it.
 - `build/VERANDA.IMG` is an X16 card with Veranda 1.1.1, a graphical desktop that runs under the stock ROM:
@@ -440,7 +440,7 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
   with `sleep` and `usleep`.
 - `timing.c` paces the emulator with `host_micros` and `host_delay`. It holds no SDL call. It
   counts the time behind in microseconds; upstream counted whole milliseconds.
-- `main.c` starts from a fixed configuration: the ROM `6502DOS.ROM` and the card `SD.IMG`, both
+- `main.c` starts from a fixed configuration: the ROM `6502DOS.ROM` and the card `6502DOS.IMG`, both
   relative to the working folder, and `-rtc -nohostfs -ram 2048 -joy1 -joy2`. The command line
   parser is upstream's and still overrides each value. `main.c` no longer calls `SDL_GetBasePath`.
 - `audio.c` defines a global `host_sample_rate`. No call in `host.h` may take that name.
@@ -613,7 +613,7 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
 | The same ten builds, R with one ROM | As for step 7 | 62.4 s for all |
 | The same ten builds, `drop.cpp`, with two agents at work beside them | As for step 7 | 49.3 s to 65.1 s for all |
 | The drop folders' 17 tests in QEMU, eight side by side | `python -B build/drop-test/drop2_test.py` | 70.6 s |
-| The release zip, with its `SD.IMG` of 64 MB | `python tools/mkrelease.py VERSION` | 3.6 s |
+| The release zip, with its `6502DOS.IMG` of 64 MB | `python tools/mkrelease.py VERSION` | 3.6 s |
 | `build/VERANDA.IMG`, 162 files | The `mksd.py` command above | 0.4 s |
 | `build/X16.IMG`, 4,601 files, with its folder | `git archive`, then the `mksd.py` command in "Resume here" | 38.1 s |
 | `build/X16.IMG`, 4,610 files, with a download of 126 MB | `tools/mkx16card.py -xfmgr ZIP` | 54.7 s |
@@ -634,7 +634,7 @@ own. It makes an image from what the user picks, or adds files to one. `docs/SDT
 it is.
 The zip for the Pi gets no `X16.IMG`.
 
-**To do: a drop folder for the X16's cards.** With a folder `SD` for `SD.IMG` on the Pi's card, the Pi copies the files into the
+**To do: a drop folder for the X16's cards.** With a folder `6502DOS` for `6502DOS.IMG` on the Pi's card, the Pi copies the files into the
 image when it starts. `docs/DROP.md` is the plan. All five steps are built.
 
 **To do, not decided: another system on the same Pi card.** The boot menu could start another system that runs on the Pi without
@@ -728,6 +728,24 @@ The user has no serial adapter.
 
 ## Resume here
 
+The X16's card is `6502DOS.IMG`, not `SD.IMG`: in the kernel, `x16bm.txt`, the tools, sd-tools, the `.BAT` files, `payload/` and
+the texts. The release of `C:\dev\6502DOS` has the new name too. Its folder for the user's files is `6502DOS`, not `SD`. A card
+with only an `SD.IMG` starts without an X16 card, unless `card=SD.IMG` is in its `x16bm.txt`.
+
+The status line above the frame says "Commander X16 - 6502DOS" when the ROM file's name starts with `6502DOS`, and "Commander X16"
+for another ROM. `CKernel::Run` gives the name to `TitleRom` in `host/circle/log.cpp`. The `TIMING=1` kernel does not add it.
+
+- In QEMU, a card with an old `SD.IMG` beside the new image and `card=6502DOS.IMG` starts 6502DOS on `6502DOS.IMG`. With
+  `-append "width=800 height=600"` the line shows, right for both ROMs.
+- `EDIT.COM` and `FONTEDIT.COM` run in x16emu R49 from their folders in `C:\source\xcbasic`.
+- The Pi 4 runs 6502DOS 0.1.4 Beta 4: `VERSION`, `XBASE`, `SHUTDOWN` and `RESTART` pass, by the user's report.
+- The 32 GB card got `6502DOS.IMG` of 64 MB in 62.5 s, `x16bm.txt` and the Pi 4 kernel over Wi-Fi on 2026-12-26. They are in
+  `build/card-dos-2026-12-26` and `build/circle`. Its `x16bm.txt` is `build/card-speed8/x16bm.txt` with the new name. `SD.IMG` on it is
+  the one of 0.1.4 Beta 4, and `SD.IMG.bak` is the user's from before. No setting names them. Not yet reported: the start with these files.
+- The images are 1,446,320 (Pi 4), 1,448,912 (Pi 4, `TIMING=1`), 1,416,512 (Pi 3B) and 955,520 (QEMU) bytes. The builds with `NOYM=1`
+  and `DRAW=0` are not made again. The Pi 4 and QEMU builds took 18.4 s and 8.4 s, one after the other, and the `TIMING=1`, Pi 3B
+  and PC builds 11.1 s, 12.4 s and 20.1 s side by side.
+
 The drop folder of `docs/DROP.md` has its steps 1 to 5. `DropFolders`, in `host/circle/drop.cpp`, moves the files of a folder such as
 `X16` on the Pi's card into `X16.IMG`, for each folder with an image of its name. `CKernel::Run` calls it between `ClockLoad` and
 `BootMenu`. `ClockLoad` runs once now, right after `SettingsLoad`, so that the files get their dates from the X16's clock. The files
@@ -746,16 +764,17 @@ that arrive over the network do too.
   are in `build/drop-test/X16`. The card's former kernel, settings and `X16.IMG` are in
   `build/card-backup/8gb-card-2026-12-24-b`.
 - On the Pi 4 those 101 files take 10 to 20 s, by the user's guess, with a slow card of 8 GB. The user finds that good enough.
-- `tools/mkrelease.py` puts an `SD.IMG` of 64 MB in the zip. It makes it from `payload/SD.IMG` with `sd-tools/image.py` and
-  compares every file, date and mark. The zip has 2,544,597 bytes then. `tools/mkcard.py` still copies `payload/SD.IMG`, of 4 MB,
+- `tools/mkrelease.py` puts a `6502DOS.IMG` of 64 MB in the zip. It makes it from `payload/6502DOS.IMG` with `sd-tools/image.py` and
+  compares every file, date and mark. The zip has 2,544,597 bytes then. `tools/mkcard.py` still copies `payload/6502DOS.IMG`, of 4 MB,
   to a card that has none.
 - `build/drop-test/drop4_test.py ZIP` tests the zip's image, in 18 s: 7-Zip finds the same files as in the old one, 6502DOS writes on
-  both in x16emu with `CHKDSK` 0, and the QEMU kernel moves a folder `SD` into it. 6502DOS starts on it in QEMU.
+  both in x16emu with `CHKDSK` 0, and the QEMU kernel moves a folder `SD` into it. 6502DOS starts on it in QEMU. The two tests in
+  `build/drop-test` still use the name `SD.IMG`.
 - 6502DOS works on that image on the Pi 4, by the user's report. `CHKDSK` stands still for about 6 s on it before it prints its
   result. That is item F36 in `C:\dev\6502DOS\docs\TODO.md`.
 - The 32 GB card has the kernel of commit `71b79e3`, `build/card-speed8/x16bm.txt`, and that image as `DOS64.IMG`, which no setting
-  names. The 64 MB took 66.9 s over Wi-Fi, saved and checked. The user's own `SD.IMG` on that card is not changed.
-- Step 5: `release/INSTALL.TXT` and `README.md` tell how to use the folder and how to make an old `SD.IMG` bigger. Both ways to do that
+  names. The 64 MB took 66.9 s over Wi-Fi, saved and checked. "Resume here" says what it has since 2026-12-26.
+- Step 5: `release/INSTALL.TXT` and `README.md` tell how to use the folder and how to make an old `6502DOS.IMG` bigger. Both ways to do that
   give 64 MB with every file the same, on the PC. `INSTALL.TXT` names sd-tools on the releases page, so the two go up together.
 
 `sd-tools` is built up to step 6 of `docs/SDTOOLS.md`: the image part, the downloads, the switches, the window, `SDTOOLS.EXE`
@@ -1028,7 +1047,7 @@ runs from `exit` and writes "Safe to turn off the Pi. Shift+Ctrl+Escape restarts
 
 On the Pi 4 the version before the countdown shut down, and a saved file was still there after the
 power was cut. The countdown is built and not yet run. The `SD.IMG` on the 32 GB SD card holds it
-in `C:\sys`. `payload/SD.IMG` has no `SHUTDOWN.COM`. That card's `SD.IMG` also
+in `C:\sys`. `payload/6502DOS.IMG` has no `SHUTDOWN.COM`. That card's `SD.IMG` also
 holds the user's own files, so never overwrite it with the payload's copy, and back it up from the
 card before each change. `build/card-backup/SD-2026-12-23-b.IMG` is the image from before the
 countdown, with the user's files. `build/card-backup/SD-2026-12-23.IMG` is the image from before `SHUTDOWN.COM`

@@ -2,7 +2,7 @@
 
     python sd-tools/mkfiles.py
 
-    files/SD.IMG                 the card of 6502DOS, from payload/
+    files/6502DOS.IMG            the card of 6502DOS, from payload/
     files/6502DOS-LICENSE.txt, files/6502DOS-NOTICE.txt
     files/X16BM/*.PRG            the programs of samples/
 
@@ -19,7 +19,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 FILES = os.path.join(HERE, "files")
 X16_ROM = os.path.join(ROOT, "build", "rom", "X16.ROM")
-PAYLOAD = {"SD.IMG": "SD.IMG", "LICENSE": "6502DOS-LICENSE.txt", "NOTICE": "6502DOS-NOTICE.txt"}
+PAYLOAD = {"6502DOS.IMG": "6502DOS.IMG", "LICENSE": "6502DOS-LICENSE.txt", "NOTICE": "6502DOS-NOTICE.txt"}
 
 
 def main():

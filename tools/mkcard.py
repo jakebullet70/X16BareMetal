@@ -7,8 +7,8 @@ card made earlier. The card gets the Pi's boot files, config.txt, the kernel and
 for the Pi 4, or for the Pi 3B with -pi3. With -timing it gets the kernel built with TIMING=1 under
 its own name, and config.txt boots that one.
 
-SD.IMG, the X16's card, holds the user's files. It is copied from payload/ when the card has none.
-x16bm.txt, the settings, is copied when the card has none. An SD.IMG or an x16bm.txt on the card is
+6502DOS.IMG, the X16's card, holds the user's files. It is copied from payload/ when the card has none.
+x16bm.txt, the settings, is copied when the card has none. A 6502DOS.IMG or an x16bm.txt on the card is
 never written. No file is deleted. The stock X16 ROM goes on the card as X16.ROM when it is in
 build/rom/; it is not part of this project.
 
@@ -34,7 +34,7 @@ import time
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FIRMWARE = "build/firmware/"
 ARMSTUB = "upstream/circle-stdlib/libs/circle/boot/armstub/armstub8-rpi4.bin"
-X16_CARD = "SD.IMG"
+X16_CARD = "6502DOS.IMG"
 SETTINGS = "x16bm.txt"
 X16_ROM = "build/rom/X16.ROM"
 REMOVABLE = 2                       # GetDriveTypeW's value for a removable drive
@@ -128,7 +128,7 @@ def main():
     sources["config.txt"] = config
     kernel_name = kernel.replace(".img", "-timing.img") if args.timing else kernel
     sources[kernel_name] = kernel_source
-    sources[X16_CARD] = "payload/SD.IMG"
+    sources[X16_CARD] = "payload/6502DOS.IMG"
     sources[SETTINGS] = "host/circle/x16bm.txt"
     if os.path.isfile(os.path.join(ROOT, X16_ROM)):
         sources["X16.ROM"] = X16_ROM

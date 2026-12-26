@@ -95,7 +95,7 @@ An image for the X16's ROM:
 
 An image for 6502DOS:
 
-  x16emu -rom 6502DOS.ROM -sdcard SD.IMG
+  x16emu -rom 6502DOS.ROM -sdcard 6502DOS.IMG
 
 6502DOS.ROM is in the zip of X16BareMetal, at
 https://github.com/jakebullet70/X16BareMetal/releases
@@ -110,9 +110,9 @@ Use it on the Pi
 
      card.X16.ROM=X16.IMG
 
-For 6502DOS, name the image SD.IMG and leave x16bm.txt as it is. This
-replaces the SD.IMG on the card, with every file you saved on it. To
-keep them, start from that SD.IMG.
+For 6502DOS, name the image 6502DOS.IMG and leave x16bm.txt as it is.
+This replaces the 6502DOS.IMG on the card, with every file you saved on
+it. To keep them, start from that 6502DOS.IMG.
 
 
 Start the programs

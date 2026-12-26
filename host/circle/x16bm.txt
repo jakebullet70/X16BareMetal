@@ -8,8 +8,8 @@ rom=6502DOS.ROM
 # rom=X16.ROM
 
 # The X16's own SD card: an image file on this card. Without this line, or when the file is not there,
-# the X16 uses SD.IMG.
-card=SD.IMG
+# the X16 uses 6502DOS.IMG.
+card=6502DOS.IMG
 # card=GAMES.IMG
 
 # A card for one ROM only: card. and the ROM's file name, then the image file. When the X16 boots that ROM it

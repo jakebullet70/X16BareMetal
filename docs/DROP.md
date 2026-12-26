@@ -7,11 +7,11 @@ card image. No program on the PC is needed.
 
 ## What the user sees
 
-- The folder has the image's name without `.IMG`, in the root of the Pi's card. `SD` goes into `SD.IMG`, `X16` into
+- The folder has the image's name without `.IMG`, in the root of the Pi's card. `6502DOS` goes into `6502DOS.IMG`, `X16` into
   `X16.IMG`, and `GAMES` into `GAMES.IMG`. A folder with no image of its name is left alone, such as `licenses`.
 - Folders inside it keep their place: `X16/DEMOS/HELLO.PRG` becomes `/DEMOS/HELLO.PRG` on the X16's card. A folder with no file
   in it is not copied and stays.
-- The Pi copies before the boot menu and shows a line for each image, such as "SD.IMG: 3 files copied". With no folder or
+- The Pi copies before the boot menu and shows a line for each image, such as "6502DOS.IMG: 3 files copied". With no folder or
   an empty one it shows nothing.
 - The Pi reads each file back from the image. After that it deletes the file from the folder, and each folder inside it that is
   empty then. The folder itself stays for the next time.
@@ -35,8 +35,8 @@ To get files out of an image, open it with 7-Zip on a PC. That works today.
 
 ## Traps
 
-- FatFs does not mount an image with fewer than 65,526 clusters. `payload/SD.IMG` has 6,016. The one in the zip has 126,976, and an
-  old one gives the message "SD.IMG: it is too small for that, an image needs 64 MB".
+- FatFs does not mount an image with fewer than 65,526 clusters. `payload/6502DOS.IMG` has 6,016. The one in the zip has 126,976, and an
+  old one gives the message "6502DOS.IMG: it is too small for that, an image needs 64 MB".
 - FatFs mounts an image that is cut off after its first file table. Its size is then larger than its file. `mount` in
   `drop.cpp` compares the two.
 - FatFs knows the characters of code page 850. A file whose long name has others, such as Cyrillic ones, goes into the image
@@ -57,8 +57,8 @@ To get files out of an image, open it with 7-Zip on a PC. That works today.
 | 1 | The device. The kernel mounts `X16.IMG` and logs its free space. | QEMU |
 | 2 | The copy, the reading back and the deleting. | QEMU: folders, long names, a full image, a file that is there already, no image, a small image. The image is then read on the PC with `mksd.py` and 7-Zip. |
 | 3 | The speed. | The Pi 4, with a file of 1 MB and with 100 small ones |
-| 4 | An `SD.IMG` of 64 MB in the zip, with the same files. The script that makes the zip makes it from `payload/SD.IMG`, which stays at 4 MB in Git. The zip grows by 63 KB. | 6502DOS on the PC and on the Pi 4 |
-| 5 | The texts: the drop folder in `INSTALL.TXT` and `README.md`, and how to make an old `SD.IMG` bigger. `INSTALL.TXT` does it in the window of sd-tools, and `README.md` with `sdtools.py SD.IMG -from SD.IMG -size 64`. | The user |
+| 4 | A `6502DOS.IMG` of 64 MB in the zip, with the same files. The script that makes the zip makes it from `payload/6502DOS.IMG`, which stays at 4 MB in Git. The zip grows by 63 KB. | 6502DOS on the PC and on the Pi 4 |
+| 5 | The texts: the drop folder in `INSTALL.TXT` and `README.md`, and how to make an old `6502DOS.IMG` bigger. `INSTALL.TXT` does it in the window of sd-tools, and `README.md` with `sdtools.py 6502DOS.IMG -from 6502DOS.IMG -size 64`. | The user |
 
 ## Open
 

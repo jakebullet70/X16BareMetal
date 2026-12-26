@@ -10,7 +10,7 @@
 
 #define SETTINGS_PATH "x16bm.txt"
 #define DEFAULT_ROM "6502DOS.ROM"
-#define DEFAULT_CARD "SD.IMG"
+#define DEFAULT_CARD "6502DOS.IMG"
 #define VALUE_SIZE 128
 #define ROM_CARD "card."
 #define MAX_ROM_CARDS 9		// One for each ROM that the boot menu lists.

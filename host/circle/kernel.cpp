@@ -140,6 +140,7 @@ CKernel::Run(void)
 	m_logger.Write(from, LogNotice, "This build leaves out the YM2151");
 #endif
 	VideoAttach(&m_screen, &m_tee);
+	TitleRom(rom);
 	static char name[] = "x16bm";
 	// The core reads its 64 bytes of NVRAM from this file, and writes the file after a frame in
 	// which the X16 changed them.

@@ -10,7 +10,7 @@ The Pi reads each file back from the card and compares its checksum before the f
 script stops at the first file that fails, and the Pi does not restart. The file with that name on the card
 is then the one from before.
 
-SD.IMG, the X16's card, holds the user's files, so the script does not send one.
+6502DOS.IMG, the X16's card, holds the user's files, so the script does not send one.
 
 Exit status 1 when a file cannot be read, the Pi does not answer, or a file fails.
 
@@ -28,7 +28,7 @@ PORT = 6502
 SILENCE = 30                        # seconds without an answer before the script gives up
 CHECK = 1 << 20                     # and one more for each CHECK bytes, while the Pi reads the file back
 BLOCK = 65536
-X16_CARD = "SD.IMG"
+X16_CARD = "6502DOS.IMG"
 
 
 def connect(address):

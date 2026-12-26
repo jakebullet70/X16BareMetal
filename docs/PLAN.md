@@ -76,7 +76,7 @@ Each phase below reads the matching sample first.
 
 ### 6502DOS, the payload
 
-**Read.** `payload/6502DOS.ROM` is 147,456 bytes, 9 banks of 16 KB. `payload/SD.IMG` is 4 MB, with
+**Read.** `payload/6502DOS.ROM` is 147,456 bytes, 9 banks of 16 KB. `payload/6502DOS.IMG` is 4 MB, with
 an MBR and one FAT32 partition of type `$0C` at sector 2048. 6502DOS runs in x16emu with
 `-rtc -nohostfs`. It reads the card through VERA's SPI, the keyboard through the SMC over I2C,
 and the clock through the RTC over I2C. Its bell uses a VERA PSG voice.
@@ -184,7 +184,7 @@ Two ways to hold it. The project uses the image file.
 
 | Way | For | Against |
 |---|---|---|
-| An image file, `SD.IMG`, on the Pi's FAT boot partition, read with FatFs | Simple. The PC copies one file. `sdcard.c` stays as it is. | Every sector passes through two file systems. |
+| An image file, `6502DOS.IMG`, on the Pi's FAT boot partition, read with FatFs | Simple. The PC copies one file. `sdcard.c` stays as it is. | Every sector passes through two file systems. |
 | A second partition on the Pi's card, read as raw sectors | The Pi's card is the X16's card. Fast. | `sdcard.c` must offset each sector. The X16 ROM must find its partition at the place it expects. |
 
 ### Licence
@@ -409,7 +409,7 @@ Answered:
 
 | Question | Answer |
 |---|---|
-| The X16's card | An image file, `SD.IMG`. |
+| The X16's card | An image file, `6502DOS.IMG`. |
 | The first target | The Pi 4. The user owns one. |
 | The ROMs of the first release | Both: 6502DOS and the stock X16 ROM. The YM2151 is in scope. |
 | A Linux build first | Done. `C:\dev\CmdrX16\X16RasPiEmulation` ships x16emu R49 on DietPi for the Pi 4 (section 7). |
