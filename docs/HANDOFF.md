@@ -755,7 +755,7 @@ Step 2 of `docs/NETWORK.md`, the network card on the PC, is built on the branch 
   and the card's RS-232 port are left out. The card answers `ERROR` to those commands.
 - `host/circle/net_socket.cpp` holds the same functions for the Pi, and each fails. Step 3 writes them. No setting of the Pi asks for the card.
 - The kernels grow by 32,592 (Pi 4, `TIMING=1`) and 30,544 (Pi 3B) bytes. The larger `_end` is `0x428F38`. They are in `build/card-pi4-timing` and
-  `build/card-pi3`. `build/circle-timing/kernel8-rpi4.img` stays the kernel of step 1, for its test on the Pi 4.
+  `build/card-pi3`. `build/circle-timing/kernel8-rpi4.img` is still the kernel of step 1.
 - `build/NET.IMG` is a card of 64 MB with the Gopher browser of x16net as `AUTOBOOT.X16` and `GOPHER.PRG`, and with `X16NET.BIN`:
   `tools/mksd.py build/net-card build/NET.IMG --clusters 127006`. `build/VERANDA.IMG` is a copy of the main folder's.
 - The test, in the branch's folder: `BM.BAT -rom C:\8bitProgramming\x16emu\rom.bin -sdcard build\NET.IMG -serialcard`. The browser starts by itself.
@@ -768,10 +768,10 @@ Step 2 of `docs/NETWORK.md`, the network card on the PC, is built on the branch 
   of the download are late, and 1.5% of the whole run.
 - The search box of Veranda Gopher shows no label. That is a fault of Veranda 1.1.1: `texts` in `apps/gopher/main.c` puts the label in `r5`,
   and `askbox` shows `r6`. The query reaches the server.
-- To do: step 3, once step 1 passes on the Pi 4. An upload with Veranda FTP and Term's XMODEM have not run.
+- To do: step 3, the card on the Pi. An upload with Veranda FTP and Term's XMODEM have not run.
 
 Step 1 of `docs/NETWORK.md` is built on the branch `network`, in the folder `C:\dev\X16BareMetal-network`. It passes
-`tools/qemunet.py` in QEMU and has not run on a Pi. The branch is on GitHub and not merged into `main`. `network=on` in `x16bm.txt` starts the Wi-Fi, or the Ethernet port, before the X16. Circle's scheduler and
+`tools/qemunet.py` in QEMU, and its test on the Pi 4 over Wi-Fi. The branch is on GitHub and not merged into `main`. `network=on` in `x16bm.txt` starts the Wi-Fi, or the Ethernet port, before the X16. Circle's scheduler and
 the network's tasks run on core 3, which was free. The Pi joins the network while the X16 runs.
 
 - `host/circle/online.cpp` has the network on core 3. `NetworkOpen` in `host/circle/receive.cpp` starts it, for R too. Without
@@ -799,12 +799,22 @@ the network's tasks run on core 3, which was free. The Pi joins the network whil
   crash and no freeze. The Pi refused 4,723 of them, because others waited. After them it takes each byte of `tools/netload.py`.
 - In QEMU the first DHCP answer does not arrive, so the address comes 4 s later. It is the same with R, where the network runs on core 0.
   Whether a Pi loses it too is not known.
-- QEMU does not test the Wi-Fi, the Pi's own Ethernet port, the sound or the speed.
-- The test, on the Pi 4 with the `TIMING=1` kernel and `MUSIC`: the status line with `network=off`; with `network=on`; during
-  `tools/netload.py ADDRESS -rate 12`; and during `tools/netload.py ADDRESS`. It passes when the speed stays at 100%, `gaps`
-  does not grow and the sound is clean.
-- Not known: how much heat core 3 adds, since its tasks ask the Wi-Fi chip all the time; and whether the traffic on the bus slows core 0
-  or core 2, which `cpu` and `stall` show.
+- The test on the Pi 4 over Wi-Fi, on 2026-12-26, with the `TIMING=1` kernel at 8 MHz and `MUSIC`. The user reports clean sound in
+  both runs of `tools/netload.py`:
+
+  | Run | Data | Status line |
+  |---|---|---|
+  | Network off, without `MUSIC` | None | 100%, `cpu` 10.7, `gaps` 0 |
+  | `-rate 12`, 60 s | 720,000 bytes, 12.0 KB/s | `gaps` 0 |
+  | Without `-rate`, 60 s | 36,503,552 bytes, 606.8 KB/s, up to 1,109 KB/s | 100%, `cpu` 10.7, `stall` 0.0, `snd` 1.0, `rest` 4.9, `gaps` 0, 523 KB/s, 68C |
+
+  `gaps` is still 0 after the last run.
+- Not tested: the Pi's own Ethernet port, a Pi 3B, and `MUSIC` on this kernel with the network off.
+- Not known: how much heat core 3 adds, since its tasks ask the Wi-Fi chip all the time. The temperature with the network off is not noted.
+- `build/nettest/x16bm.txt` holds the settings of the test: `network=on` and `card.X16.ROM=TEST.IMG`. On the 32 GB card, `MUSIC.PRG` is in
+  `/X16` of `TEST.IMG`. The `X16.IMG` there has no `/X16BM`.
+- The 32 GB card has its normal kernel and settings again, from the main folder's `build/circle` and `build/card-dos-2026-12-26b`. The two
+  files of the test are there as `kernel8-rpi4.img.bak` and `x16bm.txt.bak`.
 
 The drop folder of `docs/DROP.md` has its steps 1 to 5. `DropFolders`, in `host/circle/drop.cpp`, moves the files of a folder such as
 `X16` on the Pi's card into `X16.IMG`, for each folder with an image of its name. `CKernel::Run` calls it between `ClockLoad` and

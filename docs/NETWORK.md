@@ -1,6 +1,6 @@
 # The X16 online
 
-This is the plan for X16 programs that use the network. Step 1 is built. It passes `tools/qemunet.py` in QEMU and has not run on a Pi. Step 2 is built. The Gopher browser of x16net passes with it, and so do Veranda's Term, Gopher, Chat and FTP. Files over the network, from the
+This is the plan for X16 programs that use the network. Step 1 is built. It passes `tools/qemunet.py` in QEMU, and its test on the Pi 4 over Wi-Fi. Step 2 is built. The Gopher browser of x16net passes with it, and so do Veranda's Term, Gopher, Chat and FTP. Files over the network, from the
 boot menu, are PLAN phase 10a.
 
 **Read** marks a fact from source code. **Page** marks a claim from a web page. The rest is a conclusion.
@@ -66,7 +66,7 @@ The pick is A. Step 1 below is the same for A to E, and D and E can follow A.
 1. **The network next to a running X16.** `network=on` in `x16bm.txt` starts the Wi-Fi or the Ethernet port before
    the core. Circle's scheduler and its network tasks run on core 3, in `host/circle/online.cpp`. Measure `cpu`, `stall`,
    `rest`, `gaps` and the temperature on a `TIMING=1` kernel while `MUSIC` plays: with the network off, on, and while
-   `tools/netload.py` sends data. This is the go or no-go.
+   `tools/netload.py` sends data. This is the go or no-go. The Pi 4 passes over Wi-Fi: `docs/HANDOFF.md` has the numbers.
 2. **The card on the PC.** `core/netcard.c` is the fork's file, with one marked change: the card accepts `&M` and `&D` without a
    number and does nothing. Its hooks are in `main.c` and `memory.c`. `-serialcard` puts the card at `$9FE0`, and it is off without that
    option. `host/sdl/net_socket.c` has the socket functions for the PC, for TCP over IPv4 only. Test with the x16net Gopher browser, then with Term, Veranda Gopher, Veranda Chat and
@@ -90,7 +90,8 @@ Done when: the Gopher browser shows a page on the Pi 4, and `MUSIC` plays with `
 - Core 3 has no other work. The Wi-Fi driver hands its turn on in a loop for each transfer and waits up to milliseconds at a time.
   On core 0, one turn a frame would take many frames for one packet. **Read.**
 - All interrupts go to core 0, the network's too. How many there are and how long they take is not measured.
-- Core 0 has about 4.5 ms free in a frame of 16.7 ms while `MUSIC` plays at 8 MHz.
+- Core 0 has about 4.5 ms free in a frame of 16.7 ms while `MUSIC` plays at 8 MHz. On the Pi 4 it has 4.9 ms while 523 KB/s arrive
+  over Wi-Fi, with `stall` at 0.0 and `gaps` at 0.
 - A UART at 115,200 baud moves 192 bytes a frame, and Circle's TCP window is about 14,600 bytes. **Read.**
 - Circle's TCP timers run in an interrupt on core 0. A connection that core 3 closes in that moment is a risk of a crash that one
   core does not have. **Read.** 11,111 short connections in QEMU gave no crash. The Pi refused 4,723 of them, because others waited.
@@ -115,6 +116,5 @@ Done when: the Gopher browser shows a page on the Pi 4, and `MUSIC` plays with `
 ## Not known
 
 - The forum thread `cx16forum.com/forum/viewtopic.php?t=9250` refuses automated reading. Nothing here comes from it.
-- Only x16net and the setup commands of Veranda's network library are checked against the source of the fork's card. No
-  Veranda program has run with it.
+- Only x16net and the setup commands of Veranda's network library are checked against the source of the fork's card.
 - Whether 6502DOS leaves `$8000` to `$9EFF` free for `x16net.bin` is not checked.
