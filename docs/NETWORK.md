@@ -1,6 +1,6 @@
 # The X16 online
 
-This is the plan for X16 programs that use the network. Step 1 is built. It passes `tools/qemunet.py` in QEMU and has not run on a Pi. Files over the network, from the
+This is the plan for X16 programs that use the network. Step 1 is built. It passes `tools/qemunet.py` in QEMU and has not run on a Pi. Step 2 is built. The Gopher browser of x16net passes with it, and no Veranda program has run with it. Files over the network, from the
 boot menu, are PLAN phase 10a.
 
 **Read** marks a fact from source code. **Page** marks a claim from a web page. The rest is a conclusion.
@@ -14,7 +14,7 @@ boot menu, are PLAN phase 10a.
 - It is not a web browser. It has no HTTP, no TLS and no UDP. A Gopher browser comes with it as a demo. **Read.**
 - It drives the TexElec Serial & ESP32 Network Card. It writes the card's UART at `$9FE0` and sends modem commands
   such as `ATQ1D"host:port"`. The card's ESP32 does TCP/IP and DNS. **Read.**
-- It does not run on this emulator, which has no such card.
+- It needs that card. The PC build has one with `-serialcard`. The Pi has none yet.
 - Its README says that the new builds are tested in an emulator, and that a test on a real card is pending.
 
 ## The cards
@@ -67,11 +67,12 @@ The pick is A. Step 1 below is the same for A to E, and D and E can follow A.
    the core. Circle's scheduler and its network tasks run on core 3, in `host/circle/online.cpp`. Measure `cpu`, `stall`,
    `rest`, `gaps` and the temperature on a `TIMING=1` kernel while `MUSIC` plays: with the network off, on, and while
    `tools/netload.py` sends data. This is the go or no-go.
-2. **The card on the PC.** Copy `netcard.c`, with its hooks in `main.c` and `memory.c`, behind an option that is off
-   by default. Write the socket functions for the PC, TCP only. Make the card accept `&M` and `&D` without a number and do
-   nothing, as a marked change. Test with the x16net Gopher browser, then with Term, Veranda Gopher, Veranda Chat and
+2. **The card on the PC.** `core/netcard.c` is the fork's file, with one marked change: the card accepts `&M` and `&D` without a
+   number and does nothing. Its hooks are in `main.c` and `memory.c`. `-serialcard` puts the card at `$9FE0`, and it is off without that
+   option. `host/sdl/net_socket.c` has the socket functions for the PC, for TCP over IPv4 only. Test with the x16net Gopher browser, then with Term, Veranda Gopher, Veranda Chat and
    Veranda FTP.
-3. **The card on the Pi.** Write the same functions over Circle's `CSocket`. The card runs on core 0 and the sockets on
+3. **The card on the Pi.** Write the same functions over Circle's `CSocket`, in `host/circle/net_socket.cpp`, whose functions
+   fail so far. A release with them needs the fork's notice in its folder `licenses`. The card runs on core 0 and the sockets on
    core 3, so a ring buffer in each direction goes between them. Each `Connect` runs in a Circle task of
    its own, because it waits. Test in QEMU with a kernel as
    `tools/qemunet.py build` makes it, then on the Pi 4 over Wi-Fi.
@@ -103,7 +104,8 @@ Done when: the Gopher browser shows a page on the Pi 4, and `MUSIC` plays with `
 
 ## Safety
 
-- The network is off without `network=on`.
+- On the Pi, the network is off without `network=on`. On the PC, the card is there only with `-serialcard`.
+- The card takes no calls from outside: `net_socket_open` refuses `NET_LISTEN`, so `ATA` with a port gets `ERROR`.
 - The Wi-Fi password stays in `wpa_supplicant.conf` on the Pi's card. The X16 sees only its own card image, so no X16
   program can read it. The modem's Wi-Fi commands change nothing.
 - Any X16 program can then reach any address that the Pi can reach, the home network too.

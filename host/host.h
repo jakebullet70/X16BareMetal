@@ -1,6 +1,8 @@
 // The calls the core makes into the host. host/sdl/ implements them on the PC, host/circle/ on the
 // Pi. No core file calls SDL or Circle; each goes through these calls.
 //
+// The network card, core/netcard.c, has its own calls, in core/net_socket.h. A host implements both headers.
+//
 // The names start with host_. audio.c defines a global host_sample_rate, so a new call here must
 // not take that name.
 

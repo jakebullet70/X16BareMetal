@@ -43,7 +43,7 @@ CXXFLAGS := -std=c++17 $(OPT) $(WARN) $(DEFINES) $(INCLUDES) $(SDL_CFLAGS) -MMD 
 
 # -Wl,--subsystem,console comes after SDL_LIBS, which holds -mwindows.
 LDFLAGS := $(OPT) -static-libstdc++ -static-libgcc
-LDLIBS := $(SDL_LIBS) -Wl,--subsystem,console
+LDLIBS := $(SDL_LIBS) -lws2_32 -Wl,--subsystem,console
 
 .PHONY: all clean
 

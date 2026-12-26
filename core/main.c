@@ -46,6 +46,7 @@
 #include "midi.h"
 #include "git_rev.h"
 #include "host.h" // X16BM
+#include "netcard.h" // X16BM
 
 #ifdef __EMSCRIPTEN__
 #include <emscripten.h>
@@ -342,6 +343,7 @@ machine_reset()
 	mouse_state_init();
 	reset6502(regs.is65c816);
 	midi_serial_init();
+	netcard_reset(); // X16BM
 }
 
 void
@@ -539,6 +541,8 @@ usage()
 	printf("\tSuppress warning emitted when encountering a Rockwell extension on the 65C02\n");
 	printf("-longpwron\n");
 	printf("\tSimulate a long press of the power button at system power-on.\n");
+	printf("-serialcard [<address>]\n"); // X16BM
+	printf("\tInstall a serial and network card at the specified address, or at $9FE0 by default.\n"); // X16BM
 	printf("-midicard [<address>]\n");
 	printf("\tInstall a serial MIDI card at the specified address, or at $9F60 by default.\n");
 	printf("\tThe -sf2 option must be specified along with this option.\n");
@@ -615,6 +619,7 @@ main(int argc, char **argv)
 	bool zeroram = false;
 	bool audio_buffers_set = false;
 	bool hostfs_set = false;
+	uint16_t serialcard_address = 0; // X16BM: 0 is no card.
 
 	const char *audio_dev_name = NULL;
 
@@ -684,6 +689,16 @@ main(int argc, char **argv)
 			prg_path = argv[0];
 			argc--;
 			argv++;
+		} else if (!strcmp(argv[0], "-serialcard")) { // X16BM
+			argc--;
+			argv++;
+			serialcard_address = 0x9fe0;
+			if (argc && argv[0][0] != '-') {
+				serialcard_address = 0x9f00 | ((uint16_t)strtol(argv[0], NULL, 16) & 0xff);
+				serialcard_address &= 0xfff0;
+				argc--;
+				argv++;
+			}
 		} else if (!strcmp(argv[0], "-midicard")) {
 #ifndef HAS_FLUIDSYNTH
 			no_fluidsynth_warning();
@@ -1203,6 +1218,10 @@ main(int argc, char **argv)
 		has_midi_card = false;
 	}
 
+	if (serialcard_address && !netcard_enable(serialcard_address)) { // X16BM
+		fprintf(stderr, "Warning: No serial and network card. Its address must be in the range of 9F60-9FF0, without 9FB0.\n");
+	}
+
 	if (cartridge_path) {
 		if (!cartridge_load(cartridge_path, !zeroram)) {
 			printf("Cannot open %s!\n", cartridge_path);
@@ -1284,6 +1303,7 @@ main(int argc, char **argv)
 }
 
 void main_shutdown() {
+	netcard_close(); // X16BM
 	if (!headless){
 		wav_recorder_shutdown();
 		audio_close();
@@ -1721,6 +1741,9 @@ emulator_loop(void *param)
 		}
 
 		midi_serial_step(clocks);
+		if (netcard_enabled) { // X16BM
+			netcard_step(MHZ, clocks);
+		}
 
 		if (!headless && new_frame) {
 			if (nvram_dirty && nvram_path) {
@@ -1750,7 +1773,7 @@ emulator_loop(void *param)
 			audio_render();
 		}
 
-		if (video_get_irq_out() || via1_irq() || (has_via2 && via2_irq()) || (ym2151_irq_support && YM_irq()) || (has_midi_card && midi_serial_irq())) {
+		if (video_get_irq_out() || via1_irq() || (has_via2 && via2_irq()) || (ym2151_irq_support && YM_irq()) || (has_midi_card && midi_serial_irq()) || (netcard_enabled && netcard_irq())) { // X16BM: the network card.
 //			printf("IRQ!\n");
 			irq6502();
 		}

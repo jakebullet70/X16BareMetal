@@ -378,7 +378,7 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
   `video.c` includes `math.h`, `stdlib.h` and `string.h` itself. `sdcard.c` uses `int64_t` for
   `Sint64`.
 - The source files in `core/` are `audio.c`, `files.c`, `i2c.c`, `iso_8859_15.c`, `joystick.c`,
-  `keyboard.c`, `main.c`, `memory.c`, `rtc.c`, `sdcard.c`, `smc.c`, `timing.c`, `vera_pcm.c`,
+  `keyboard.c`, `main.c`, `memory.c`, `netcard.c`, `rtc.c`, `sdcard.c`, `smc.c`, `timing.c`, `vera_pcm.c`,
   `vera_psg.c`, `vera_spi.c`, `via.c`, `video.c` and `ymglue.cpp`.
 - These source files are left out: `cartridge.c`, `debugger.c`, `disasm.c`, `icon.c`, `ieee.c`,
   `javascript_interface.c`, `makecart.c`, `makecart_javascript_interface.c`, `midi.c`,
@@ -624,6 +624,8 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
 | The same ten builds, R with one ROM | As for step 7 | 62.4 s for all |
 | The same ten builds, `drop.cpp`, with two agents at work beside them | As for step 7 | 49.3 s to 65.1 s for all |
 | Kernels of the branch `network`, clean, side by side: Pi 4, Pi 4 `TIMING=1`, Pi 3B and QEMU `TIMING=1`, the first in a new folder | All four at once, each with `make -j4` | 37.8 s for all |
+| `build/x16bm.exe`, and the kernels Pi 4 `TIMING=1` and Pi 3B, side by side, `netcard.c`, all in new folders | `make -j6` for the PC and `make -j5` for each kernel | 24.7 s for all |
+| The same three, `netcard.c` only | The same | 11.1 s for all |
 | The same four, `video.cpp` only | The same, without `make clean` | 5.8 s for all |
 | The kernel for the network test in QEMU | `python tools/qemunet.py build` | 11.3 s the first time, 1.7 s after |
 | The network test in QEMU, its three runs side by side | `python tools/qemunet.py test` | 53.7 s |
@@ -742,6 +744,26 @@ builds. Both ROMs are in scope.
 The user has no serial adapter.
 
 ## Resume here
+
+Step 2 of `docs/NETWORK.md`, the network card on the PC, is built on the branch `network`, in the folder
+`C:\dev\X16BareMetal-network`. The Gopher browser of x16net passes with it. No Veranda program has run with it. Its commit is not pushed.
+
+- `-serialcard` puts a TexElec Serial & ESP32 card at `$9FE0` in `build/x16bm.exe`. `-serialcard 9F60` puts it at another address.
+- `core/netcard.c`, `core/netcard.h` and `core/net_socket.h` are from commit `11da01f` of the fork `github.com/oodler577/x16-emulator`,
+  branch `serial-network`. `netcard.c` has one marked change, which accepts `AT&M` and `AT&D`. The other two have none.
+- `host/sdl/net_socket.c` opens TCP connections over IPv4, with a thread for each socket. TLS, SSH, UDP, `AT&G` downloads, `ATA`
+  and the card's RS-232 port are left out. The card answers `ERROR` to those commands.
+- `host/circle/net_socket.cpp` holds the same functions for the Pi, and each fails. Step 3 writes them. No setting of the Pi asks for the card.
+- The kernels grow by 32,592 (Pi 4, `TIMING=1`) and 30,544 (Pi 3B) bytes. The larger `_end` is `0x428F38`. They are in `build/card-pi4-timing` and
+  `build/card-pi3`. `build/circle-timing/kernel8-rpi4.img` stays the kernel of step 1, for its test on the Pi 4.
+- `build/NET.IMG` is a card of 64 MB with the Gopher browser of x16net as `AUTOBOOT.X16` and `GOPHER.PRG`, and with `X16NET.BIN`:
+  `tools/mksd.py build/net-card build/NET.IMG --clusters 127006`. `build/VERANDA.IMG` is a copy of the main folder's.
+- The test, in the branch's folder: `BM.BAT -rom C:\8bitProgramming\x16emu\rom.bin -sdcard build\NET.IMG -serialcard`. The browser starts by itself.
+  Enter twice opens `gopher.floodgap.com`. When BASIC shows, `LOAD"GOPHER.PRG"`, then `RUN`. The menu, a text document and B for back
+  work, each over its own connection. With `-log s`, the mean load is 43% of a frame, and no frame is late once the browser connects.
+- The test with Veranda: `BM.BAT -rom C:\8bitProgramming\x16emu\rom.bin -sdcard build\VERANDA.IMG -serialcard -capture`. In BASIC, `DOS"CD:VERANDA"`, then
+  `BOOT`. Term is in `/VERANDA/APPS/Internet`: `ATI` shows the modem's name, then Connect. Then Veranda Gopher, Veranda Chat and Veranda FTP.
+- To do: the test with Veranda, the speed on the PC during a long transfer, and step 3 once step 1 passes on the Pi 4.
 
 Step 1 of `docs/NETWORK.md` is built on the branch `network`, in the folder `C:\dev\X16BareMetal-network`. It passes
 `tools/qemunet.py` in QEMU and has not run on a Pi. The branch is on GitHub and not merged into `main`. `network=on` in `x16bm.txt` starts the Wi-Fi, or the Ethernet port, before the X16. Circle's scheduler and
@@ -1200,7 +1222,7 @@ messages, for 8 runs of random VERA writes, `SPRITES`, `MUSIC`, raster effects a
 desktop shows, the mouse works, and the line above the frame has no percentage once the desktop is up. While Veranda
 starts it shows about 89%, and the sound stutters. The image's files match the release's
 zips, read back with `mksd.py`'s reader and with 7-Zip. Veranda needs a mouse. Its network programs need the TexElec
-card of `docs/NETWORK.md`, which the core does not have. The tests still to do:
+card of `docs/NETWORK.md`, which the PC build has with `-serialcard`. The tests still to do:
 
 - On the PC, `BM.BAT -rom build\rom\X16.ROM -sdcard build\VERANDA.IMG -capture`. In BASIC, `DOS"CD:VERANDA"`, then
   `BOOT`. The mouse and a program from `/VERANDA/APPS` work. Veranda > Shut down... ends it.
