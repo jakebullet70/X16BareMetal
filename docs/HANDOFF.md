@@ -746,7 +746,7 @@ The user has no serial adapter.
 ## Resume here
 
 Step 2 of `docs/NETWORK.md`, the network card on the PC, is built on the branch `network`, in the folder
-`C:\dev\X16BareMetal-network`. The Gopher browser of x16net passes with it. No Veranda program has run with it. Its commit is not pushed.
+`C:\dev\X16BareMetal-network`. The Gopher browser of x16net passes with it. No Veranda program has run with it.
 
 - `-serialcard` puts a TexElec Serial & ESP32 card at `$9FE0` in `build/x16bm.exe`. `-serialcard 9F60` puts it at another address.
 - `core/netcard.c`, `core/netcard.h` and `core/net_socket.h` are from commit `11da01f` of the fork `github.com/oodler577/x16-emulator`,
