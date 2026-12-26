@@ -743,11 +743,11 @@ for another ROM. `CKernel::Run` gives the name to `TitleRom` in `host/circle/log
   the 32 GB card got both over Wi-Fi on 2026-12-26, in 53.6 s.
 - `build/card-dos-2026-12-26c` has the 64 MB card with `HELPUXC` and the same ROM. It runs in x16emu R49. The 32 GB
   card got the image over Wi-Fi on 2026-12-26, in 53.8 s. The image from before, of the TED change, is `6502DOS.IMG.bak` there.
-  Not yet reported: the start with it.
+  The start, the title line, `HELPUXC`, `TED`, and TED from XT and XBASE pass on the Pi 4, by the user's report.
 - The Pi 4 runs 6502DOS 0.1.4 Beta 4: `VERSION`, `XBASE`, `SHUTDOWN` and `RESTART` pass, by the user's report.
 - The 32 GB card got `6502DOS.IMG` of 64 MB in 62.5 s, `x16bm.txt` and the Pi 4 kernel over Wi-Fi on 2026-12-26. They are in
   `build/card-dos-2026-12-26` and `build/circle`. Its `x16bm.txt` is `build/card-speed8/x16bm.txt` with the new name. `SD.IMG` on it is
-  the one of 0.1.4 Beta 4, and `SD.IMG.bak` is the user's from before. No setting names them. Not yet reported: the start with these files.
+  the one of 0.1.4 Beta 4, and `SD.IMG.bak` is the user's from before. No setting names them.
 - The images are 1,446,320 (Pi 4), 1,448,912 (Pi 4, `TIMING=1`), 1,416,512 (Pi 3B) and 955,520 (QEMU) bytes. The builds with `NOYM=1`
   and `DRAW=0` are not made again. The Pi 4 and QEMU builds took 18.4 s and 8.4 s, one after the other, and the `TIMING=1`, Pi 3B
   and PC builds 11.1 s, 12.4 s and 20.1 s side by side.
