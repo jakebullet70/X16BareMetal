@@ -9,8 +9,9 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
 - The folder is a git repo. `git log` gives the last commit. `.gitignore` names `upstream/` and `build/`.
 - `upstream/Maverick-Shark_bmc64` is a shallow clone, read for PLAN section 7. It is 151 MB,
   checked out at branch `3.6`, commit `9820e93`.
-- `payload/` holds 6502DOS 0.1.4 Beta 4: `6502DOS.ROM`, `6502DOS.IMG`, `LICENSE` and `NOTICE`. `6502DOS.IMG` is newer than the
-  release zip: `EDIT.COM` and `FONTEDIT.COM` are in `C:\source\xcbasic`, not in `C:\sys`.
+- `payload/` holds 6502DOS 0.1.4 Beta 4: `6502DOS.ROM`, `6502DOS.IMG`, `LICENSE` and `NOTICE`. The ROM and
+  `6502DOS.IMG` are newer than the release zip: `EDIT.COM` and `FONTEDIT.COM` are in `C:\source\xcbasic`, not in `C:\sys`, and XT
+  and XBASE run `TED.COM`.
 - `CARD.BAT` makes or updates the Pi's SD card with `tools/mkcard.py`: `CARD M:` for the Pi 4,
   `CARD M: -pi3` for the Pi 3B. `-timing` adds the `TIMING=1` kernel and boots it. It takes a
   removable FAT32 drive or a folder. It never writes a `6502DOS.IMG` that is on the card, and it reads
@@ -738,6 +739,8 @@ for another ROM. `CKernel::Run` gives the name to `TitleRom` in `host/circle/log
 - In QEMU, a card with an old `SD.IMG` beside the new image and `card=6502DOS.IMG` starts 6502DOS on `6502DOS.IMG`. With
   `-append "width=800 height=600"` the line shows, right for both ROMs.
 - `EDIT.COM` and `FONTEDIT.COM` run in x16emu R49 from their folders in `C:\source\xcbasic`.
+- `build/card-dos-2026-12-26b` has the ROM and the 64 MB card of the TED change. The two go together. They start in QEMU, and
+  the 32 GB card got both over Wi-Fi on 2026-12-26, in 53.6 s. The card image from before is `6502DOS.IMG.bak` there.
 - The Pi 4 runs 6502DOS 0.1.4 Beta 4: `VERSION`, `XBASE`, `SHUTDOWN` and `RESTART` pass, by the user's report.
 - The 32 GB card got `6502DOS.IMG` of 64 MB in 62.5 s, `x16bm.txt` and the Pi 4 kernel over Wi-Fi on 2026-12-26. They are in
   `build/card-dos-2026-12-26` and `build/circle`. Its `x16bm.txt` is `build/card-speed8/x16bm.txt` with the new name. `SD.IMG` on it is
