@@ -9,9 +9,8 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
 - The folder is a git repo. `git log` gives the last commit. `.gitignore` names `upstream/` and `build/`.
 - `upstream/Maverick-Shark_bmc64` is a shallow clone, read for PLAN section 7. It is 151 MB,
   checked out at branch `3.6`, commit `9820e93`.
-- `payload/` holds 6502DOS 0.1.4 Beta 4: `6502DOS.ROM`, `6502DOS.IMG`, `LICENSE` and `NOTICE`. The ROM and
-  `6502DOS.IMG` are newer than the release zip: `EDIT.COM` and `FONTEDIT.COM` are in `C:\source\xcbasic`, not in `C:\sys`, XT
-  and XBASE run `TED.COM`, and `HELPUXC` prints the UXCBASIC help.
+- `payload/` holds 6502DOS 0.1.5 Beta 5: `6502DOS.ROM`, `6502DOS.IMG`, `LICENSE` and `NOTICE`, from its release zip
+  `6502DOS-0.1.5-beta5-win.zip`. The ROM and `6502DOS.IMG` go together. The Pi's card has the files from before.
 - `CARD.BAT` makes or updates the Pi's SD card with `tools/mkcard.py`: `CARD M:` for the Pi 4,
   `CARD M: -pi3` for the Pi 3B. `-timing` adds the `TIMING=1` kernel and boots it. It takes a
   removable FAT32 drive or a folder. It never writes a `6502DOS.IMG` that is on the card, and it reads

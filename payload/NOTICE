@@ -10,6 +10,8 @@ Third-party code in the ROM, from x16-rom, github.com/X16Community/x16-rom, unde
   Copyright (c) 2024 Tom Wilson.
 - src/asm/i2c.s, the I2C bus, from kernal/drivers/x16/i2c.s.
   Copyright (c) 2015, Dieter Hauer. (C)2015-2022 Dieter Hauer, Michael Steil, Joe Burks.
+- src/asm/joy.s, the game pads, after kernal/drivers/x16/joystick.s.
+  (C)2019 Michael Steil.
 - src/asm/sdcard.s, the SD card over SPI, from fat32/sdcard.s.
   Copyright (C) 2020 Frank van den Hoef. Copyright 2020 Frank van den Hoef, Michael Steil.
 - src/asm/fat32.s, fat32_match.s, fat32_lib.inc and fat32_regs.inc, the FAT32 library, from
