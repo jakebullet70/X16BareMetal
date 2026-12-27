@@ -1,0 +1,101 @@
+'=============================================================================================
+' -- PADTEST
+' -- shows the buttons of game pads 1 to 4 on 6502DOS 0.1.5 and later, as VERA.JOY reads them:
+' --     white        not pressed yet
+' --     reversed     held down now
+' --     green        has worked
+' -- The number beside a pad is JOY's value. A line tells when all 12 buttons have worked.
+' -- "No pad" shows for a port with no pad. A pad may be plugged in while the program runs.
+' -- Esc ends the program. Exit code 0.
+' --
+' -- From a prompt:
+' --     PADTEST
+'=============================================================================================
+#INCLUDE "DOS.UXI"
+#INCLUDE "KEYS.UXI"
+#INCLUDE "VERA.UXI"
+
+CONST PADS AS UBYTE = 4
+CONST FIRST_ROW AS UBYTE = 3, PAD_ROWS AS UBYTE = 6
+CONST ALL_BUTTONS AS UWORD = $F0FF
+' Colors: the background * 16 + the character.
+CONST WHITE AS UBYTE = $01, GREEN AS UBYTE = $0D, GRAY AS UBYTE = $0F, HELD_COLOR AS UBYTE = $D0
+
+DIM PAD AS UBYTE, TOP AS UBYTE
+DIM HELD AS UWORD, FAULT AS UBYTE
+' By pad number. Element 0 is not used.
+DIM WORKED(PADS + 1) AS UWORD, LAST_HELD(PADS + 1) AS UWORD, LAST_FAULT(PADS + 1) AS UBYTE
+DIM TICK AS UWORD, LAST_TICK AS UWORD
+
+' Writes the name of the button BIT in the block of PAD, in the color of its state.
+SUB BUTTON(ROW AS UBYTE, COLUMN AS UBYTE, NAME$ AS CONST, BIT AS UWORD)
+  DIM SHADE AS UBYTE
+  SHADE = WHITE
+  IF WORKED(PAD) AND BIT THEN SHADE = GREEN
+  IF HELD AND BIT THEN SHADE = HELD_COLOR
+  VERA.PRINTAT(TOP + ROW, COLUMN, NAME$, SHADE)
+END SUB
+
+' Writes HELD as $ and four hexadecimal digits beside the name of PAD.
+SUB SHOW_VALUE()
+  DIM REST AS UWORD, DIGIT AS UBYTE, COLUMN AS UBYTE
+  VERA.PRINTAT(TOP, 9, "$     ", WHITE)
+  REST = HELD
+  FOR COLUMN = 13 TO 10 STEP -1
+    DIGIT = REST AND 15
+    REST = REST / 16
+    IF DIGIT > 9 THEN DIGIT = DIGIT + 7         ' from "9" to "A"
+    VERA.PUT_CELL(TOP, COLUMN, DIGIT + 48, WHITE)
+  NEXT
+END SUB
+
+' Draws the block of PAD from HELD and FAULT.
+SUB SHOW_PAD()
+  VERA.PRINTAT(TOP, 1, "PAD", WHITE)
+  VERA.PUT_CELL(TOP, 5, PAD + 48, WHITE)
+  IF FAULT THEN
+    VERA.PRINTAT(TOP, 9, "No pad", GRAY)
+  ELSE
+    SHOW_VALUE()
+  ENDIF
+  BUTTON(1, 7, "L", VERA.JOY_L)
+  BUTTON(1, 33, "R", VERA.JOY_R)
+  BUTTON(2, 6, "UP", VERA.JOY_UP)
+  BUTTON(2, 33, "X", VERA.JOY_X)
+  BUTTON(3, 2, "LEFT", VERA.JOY_LEFT)
+  BUTTON(3, 9, "RIGHT", VERA.JOY_RIGHT)
+  BUTTON(3, 16, "SELECT", VERA.JOY_SELECT)
+  BUTTON(3, 23, "START", VERA.JOY_START)
+  BUTTON(3, 31, "Y", VERA.JOY_Y)
+  BUTTON(3, 35, "A", VERA.JOY_A)
+  BUTTON(4, 5, "DOWN", VERA.JOY_DOWN)
+  BUTTON(4, 33, "B", VERA.JOY_B)
+  IF WORKED(PAD) = ALL_BUTTONS THEN VERA.PRINTAT(TOP, 23, "ALL 12 WORK", GREEN)
+END SUB
+
+VERA.SCREEN(0)
+VERA.PRINTAT(0, 1, "PADTEST: press each button of each pad. Esc ends.", WHITE)
+VERA.PRINTAT(1, 1, "A button is reversed while it is held, and green once it has worked.", WHITE)
+FOR PAD = 1 TO PADS
+  LAST_FAULT(PAD) = 255                         ' no value of FAULT, so the first pass draws each pad
+NEXT PAD
+
+' A pass a frame: read each pad, and draw the ones that changed.
+DO
+  DO
+    TICK = DOS.TICKS()
+  LOOP UNTIL TICK <> LAST_TICK
+  LAST_TICK = TICK
+  FOR PAD = 1 TO PADS
+    HELD = VERA.JOY(PAD)
+    FAULT = VERA.ERROR
+    IF HELD <> LAST_HELD(PAD) OR FAULT <> LAST_FAULT(PAD) THEN
+      LAST_HELD(PAD) = HELD
+      LAST_FAULT(PAD) = FAULT
+      WORKED(PAD) = WORKED(PAD) OR HELD
+      TOP = FIRST_ROW + (PAD - 1) * PAD_ROWS
+      SHOW_PAD()
+    ENDIF
+  NEXT PAD
+LOOP UNTIL KEYS.GETEXTKEY() = KEYS.ESC
+VERA.SCREEN(0)

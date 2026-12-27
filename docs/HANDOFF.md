@@ -1542,6 +1542,17 @@ for X and Y. When the D-pad does nothing on the Pi, look at the descriptor first
 - On the Pi 4, in the X16's BASIC, `GAMEPAD.PRG` from the X16's card. Each button lights its own label in the
   PORT 1 block, up to "ALL 12 WORK". Unplugged, the block shows "NO PAD". Plugged in again, the pad works.
 
+`samples/PADTEST.UXB` tests the pads in 6502DOS 0.1.5 and later, with `VERA.JOY`. It shows pads 1 to 4, each with the value of `JOY`,
+in the colors of `GAMEPAD.BAS`. Esc ends it. The Pi has ports 1 and 2, so pads 3 and 4 show "No pad" there.
+
+- It is UXCBASIC, so `tools/mkbas.py` leaves it out, and it is not in `payload/6502DOS.IMG`. This makes `PADTEST.PRG`, which is
+  `PADTEST.COM` under its other name:
+  `python C:\dev\6502DOS\UXCBASIC\pyuxc\pyuxc.py -I C:\dev\6502DOS\lib -o build\samples samples\PADTEST.UXB`
+- `build/samples/PADTEST.COM` is made, 2,307 bytes. `sd-tools\sdtools.py` with `-files` puts it on a card, or the drop folder
+  `6502DOS` of the Pi.
+- It passes on the PC with pads made up in a build of the core: held, released, unplugged, plugged in again, an NES pad, and all 12
+  buttons on pads 1 and 4. It is not yet run on the Pi or with a real pad.
+
 `CARD.BAT` keeps the card's own screen mode. On scratch folders the user's `config.txt` stays as it is byte for
 byte, and `-timing` changes only its `kernel=` line. Without both mode lines the card gets the project's
 mode. The script is not yet run on the 32 GB SD card since. The test: `CARD M:` prints "kept the screen mode in
