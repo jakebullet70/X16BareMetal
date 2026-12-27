@@ -642,7 +642,7 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
 | `X16.IMG` copied to the 8 GB card and read back | A Python copy in 4 MB pieces | 27.7 s and 16.6 s |
 | An X16 card with Veranda, 4,766 files, with a download of 2.5 MB | `tools/mkx16card.py IMAGE -xfmgr ZIP -zip ZIP`, answer y | 43.3 s |
 | `sd-tools`, all 22 tests, some side by side | `python -B sd-tools/tests.py` | 48.3 s to 51.1 s, and 52.1 s with `-exe`, or 72.3 s with an agent at work beside it |
-| `sd-tools`, `SDTOOLS.EXE` and the zip | `python -B sd-tools/mkzip.py 0.1.0-beta2` | 17.9 s to 21.4 s, 28.7 s to 34.7 s the first time after a start of the PC, and 3.4 s when only the texts change |
+| `sd-tools`, `SDTOOLS.EXE` and the zip | `python -B sd-tools/mkzip.py 0.1.0-beta2` | 17.9 s to 21.4 s, 28.7 s to 34.7 s the first time after a start of the PC, 53.4 s with four emulators beside it, and 3.4 s when only the texts change |
 | `sd-tools`, a 512 MB card with everything, 5,125 files, with 4.2 MB of downloads | `sdtools.py FULL.IMG -card -veranda -xfmgr -gpc -tests` | 8.9 s |
 
 ## Open questions and to-do
@@ -783,8 +783,8 @@ Step 3 of `docs/NETWORK.md`, the network card on the Pi, is built. It passes its
 - Veranda's Gopher, Chat and FTP work there too, and `gaps` is still 1 after them.
 - Not tested: a dial that the server refuses or does not answer, the time and the readings of a download on the Pi, a Pi 3B, and the
   Pi's Ethernet port.
-- `tools/mkrelease.py` puts the fork's notice in the release zip, `licenses/netcard.txt`, from `release/netcard.txt`. No zip with it is
-  made yet.
+- `tools/mkrelease.py` puts the fork's notice in the release zip, `licenses/netcard.txt`, from `release/netcard.txt`.
+  `build/release/X16BareMetal-0.1.0-beta2-pi4.zip`, 2,627,225 bytes and 25 files, has it. It is made at commit `5689501` and not published.
 
 Step 2 of `docs/NETWORK.md`, the network card on the PC, is built. The Gopher browser of x16net passes with it, and so do Veranda's
 Term, Gopher, Chat and FTP.
@@ -908,16 +908,18 @@ that arrive over the network do too.
   give 64 MB with every file the same, on the PC. `INSTALL.TXT` names sd-tools on the releases page, so the two go up together.
 
 `sd-tools` is built up to step 6 of `docs/SDTOOLS.md`: the image part, the downloads, the switches, the window, `SDTOOLS.EXE`
-with its zip, and the texts. All 22 tests of `sd-tools/tests.py` pass with the script at commit `37c7f93`. With the exe from the
-unpacked zip they pass at commit `7df4b4a` and are not run since. No test covers a Stop while GitHub does not answer.
+with its zip, and the texts. All 22 tests of `sd-tools/tests.py` pass with the exe from the
+unpacked zip below. No test there covers a Stop while GitHub does not answer. By a check of its own, with a server on the PC in
+GitHub's place, the window stops after 0.08 s when the server never answers, and after 0.13 s when a download stands still.
 
 - Commit `ab18c4b` has four changes, and the user has not tried them yet. The list shows "Starting..." after a click on "Make the
   image". Veranda, XFMGR2 and GPC say "A download of" before their size, as the standard card does. Stop does not wait for GitHub:
   `Site.pieces` in `sd-tools/sources.py` reads the network in a thread of its own. When GitHub answers with an error and an
   earlier download is used, the list says "GitHub answers 504" with the error's number.
-- The zip is `build/release/sd-tools-0.1.0-beta2.zip`, 12,482,217 bytes, made from the files of that commit. It is not published.
+- The zip is `build/release/sd-tools-0.1.0-beta2.zip`, 12,542,369 bytes, made at commit `5689501`. It is not published.
   `sd-tools/mkzip.py` makes it, and `SDTOOLS.TXT` names the tag `v0.1.0-beta2`, which does not exist yet.
-- `build/sdtools-try/SDTOOLS.EXE` is that zip, unpacked, with the downloads in place.
+- `build/sdtools-beta2/SDTOOLS.EXE` is that zip, unpacked, with the downloads in place except Veranda's. `build/sdtools-try` is an older
+  one, which still uses the name `SD.IMG`.
 - The pictures of XFMGR2 and Veranda in `build/sdpics/` are looked at: XFMGR2 shows its two panes, and Veranda its desktop.
 - **Trap.** PyInstaller can miss a change to a `.py` file that is saved while it runs. The next build then takes 3 s and the exe has
   the old code. Delete `build/sd-tools/work` and build again.
@@ -925,7 +927,8 @@ unpacked zip they pass at commit `7df4b4a` and are not run since. No test covers
   earlier download was used.
 - To do, step 4: the user tries the window with the four changes, and starts Veranda from the image. Step 6: the user reads
   `sd-tools/SDTOOLS.TXT` and the parts on Veranda and on own programs in `release/INSTALL.TXT`.
-- To do, step 7: an image for the X16's ROM and one for 6502DOS on the Pi 4.
+- To do, step 7: an image for the X16's ROM and one for 6502DOS on the Pi 4. `build/card-beta2-test` has both, made by the exe:
+  `SDTX16.IMG` with Veranda, XFMGR2, GPC and the test programs, and `SDTDOS.IMG`. Its `x16bm.txt` is the user's own with these two names.
 - `SDTOOLS.TXT` has a part "On a Mac or Linux". The zip holds the five `.py` files, which are the program's whole source. On Ubuntu
   26.04 with Python 3.14, from the unpacked zip, the switches make an image for each ROM, and both work in x16emu. The window opens
   there with python3-tk 8.6. Nothing is tested on a Mac. The image picker shows `*.img` and `*.IMG`, because Linux keeps them apart.
