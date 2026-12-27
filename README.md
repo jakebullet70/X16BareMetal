@@ -14,7 +14,7 @@ This is an independent project. It is not an official Commander X16 or X16 Commu
 
 ## Status
 
-The first beta, 0.1.0 Beta 1, is for the Raspberry Pi 4. "Install" says how to put it on a card.
+The current beta, 0.1.0 Beta 2, is for the Raspberry Pi 4. "Install" says how to put it on a card.
 
 | Board | State |
 |---|---|
@@ -32,6 +32,7 @@ What works on the Pi 4:
 - The X16's NVRAM and clock, kept on the Pi's card. The Pi has no clock battery, so the clock stops while the
   Pi is off.
 - A boot menu that picks the ROM
+- Your own files on the X16's card, from a folder on the Pi's card
 - New files for the Pi's card over Wi-Fi
 - A network card for X16 programs, over the Pi's Wi-Fi
 
@@ -45,7 +46,7 @@ MIDI and the serial port.
 
 You need a Raspberry Pi 4, an SD card, a USB keyboard and an HDMI screen that takes 1920 x 1080 at 60 Hz.
 
-1. Download `X16BareMetal-0.1.0-beta1-pi4.zip` from the
+1. Download `X16BareMetal-0.1.0-beta2-pi4.zip` from the
    [releases page](https://github.com/jakebullet70/X16BareMetal/releases).
 2. Format the SD card as FAT32. **This erases everything on the card.** The
    [Raspberry Pi Imager](https://www.raspberrypi.com/software/) does this for a card of any size: pick "Erase" as
@@ -73,6 +74,9 @@ files of 6502DOS. `card.X16.ROM=` in "Settings" gives the stock ROM a card of it
 Copy only `kernel8-rpi4.img` and `6502DOS.ROM` from the new zip to the card. A new `6502DOS.IMG` would replace the X16's
 card and every file you saved on it. A new `x16bm.txt` would replace your settings.
 
+From 0.1.0 Beta 1, copy every file of the zip, and then put your settings back into `x16bm.txt`. The X16's card is now
+`6502DOS.IMG`. 7-Zip opens the old one, `SD.IMG`, on a PC, to get files that you saved.
+
 ## Keys
 
 | Key | What it does |
@@ -85,9 +89,6 @@ card and every file you saved on it. A new `x16bm.txt` would replace your settin
 
 The boot menu shows when the card has two or more `.ROM` files. With one, the Pi waits 3 seconds for R and then boots
 that ROM. Enter boots it at once.
-
-0.1.0 Beta 1 has no wait for R. There a second `.ROM` file, such as a copy of `6502DOS.ROM` with the name `RECEIVE.ROM`,
-brings the boot menu, which has R.
 
 ## The SD card
 
@@ -122,8 +123,12 @@ name in the image. A file that the Pi cannot copy stays in the folder, and the s
 
 To get files out of an image, open it with 7-Zip on a PC.
 
-0.1.0 Beta 1 does not do this. The image needs 64 MB or more, as the one in the zip has. [sd-tools](sd-tools) makes a
-smaller one bigger, with the same files. It keeps the old one as `6502DOS.IMG.bak`:
+[sd-tools](sd-tools) is a PC program that makes new images. It adds Veranda, a file manager, a BASIC compiler and the X16's
+standard card when you tick them. Its zip is on the [releases page](https://github.com/jakebullet70/X16BareMetal/releases),
+with `SDTOOLS.EXE` for Windows.
+
+For the folder, the image needs 64 MB or more, as the one in the zip has. sd-tools makes a smaller one bigger, with the same
+files. It keeps the old one as `6502DOS.IMG.bak`:
 
 ```bat
 python sd-tools\sdtools.py 6502DOS.IMG -from 6502DOS.IMG -size 64
@@ -182,8 +187,7 @@ holds your Wi-Fi password as plain text.
 
 ## The X16 on the network
 
-With `network=on`, the X16 has a TexElec Serial & ESP32 network card at `$9FE0`, and its programs can go online. 0.1.0
-Beta 1 does not have this.
+With `network=on`, the X16 has a TexElec Serial & ESP32 network card at `$9FE0`, and its programs can go online.
 
 1. Set up the Pi's Wi-Fi, as in "Files over Wi-Fi".
 2. Add the line `network=on` to `x16bm.txt`.

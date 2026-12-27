@@ -17,15 +17,15 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
   removable FAT32 drive or a folder. It never writes a `6502DOS.IMG` that is on the card, and it reads
   every file back past the cache. The card's own screen mode, `hdmi_group` and `hdmi_mode`, goes into the
   new `config.txt`. It keeps a `config.txt` that differs as `config.bak`.
-- `tools/mkrelease.py VERSION` makes the zip for the Pi 4. 0.1.0 Beta 1 is
-  `build/release/X16BareMetal-0.1.0-beta1-pi4.zip`, 2,476,858 bytes, made in 1.0 s. Its files go in the root of a FAT32 card. It holds 24 files: the Pi 4's boot files, the kernel,
+- `tools/mkrelease.py VERSION` makes the zip for the Pi 4. 0.1.0 Beta 2 is
+  `build/release/X16BareMetal-0.1.0-beta2-pi4.zip`, 2,627,225 bytes. Its files go in the root of a FAT32 card. It holds 25 files: the Pi 4's boot files, the kernel,
   `config.txt`, `x16bm.txt`, 6502DOS, `INSTALL.TXT`, `LICENSE` and the folder `licenses`. The stock ROM and the
-  Wi-Fi chip's files are not in it. The kernel is the one of commit `3faafda` that runs on the Pi 4. The script
+  Wi-Fi chip's files are not in it. The kernel is the one that runs on the Pi 4. The script
   stops when a file in `core/`, `host/` or `stub/` is newer than the kernel or not committed. `release/` holds
-  `INSTALL.TXT`, the Plan 9 notice and the notice of the X16's network card. The zip is at the tag `v0.1.0-beta1`, which is on GitHub.
-  `INSTALL.TXT` is now the text for 0.1.0 Beta 2, with how to add Veranda and how to turn on the network. It names the tag `v0.1.0-beta2`, which does not exist
-  yet, so the script stops for `0.1.0-beta1`.
-  The Beta 1 zip is on the releases page on GitHub, and its download is the same as the file here.
+  `INSTALL.TXT`, the Plan 9 notice and the notice of the X16's network card. The release is at the tag `v0.1.0-beta2`, as a
+  pre-release on GitHub, with this zip and `sd-tools-0.1.0-beta2.zip`. Beta 1 is at the tag `v0.1.0-beta1`.
+  `INSTALL.TXT` and `sd-tools/SDTOOLS.TXT` name the version and the tag, so a new version needs both changed. The two scripts stop
+  for a version that the texts do not name.
 - The 8 GB card is the beta's test card: the zip's files and the stock ROM as `X16.ROM`. Its `config.txt` holds
   `hdmi_group=2` and `hdmi_mode=35` for the user's monitor. The release's mode, 1920 by 1080, starts on the
   Pi 4 and is squeezed there. It has `build/X16.IMG`, with `card.X16.ROM=X16.IMG` in its `x16bm.txt`, so the X16 has
@@ -34,7 +34,7 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
   6502DOS, Shift+Ctrl+Escape and the sound of `/X16BM/SOUND.PRG` pass too. The beta has no test left on the Pi 4.
 - `tools/mkx16card.py` makes `build/X16.IMG`, the X16's own card. It downloads the standard card from GitHub and
   adds the nine programs of `samples/` in `/X16BM`. `-xfmgr ZIP` adds XFMGR2.
-- The project is under the GPL-3.0, in `LICENSE`. `README.md` says how to install 0.1.0 Beta 1 from the releases page on
+- The project is under the GPL-3.0, in `LICENSE`. `README.md` says how to install 0.1.0 Beta 2 from the releases page on
   GitHub.
 - `tools/mksd.py` is a copy from `C:\dev\6502DOS\tools`. It differs in one thing: `make` takes the volume's `label`,
   `6502DOS` by default. `tools/mkx16card.py` gives `X16 CARD`. `VERANDA.IMG` has the default.
@@ -758,8 +758,9 @@ The code passes `tools/qemunet.py test` and the Gopher browser in QEMU. The imag
 - On the Pi 4 over Wi-Fi, the kernel without `TIMING=1` passes with `network=on`. 6502DOS starts, `DIR` lists the files of
   `6502DOS.IMG`, and the title line says `Commander X16 - 6502DOS`. The stock ROM starts with `X16.IMG`. Veranda's Term reaches
   `telehack.com`.
-- The 32 GB card has that kernel and `build/card-net-2026-12-26/x16bm.txt`, the user's own settings with `network=on`. The kernel and
-  the settings without the network are there as `.bak`, and `NET.IMG` is there.
+- The 32 GB card has that kernel and `build/card-net-2026-12-26/x16bm.txt`, the user's own settings with `network=on`. The kernel
+  without the network is there as `.bak`, and so are the settings of the sd-tools test. `NET.IMG`, `SDTX16.IMG` and `SDTDOS.IMG`
+  are there too, and no setting names them.
 - Not tested: the merged kernel on a Pi 3B, and the merged `build/x16bm.exe`.
 
 Step 3 of `docs/NETWORK.md`, the network card on the Pi, is built. It passes its tests in QEMU and on the Pi 4 over Wi-Fi.
@@ -784,7 +785,7 @@ Step 3 of `docs/NETWORK.md`, the network card on the Pi, is built. It passes its
 - Not tested: a dial that the server refuses or does not answer, the time and the readings of a download on the Pi, a Pi 3B, and the
   Pi's Ethernet port.
 - `tools/mkrelease.py` puts the fork's notice in the release zip, `licenses/netcard.txt`, from `release/netcard.txt`.
-  `build/release/X16BareMetal-0.1.0-beta2-pi4.zip`, 2,627,225 bytes and 25 files, has it. It is made at commit `5689501` and not published.
+  `build/release/X16BareMetal-0.1.0-beta2-pi4.zip`, 2,627,225 bytes and 25 files, has it.
 
 Step 2 of `docs/NETWORK.md`, the network card on the PC, is built. The Gopher browser of x16net passes with it, and so do Veranda's
 Term, Gopher, Chat and FTP.
@@ -907,7 +908,7 @@ that arrive over the network do too.
 - Step 5: `release/INSTALL.TXT` and `README.md` tell how to use the folder and how to make an old `6502DOS.IMG` bigger. Both ways to do that
   give 64 MB with every file the same, on the PC. `INSTALL.TXT` names sd-tools on the releases page, so the two go up together.
 
-`sd-tools` is built up to step 6 of `docs/SDTOOLS.md`: the image part, the downloads, the switches, the window, `SDTOOLS.EXE`
+`sd-tools` has all seven steps of `docs/SDTOOLS.md`: the image part, the downloads, the switches, the window, `SDTOOLS.EXE`
 with its zip, and the texts. All 22 tests of `sd-tools/tests.py` pass with the exe from the
 unpacked zip below. No test there covers a Stop while GitHub does not answer. By a check of its own, with a server on the PC in
 GitHub's place, the window stops after 0.08 s when the server never answers, and after 0.13 s when a download stands still.
@@ -916,8 +917,8 @@ GitHub's place, the window stops after 0.08 s when the server never answers, and
   image". Veranda, XFMGR2 and GPC say "A download of" before their size, as the standard card does. Stop does not wait for GitHub:
   `Site.pieces` in `sd-tools/sources.py` reads the network in a thread of its own. When GitHub answers with an error and an
   earlier download is used, the list says "GitHub answers 504" with the error's number.
-- The zip is `build/release/sd-tools-0.1.0-beta2.zip`, 12,542,369 bytes, made at commit `5689501`. It is not published.
-  `sd-tools/mkzip.py` makes it, and `SDTOOLS.TXT` names the tag `v0.1.0-beta2`, which does not exist yet.
+- The zip is `build/release/sd-tools-0.1.0-beta2.zip`, 12,542,369 bytes. `sd-tools/mkzip.py` makes it. It is in the release of
+  0.1.0 Beta 2 on GitHub.
 - `build/sdtools-beta2/SDTOOLS.EXE` is that zip, unpacked, with the downloads in place except Veranda's. `build/sdtools-try` is an older
   one, which still uses the name `SD.IMG`.
 - The pictures of XFMGR2 and Veranda in `build/sdpics/` are looked at: XFMGR2 shows its two panes, and Veranda its desktop.
@@ -925,10 +926,10 @@ GitHub's place, the window stops after 0.08 s when the server never answers, and
   the old code. Delete `build/sd-tools/work` and build again.
 - In the window, the user made an image with Veranda: 156 files, 64 MB, all read back the same. GitHub did not answer, and the
   earlier download was used.
-- To do, step 4: the user tries the window with the four changes, and starts Veranda from the image. Step 6: the user reads
-  `sd-tools/SDTOOLS.TXT` and the parts on Veranda and on own programs in `release/INSTALL.TXT`.
-- To do, step 7: an image for the X16's ROM and one for 6502DOS on the Pi 4. `build/card-beta2-test` has both, made by the exe:
-  `SDTX16.IMG` with Veranda, XFMGR2, GPC and the test programs, and `SDTDOS.IMG`. Its `x16bm.txt` is the user's own with these two names.
+- To do, step 6: the user reads `sd-tools/SDTOOLS.TXT` and `release/INSTALL.TXT`.
+- Step 7 passes on the Pi 4, by the user's report. `build/card-beta2-test` has the two images, of 64 MB each, made by the exe.
+  `SDTDOS.IMG` starts 6502DOS, with `DIR` and `CHKDSK`. `SDTX16.IMG` has Veranda, XFMGR2, GPC and the test programs. Veranda shows
+  its desktop, the mouse works, and XFMGR2 shows its two panes. Each image took 138 s over Wi-Fi.
 - `SDTOOLS.TXT` has a part "On a Mac or Linux". The zip holds the five `.py` files, which are the program's whole source. On Ubuntu
   26.04 with Python 3.14, from the unpacked zip, the switches make an image for each ROM, and both work in x16emu. The window opens
   there with python3-tk 8.6. Nothing is tested on a Mac. The image picker shows `*.img` and `*.IMG`, because Linux keeps them apart.

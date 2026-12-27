@@ -1,6 +1,6 @@
 # sd-tools
 
-A part of beta 2. Steps 1 to 6 of the plan below are built. Step 7 needs the Pi.
+A part of beta 2. All seven steps of the plan below are done.
 
 `sd-tools` is a PC program that makes SD card images for the X16. The user picks what goes on the card. The image works in
 the PC's x16emu and in X16BareMetal on the Pi. It is a download of its own, beside the zip for the Pi.
@@ -159,6 +159,6 @@ Steps 1 to 6 need no Pi.
 
 ## Open
 
-- The largest image that is run on the Pi has 337 MB. Step 7 runs one of 512 MB.
+- The largest image that is run on the Pi has 337 MB. One of 512 MB is not run there.
 - An image written to a real SD card for a real X16 is not tested.
 - The scripts are not run on a Mac. On Ubuntu 26.04 the switches and the window work.
