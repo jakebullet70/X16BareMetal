@@ -10,7 +10,7 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
 - `upstream/Maverick-Shark_bmc64` is a shallow clone, read for PLAN section 7. It is 151 MB,
   checked out at branch `3.6`, commit `9820e93`.
 - `payload/` holds 6502DOS 0.1.5 Beta 5: `6502DOS.ROM`, `6502DOS.IMG`, `LICENSE` and `NOTICE`, from its release zip
-  `6502DOS-0.1.5-beta5-win.zip`. The ROM and `6502DOS.IMG` go together. The Pi's card has the files from before.
+  `6502DOS-0.1.5-beta5-win.zip`. The ROM and `6502DOS.IMG` go together.
 - `CARD.BAT` makes or updates the Pi's SD card with `tools/mkcard.py`: `CARD M:` for the Pi 4,
   `CARD M: -pi3` for the Pi 3B. `-timing` adds the `TIMING=1` kernel and boots it. It takes a
   removable FAT32 drive or a folder. It never writes a `6502DOS.IMG` that is on the card, and it reads
@@ -868,7 +868,10 @@ for another ROM. `CKernel::Run` gives the name to `TitleRom` in `host/circle/log
 - `build/card-dos-2026-12-26c` has the 64 MB card with `HELPUXC` and the same ROM. It runs in x16emu R49. The 32 GB
   card got the image over Wi-Fi on 2026-12-26, in 53.8 s. The image from before, of the TED change, is `6502DOS.IMG.bak` there.
   The start, the title line, `HELPUXC`, `TED`, and TED from XT and XBASE pass on the Pi 4, by the user's report.
-- The Pi 4 runs 6502DOS 0.1.4 Beta 4: `VERSION`, `XBASE`, `SHUTDOWN` and `RESTART` pass, by the user's report.
+- `build/card-dos-0.1.5` has 6502DOS 0.1.5 Beta 5: the ROM and a 64 MB card, which is `payload/6502DOS.IMG` with `PADTEST.COM` in
+  the root. The 32 GB card got both over Wi-Fi on 2026-12-29, the image in 105.5 s. The files from before are there with `.bak`.
+  On the Pi 4 `PADTEST` works with the USB joystick of THEC64 Mini, by the user's report. No SNES pad was tried.
+- The Pi 4 ran 6502DOS 0.1.4 Beta 4: `VERSION`, `XBASE`, `SHUTDOWN` and `RESTART` pass, by the user's report.
 - The 32 GB card got `6502DOS.IMG` of 64 MB in 62.5 s, `x16bm.txt` and the Pi 4 kernel over Wi-Fi on 2026-12-26. They are in
   `build/card-dos-2026-12-26` and `build/circle`. Its `x16bm.txt` is `build/card-speed8/x16bm.txt` with the new name. `SD.IMG` on it is
   the one of 0.1.4 Beta 4, and `SD.IMG.bak` is the user's from before. No setting names them.
