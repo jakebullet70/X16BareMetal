@@ -179,7 +179,7 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
   - Tests: `zone.cpp` gives what Python gives for 113,652 times of 2026 to 2099, in 9 time zones with `eu`, `us` and `off`, and
     refuses 16 wrong values. In QEMU, over its network, the clock is right to 1 s in `+2`, `-5:30`, `+10` and without a zone, for
     6502DOS and for `DA$` and `TI$` of the stock ROM. A Pi without a network keeps its time. The three runs of
-    `tools/qemunet.py` pass. Not run on the Pi 4.
+    `tools/qemunet.py` pass. The clock passes on the Pi 4 over Wi-Fi, by the user's report.
   - The images are 1,485,152 (Pi 4), 1,490,304 (Pi 4, `TIMING=1`), 1,457,328 (Pi 3B) and 1,003,504 (QEMU, `tools/qemunet.py`) bytes.
     The Pi 4 and PC builds took 19.1 s and 17.2 s side by side, and the `TIMING=1` and Pi 3B builds 11.8 s and 13.2 s.
 - The kernel starts the core with `-nvram NVRAM.BIN`, so the X16's 64 bytes of NVRAM are on the card.
@@ -904,11 +904,13 @@ for another ROM. `CKernel::Run` gives the name to `TitleRom` in `host/circle/log
   long lines of the help are shorter. The 32 GB card got both over Wi-Fi on 2026-12-29, the image in 52.3 s. The line editor passes
   on the Pi 4, by the user's report.
 - `build/card-dos-0.1.6` has 6502DOS 0.1.6 Beta 6, commit `5319e1e` on GitHub: the ROM and the files of its release zip, on a 64 MB
-  card with `PADTEST.COM` in the root. The 32 GB card got both over Wi-Fi on 2026-12-29, the image in 65.6 s, and they are the ones
-  there now. The files from before are there with `.bak`. Beta 6 passes on the Pi 4, by the user's report.
+  card with `PADTEST.COM` in the root. The 32 GB card got both over Wi-Fi on 2026-12-29, the image in 65.6 s. Beta 6 passes on
+  the Pi 4, by the user's report. Its ROM is the one there now.
 - `build/card-dos-2026-12-29-nettime` has the card of Beta 6 with `NETTIME`, `NETSTAT` and the help changed, the Pi 4 kernel that
   sets the clock from the network, and an `x16bm.txt` with `network=on`, `timezone=` and `summertime=`. The ROM stays the one of
-  Beta 6. They are not on the 32 GB card yet.
+  Beta 6. The 32 GB card got the three files over Wi-Fi on 2026-12-29, the image in 65.3 s, and they are the ones there now. The
+  files from before are there with `.bak`. The clock, `NETTIME` and `NETSTAT` pass on the Pi 4, by
+  the user's report.
 - The Pi 4 ran 6502DOS 0.1.4 Beta 4: `VERSION`, `XBASE`, `SHUTDOWN` and `RESTART` pass, by the user's report.
 - The 32 GB card got `6502DOS.IMG` of 64 MB in 62.5 s, `x16bm.txt` and the Pi 4 kernel over Wi-Fi on 2026-12-26. They are in
   `build/card-dos-2026-12-26` and `build/circle`. Its `x16bm.txt` is `build/card-speed8/x16bm.txt` with the new name. `SD.IMG` on it is
