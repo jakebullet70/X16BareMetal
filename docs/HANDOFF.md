@@ -886,8 +886,11 @@ for another ROM. `CKernel::Run` gives the name to `TitleRom` in `host/circle/log
   the kernel finds the clusters of a deleted file again. The 32 GB card got both over Wi-Fi on 2026-12-29, the image in 56.1 s. The
   redirects, `HELP TO`, `CHKDSK` and `SHUTDOWN -?` pass on the Pi 4, by the user's report.
 - `build/card-dos-2026-12-29-line` has the ROM and the card of 6502DOS commit `1ea4bbc`: the DOS prompt has a line editor, and the
-  long lines of the help are shorter. The 32 GB card got both over Wi-Fi on 2026-12-29, the image in 52.3 s, and they are the ones
-  there now. The files from before are there with `.bak`. The line editor passes on the Pi 4, by the user's report.
+  long lines of the help are shorter. The 32 GB card got both over Wi-Fi on 2026-12-29, the image in 52.3 s. The line editor passes
+  on the Pi 4, by the user's report.
+- `build/card-dos-0.1.6` has 6502DOS 0.1.6 Beta 6, commit `5319e1e` on GitHub: the ROM and the files of its release zip, on a 64 MB
+  card with `PADTEST.COM` in the root. The 32 GB card got both over Wi-Fi on 2026-12-29, the image in 65.6 s, and they are the ones
+  there now. The files from before are there with `.bak`. Beta 6 passes on the Pi 4, by the user's report.
 - The Pi 4 ran 6502DOS 0.1.4 Beta 4: `VERSION`, `XBASE`, `SHUTDOWN` and `RESTART` pass, by the user's report.
 - The 32 GB card got `6502DOS.IMG` of 64 MB in 62.5 s, `x16bm.txt` and the Pi 4 kernel over Wi-Fi on 2026-12-26. They are in
   `build/card-dos-2026-12-26` and `build/circle`. Its `x16bm.txt` is `build/card-speed8/x16bm.txt` with the new name. `SD.IMG` on it is
