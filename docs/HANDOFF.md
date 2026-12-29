@@ -872,9 +872,12 @@ for another ROM. `CKernel::Run` gives the name to `TitleRom` in `host/circle/log
   the root. The 32 GB card got both over Wi-Fi on 2026-12-29, the image in 105.5 s. The files from before are there with `.bak`.
   On the Pi 4 `PADTEST` works with the USB joystick of THEC64 Mini, by the user's report. No SNES pad was tried.
 - `build/card-dos-2026-12-29` has the ROM and the 64 MB card of 6502DOS commit `da28b94`: `JOY` in MSBASIC, `NETSTAT`, and the
-  new end of `startup.cmd`. `PADTEST.COM` is in the root. The 32 GB card got both over Wi-Fi on 2026-12-29, the image in 62.4 s. The
-  Beta 5 files are there with `.bak` and are not needed. `x16bm.txt` was not sent: the one there has `network=on`. On the Pi 4 the
-  start-up text, `NETSTAT` and `JOY` pass, by the user's report.
+  new end of `startup.cmd`. `PADTEST.COM` is in the root. The 32 GB card got both over Wi-Fi on 2026-12-29, the image in 62.4 s.
+  `x16bm.txt` was not sent: the one there has `network=on`. On the Pi 4 the start-up text, `NETSTAT` and `JOY` pass, by the user's
+  report.
+- `build/card-dos-2026-12-29-help` has that card with the BASIC help of 6502DOS commit `8186c73`, and the same ROM. No other file
+  differs. The 32 GB card got the image over Wi-Fi on 2026-12-29, in 114.9 s, and it is the one there now. The image from before is
+  there with `.bak` and is not needed. `HELPBAS` passes on the Pi 4, by the user's report.
 - The Pi 4 ran 6502DOS 0.1.4 Beta 4: `VERSION`, `XBASE`, `SHUTDOWN` and `RESTART` pass, by the user's report.
 - The 32 GB card got `6502DOS.IMG` of 64 MB in 62.5 s, `x16bm.txt` and the Pi 4 kernel over Wi-Fi on 2026-12-26. They are in
   `build/card-dos-2026-12-26` and `build/circle`. Its `x16bm.txt` is `build/card-speed8/x16bm.txt` with the new name. `SD.IMG` on it is
