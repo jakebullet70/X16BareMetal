@@ -30,7 +30,7 @@ What works on the Pi 4:
 - USB keyboard and mouse
 - The X16's SD card, as an image file on the Pi's card
 - The X16's NVRAM and clock, kept on the Pi's card. The Pi has no clock battery, so the clock stops while the
-  Pi is off.
+  Pi is off. With the network on, the Pi sets the clock from a time server. 0.1.0 Beta 2 does not have that.
 - A boot menu that picks the ROM
 - Your own files on the X16's card, from a folder on the Pi's card
 - New files for the Pi's card over Wi-Fi
@@ -147,6 +147,8 @@ python sd-tools\sdtools.py 6502DOS.IMG -from 6502DOS.IMG -size 64
 | `speed=` | The CPU's speed in MHz, 1 to 10 | `8` |
 | `keyboard=` | A layout name from the X16's `KEYMAP`, such as `EN-GB` | `ABC/X16`, the US layout |
 | `network=` | `on` or `off`. "The X16 on the network" says what it does. | `off` |
+| `timezone=` | The hours that your winter time is ahead of universal time, such as `+2`, `-5` or `+5:30` | `+0` |
+| `summertime=` | The hour of summer time: `eu`, `us` or `off` | `off` |
 
 [host/circle/x16bm.txt](host/circle/x16bm.txt) lists every keyboard layout.
 
@@ -193,6 +195,11 @@ With `network=on`, the X16 has a TexElec Serial & ESP32 network card at `$9FE0`,
 2. Add the line `network=on` to `x16bm.txt`.
 3. Start the Pi. It joins the network while the X16 runs. When a program cannot connect at first, wait a little and
    try again.
+
+The Pi also asks the time server `pool.ntp.org` for the time, once after each start, and sets the X16's clock. Set
+`timezone=` and `summertime=` in `x16bm.txt` for your time zone. The clock keeps its old time until the Pi has joined the
+network. A program gets the time from the card with the modem command `ATI7`, as `NETTIME` in 6502DOS does. 0.1.0 Beta 2
+does not have the time server or the two settings.
 
 These programs work with it on the Pi 4: Term, Gopher, Chat and FTP in Veranda, and the Gopher browser of
 [x16net](https://github.com/retrodores/x16net). Veranda File Share, and the MP3 and chip-music stations of Veranda Radio,

@@ -166,6 +166,10 @@ void NetworkRun(void);
 // Returns the Pi's IPv4 address with its first number in the lowest byte, or 0 while there is none.
 uint32_t NetworkAddress(void);
 
+// Returns the time that the time server gave, brought up to now, in seconds since 1970-01-01 in universal time. 0 while
+// there is none. Any core may call it.
+uint32_t NetworkTime(void);
+
 // Dials, hangs up and moves data for the X16's network card, in net_socket.cpp. Call it on core 3 again and again.
 void NetSocketsPoll(CNetSubSystem *net);
 
@@ -176,8 +180,8 @@ bool NetworkText(char *out, size_t size);
 #endif
 
 // Keep the X16's clock in CLOCK.TXT, in datetime.cpp. Call ClockLoad once, with the card mounted, before
-// anything writes a file, which gets its date from that clock. host_poll calls ClockPoll, which saves the
-// clock a second after the X16 sets it and every 10 minutes. Call ClockSave last, when the core has ended.
+// anything writes a file, which gets its date from that clock. host_poll calls ClockPoll, which sets both clocks once
+// from NetworkTime, and saves the X16's a second after it was set and every 10 minutes. Call ClockSave last, when the core has ended.
 void ClockLoad(void);
 void ClockPoll(void);
 void ClockSave(void);

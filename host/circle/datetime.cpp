@@ -1,7 +1,9 @@
 // The X16's clock across a power cut. The Pi has no clock battery, so CLOCK.TXT on the card holds
 // the time, as in 2026-12-23 08:30:00. ClockLoad starts Circle's clock from it. The core's rtc_init
 // then starts the X16's clock from Circle's. ClockPoll and ClockSave write the X16's clock back.
-// The time the Pi is off is lost.
+// The time the Pi is off is lost. With network=on, ClockPoll sets both clocks when the time server has given the time.
+//
+// CLOCK.TXT and the two clocks hold local time.
 //
 // The file is one sector long and is written in place, so a save changes nothing else on the card.
 
@@ -12,10 +14,12 @@
 #include <circle/timer.h>
 #include "kernel.h"
 #include "host.h"
+#include "zone.h"
 
 // In core/rtc.c. rtc_changed is true after the X16 sets its clock.
 extern "C" bool rtc_changed;
 extern "C" void rtc_get(struct tm *tm);
+extern "C" void rtc_set(const struct tm *tm);
 
 #define CLOCK_PATH "CLOCK.TXT"
 #define CLOCK_SIZE 512
@@ -101,10 +105,34 @@ save(void)
 	save_at = host_micros() + SAVE_INTERVAL;
 }
 
+// Sets Circle's clock and the X16's from the time server's time. Returns false while there is none.
+static bool
+set_from_network(void)
+{
+	uint32_t utc = NetworkTime();
+	if (!utc)
+		return false;
+	char zone[ZONE_NAME_SIZE];
+	time_t local = ZoneLocal(utc, zone);
+	struct tm tm;
+	gmtime_r(&local, &tm);
+	CTimer::Get()->SetTime((unsigned)local, FALSE);
+	rtc_set(&tm);
+	CLogger::Get()->Write(from, LogNotice, "Clock set to %04d-%02d-%02d %02d:%02d:%02d %s", tm.tm_year + 1900,
+		tm.tm_mon + 1, tm.tm_mday, tm.tm_hour, tm.tm_min, tm.tm_sec, zone);
+	return true;
+}
+
 void
 ClockPoll(void)
 {
+	static bool from_network;	// The time server's time is in the clocks.
+
 	uint64_t now = host_micros();
+	if (!from_network && set_from_network()) {
+		from_network = true;
+		save_at = now + SETTLE;
+	}
 	if (rtc_changed) {
 		rtc_changed = false;
 		save_at = now + SETTLE;

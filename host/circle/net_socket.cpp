@@ -16,6 +16,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 #include <circle/net/dnsclient.h>
 #include <circle/net/error.h>
 #include <circle/net/in.h>
@@ -28,6 +29,7 @@
 #include <circle/synchronize.h>
 #include <circle/timer.h>
 #include "kernel.h"
+#include "zone.h"
 
 extern "C" {
 #include "../../core/net_socket.h"
@@ -378,6 +380,15 @@ net_socket_local_address(char address[16])
 			(unsigned)(ip >> 16 & 255), (unsigned)(ip >> 24));
 	else
 		strcpy(address, "127.0.0.1");
+}
+
+void
+net_socket_time(struct tm *tm, char zone[ZONE_NAME_SIZE])
+{
+	uint32_t utc = NetworkTime();
+	strcpy(zone, "utc");
+	time_t local = utc ? ZoneLocal(utc, zone) : 0;
+	gmtime_r(&local, tm);
 }
 
 int

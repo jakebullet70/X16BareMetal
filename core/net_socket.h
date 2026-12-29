@@ -3,6 +3,7 @@
 #define X16_NET_SOCKET_H
 #include <stddef.h>
 #include <stdbool.h>
+#include <time.h>
 typedef struct net_socket net_socket;
 enum { NET_IDLE, NET_DIALING, NET_CONNECTED, NET_CLOSED, NET_FAILED, NET_LISTENING };
 enum { NET_TCP, NET_TLS, NET_SSH, NET_UDP, NET_LISTEN, NET_DOWNLOAD, NET_SERIAL, NET_RESOLVE_IPV4 };
@@ -16,6 +17,9 @@ unsigned net_socket_modem_lines(net_socket *net);
 void net_socket_disconnect(net_socket *net);
 // The host's own IPv4 address towards the network, 127.0.0.1 without one.
 void net_socket_local_address(char address[16]);
+// X16BM: gives the network's time in the host's time zone, and the zone's name, such as utc+2. Without a time from
+// the network it is 1970.
+void net_socket_time(struct tm *tm, char zone[12]);
 int net_socket_state(net_socket *net);
 // After NET_FAILED: the peer refused the connection (until the next open).
 bool net_socket_refused(net_socket *net);

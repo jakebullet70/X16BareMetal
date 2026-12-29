@@ -90,6 +90,10 @@ the programs that use one. To turn it on:
 3. Start the Pi. It joins the network while the X16 runs. When a
    program cannot connect at first, wait a little and try again.
 
+The Pi also asks a time server for the time, once after each start, and
+sets the X16's clock. The lines timezone= and summertime= in x16bm.txt
+set your time zone.
+
 The card makes plain connections only. It has no TLS and no SSH, so a
 password that you type in Term or FTP goes over the network as plain
 text.
@@ -140,8 +144,8 @@ Settings
 
 x16bm.txt, on the card, holds the settings: the ROM to boot, the
 X16's SD card, HDMI or headphone sound, the CPU's speed, the
-keyboard's layout and the network. Open it with a text editor. Each
-setting is explained in the file.
+keyboard's layout, the network and your time zone. Open it with a text
+editor. Each setting is explained in the file.
 
 6502DOS.IMG is the X16's own SD card.
 
@@ -186,7 +190,7 @@ What is not finished
 - The X16's network works over the Pi's Wi-Fi. The Pi's network port is
   not yet tested on a real Pi.
 - The Pi has no clock battery. The X16's clock stops while the Pi is
-  off.
+  off. Without the network, set it again with the X16.
 - Cartridges, MIDI, the serial port and the host file system are left
   out.
 

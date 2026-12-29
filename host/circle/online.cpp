@@ -2,8 +2,8 @@
 // uses, so its waits take no time from the X16. Its interrupts still go to core 0.
 //
 // Core 0 calls NetworkStart, which has core 3 start the Wi-Fi or the Ethernet port and waits for that. The
-// Pi joins the network later, while the X16 runs. NetSocketsPoll, in net_socket.cpp, then moves the data of the X16's
-// network card.
+// Pi joins the network later, while the X16 runs. A task then asks a time server for the time, once. NetSocketsPoll, in
+// net_socket.cpp, moves the data of the X16's network card.
 //
 // With X16BM_TIMING, it takes connections on TCP port 6503 and drops all that arrives, for the measurement
 // with tools/netload.py.
@@ -17,8 +17,10 @@
 #include <stdio.h>
 #include <circle/logger.h>
 #include <circle/multicore.h>
+#include <circle/net/dnsclient.h>
 #include <circle/net/in.h>
 #include <circle/net/netsubsystem.h>
+#include <circle/net/ntpclient.h>
 #include <circle/net/socket.h>
 #include <circle/sched/scheduler.h>
 #include <circle/string.h>
@@ -30,6 +32,9 @@
 #define LOAD_PORT 6503
 #define SILENCE 10000000	// How long the PC may be silent, in microseconds.
 #define READ_TIME 5000		// How long a failure stays on the screen, in milliseconds.
+#define TIME_SERVER "pool.ntp.org"
+#define TIME_RETRY 60		// How long to wait after no answer from the time server, in seconds.
+#define TIME_FIRST 1767225600	// 2026-01-01. A time server that says less is wrong.
 
 enum State { OFF, STARTING, RUNNING, FAILED };
 
@@ -42,6 +47,7 @@ static CScreenDevice *screen;
 static unsigned scheduler_core;
 
 static uint32_t address;	// The Pi's, its first number in the lowest byte. 0 while there is none.
+static uint64_t time_start;	// The universal time when GetClockTicks64 was 0, in microseconds. 0 while there is none.
 
 #ifdef X16BM_TIMING
 static uint64_t received;	// The bytes that arrived since NetworkText last took them.
@@ -95,6 +101,42 @@ NetworkAddress(void)
 {
 	return __atomic_load_n(&address, __ATOMIC_RELAXED);
 }
+
+uint32_t
+NetworkTime(void)
+{
+	uint64_t start = __atomic_load_n(&time_start, __ATOMIC_RELAXED);
+	return start ? (start + CTimer::GetClockTicks64()) / 1000000 : 0;
+}
+
+// Asks the time server until it answers, then ends.
+class CTimeTask : public CTask
+{
+public:
+	CTimeTask(CNetSubSystem *net) : m_net(net) {}
+
+	void Run(void) override
+	{
+		uint32_t now;
+		while ((now = ask()) < TIME_FIRST)
+			CScheduler::Get()->Sleep(TIME_RETRY);
+		// GetTime sleeps 1 s before it reads the answer.
+		__atomic_store_n(&time_start, (now + 1ULL) * 1000000 - CTimer::GetClockTicks64(), __ATOMIC_RELAXED);
+		CLogger::Get()->Write(from, LogNotice, "%s gave the time", TIME_SERVER);
+	}
+
+private:
+	// Returns the time, or 0 without an answer.
+	uint32_t ask(void)
+	{
+		CIPAddress server;
+		CDNSClient names(m_net);
+		CNTPClient client(m_net);
+		return m_net->IsRunning() && names.Resolve(TIME_SERVER, &server) ? client.GetTime(server) : 0;
+	}
+
+	CNetSubSystem *m_net;
+};
 
 #ifdef X16BM_TIMING
 // Takes one connection after the other and drops what arrives.
@@ -183,6 +225,7 @@ NetworkRun(void)
 		return;
 
 	bool up = false;
+	bool asking = false;
 #ifdef X16BM_TIMING
 	bool listening = false;
 #endif
@@ -190,6 +233,10 @@ NetworkRun(void)
 		if (net->IsRunning() != up) {
 			up = !up;
 			tell(net, up);
+			if (up && !asking) {
+				asking = true;
+				new CTimeTask(net);
+			}
 #ifdef X16BM_TIMING
 			if (up && !listening) {
 				listening = true;

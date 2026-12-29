@@ -79,7 +79,9 @@ The pick is A. Step 1 below is the same for A to E, and D and E can follow A.
 4. **Programs.** The Gopher browser and Veranda's four plain TCP programs work on the Pi 4. Try Veranda Web with an `http` page, and
    ROMTERM. A terminal or a file fetch for 6502DOS is a separate
    project in `C:\dev\6502DOS`.
-5. **Extras, each on the user's word.** The clock from NTP; Calypso; TLS through circle-stdlib's `--opt-tls`.
+5. **Extras, each on the user's word.** Calypso; TLS through circle-stdlib's `--opt-tls`. The clock is built: a task in
+   `host/circle/online.cpp` asks `pool.ntp.org` once, after the Pi gets its address, and asks again every 60 s until it has an
+   answer. `ClockPoll` sets the X16's clock from it. The card answers `ATI7` with the time, as Zimodem does.
 
 Done when: the Gopher browser shows a page on the Pi 4, and `MUSIC` plays with `gaps` at 0 while the network is on.
 

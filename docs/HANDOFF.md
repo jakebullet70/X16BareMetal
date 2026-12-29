@@ -167,6 +167,21 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
   X16 sets it, every 10 minutes, and at a shutdown. The time the Pi is off is lost, and up to 10
   minutes more after a power cut. The file is 512 bytes, written in place. A shorter one, edited on
   the PC, works too. Circle's own clock is not set again when the X16 sets its clock.
+- With `network=on` the Pi sets the X16's clock from `pool.ntp.org`, once after each start.
+  - `CTimeTask` in `host/circle/online.cpp` asks on core 3 when the Pi has an address, and every 60 s until it has an answer. Then
+    it ends. `NetworkTime` gives the time from then on, for any core.
+  - `ClockPoll` sets the X16's clock with `rtc_set` in `core/rtc.c`, and Circle's clock, both in local time. It saves `CLOCK.TXT`.
+    A `DATE` or `TIME` at the X16 after that stays until the next start.
+  - `host/circle/zone.cpp` works out the local time from `timezone=` and `summertime=` in `x16bm.txt`. It calls nothing of Circle, so
+    it compiles on the PC too. A value that it does not take gives a line in the log, and the setting stays at `+0` or `off`.
+  - The emulated network card answers `ATI7` with the time, as in `12/29/2026 3:05:09pm utc+2`, Zimodem's default format. Without a
+    time it is 1970. The PC build gives the PC's time. `NETTIME` of 6502DOS reads it.
+  - Tests: `zone.cpp` gives what Python gives for 113,652 times of 2026 to 2099, in 9 time zones with `eu`, `us` and `off`, and
+    refuses 16 wrong values. In QEMU, over its network, the clock is right to 1 s in `+2`, `-5:30`, `+10` and without a zone, for
+    6502DOS and for `DA$` and `TI$` of the stock ROM. A Pi without a network keeps its time. The three runs of
+    `tools/qemunet.py` pass. Not run on the Pi 4.
+  - The images are 1,485,152 (Pi 4), 1,490,304 (Pi 4, `TIMING=1`), 1,457,328 (Pi 3B) and 1,003,504 (QEMU, `tools/qemunet.py`) bytes.
+    The Pi 4 and PC builds took 19.1 s and 17.2 s side by side, and the `TIMING=1` and Pi 3B builds 11.8 s and 13.2 s.
 - The kernel starts the core with `-nvram NVRAM.BIN`, so the X16's 64 bytes of NVRAM are on the card.
   The core writes the file after a frame in which the X16 changed them. 6502DOS does not use the
   NVRAM. Without the file the bytes start at 0.
@@ -891,6 +906,9 @@ for another ROM. `CKernel::Run` gives the name to `TitleRom` in `host/circle/log
 - `build/card-dos-0.1.6` has 6502DOS 0.1.6 Beta 6, commit `5319e1e` on GitHub: the ROM and the files of its release zip, on a 64 MB
   card with `PADTEST.COM` in the root. The 32 GB card got both over Wi-Fi on 2026-12-29, the image in 65.6 s, and they are the ones
   there now. The files from before are there with `.bak`. Beta 6 passes on the Pi 4, by the user's report.
+- `build/card-dos-2026-12-29-nettime` has the card of Beta 6 with `NETTIME`, `NETSTAT` and the help changed, the Pi 4 kernel that
+  sets the clock from the network, and an `x16bm.txt` with `network=on`, `timezone=` and `summertime=`. The ROM stays the one of
+  Beta 6. They are not on the 32 GB card yet.
 - The Pi 4 ran 6502DOS 0.1.4 Beta 4: `VERSION`, `XBASE`, `SHUTDOWN` and `RESTART` pass, by the user's report.
 - The 32 GB card got `6502DOS.IMG` of 64 MB in 62.5 s, `x16bm.txt` and the Pi 4 kernel over Wi-Fi on 2026-12-26. They are in
   `build/card-dos-2026-12-26` and `build/circle`. Its `x16bm.txt` is `build/card-speed8/x16bm.txt` with the new name. `SD.IMG` on it is

@@ -391,7 +391,8 @@ Done when: each supported model has a measured speed in the README.
    Ethernet port. Its `addon/wlan` adds the Pi's own Wi-Fi, which needs firmware files and a
    `wpa_supplicant.conf` on the card. Phase 10a sends files to the card. First pick what else the network is
    for:
-   - Set the X16's clock from an NTP server when the Pi starts. The Pi has no clock battery.
+   - Set the X16's clock from an NTP server when the Pi starts. The Pi has no clock battery. Built, with `timezone=` and
+     `summertime=` in `x16bm.txt`.
    - Let X16 programs go online. The core then needs an emulated network card. x16emu R49 has none.
      `docs/NETWORK.md` has the options, with x16net and the TexElec network card, and the steps of the one to pick.
 

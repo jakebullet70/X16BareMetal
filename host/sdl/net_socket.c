@@ -310,6 +310,15 @@ net_socket_disconnect(net_socket *n)
 	SDL_UnlockMutex(n->lock);
 }
 
+// The PC's own clock and time zone. The zone has no name here.
+void
+net_socket_time(struct tm *tm, char zone[12])
+{
+	time_t now = time(NULL);
+	*tm = *localtime(&now);
+	strcpy(zone, "local");
+}
+
 // Connecting a UDP socket sends nothing. It picks the route, and with it the local address. 192.0.2.1 is an
 // address for documentation, from RFC 5737.
 void

@@ -649,7 +649,7 @@ static void execute_command(void) {
             break;
         case 'Z': valid=!found || value == 0; if (valid) modem_reset(); break;
         case 'I': {
-            valid=!found || value<=6;
+            valid=!found || value<=7; // X16BM: 7
             if (valid) {
                 queue_eol();
                 if (value==2) { char ip[16]; net_socket_local_address(ip); queue_text(ip); } // the host's address
@@ -657,6 +657,12 @@ static void execute_command(void) {
                 else if (value==1 || value==5) {
                     char info[256]; snprintf(info,sizeof(info),"E%u V%u Q%u B%lu R%u S0=%u S45=%u S62=%u S63=%u",echo_on,!numeric,quiet,modem_baud,eol_mode,sregs[0],sregs[45],sregs[62],hangup_mode); queue_text(info);
                 } else if (value==6) queue_text("MOCK MAC: 02:58:31:36:00:01 (not a host adapter)");
+                else if (value==7) { // X16BM: the time, in Zimodem's default format
+                    struct tm tm; char zone[12], info[80]; net_socket_time(&tm,zone);
+                    snprintf(info,sizeof(info),"%d/%d/%04d %d:%02d:%02d%s %s",tm.tm_mon+1,tm.tm_mday,tm.tm_year+1900,
+                        tm.tm_hour%12 ? tm.tm_hour%12 : 12,tm.tm_min,tm.tm_sec,tm.tm_hour<12 ? "am" : "pm",zone);
+                    queue_text(info);
+                }
                 else queue_text("X16 host TCP modem - Zimodem command bridge 0.2\r\nMOCK Wi-Fi; networking uses the host connection");
                 queue_eol();
             }

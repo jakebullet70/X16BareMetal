@@ -7,6 +7,7 @@
 #include <strings.h>
 #include <circle/logger.h>
 #include "kernel.h"
+#include "zone.h"
 
 #define SETTINGS_PATH "x16bm.txt"
 #define DEFAULT_ROM "6502DOS.ROM"
@@ -123,6 +124,10 @@ set(const char *name, const char *value)
 		return;
 	else if (strcmp(name, "network") == 0 && (strcmp(value, "on") == 0 || strcmp(value, "off") == 0))
 		network = strcmp(value, "on") == 0;
+	else if (strcmp(name, "timezone") == 0 && ZoneSet(value))
+		return;
+	else if (strcmp(name, "summertime") == 0 && SummerSet(value))
+		return;
 	else
 		CLogger::Get()->Write(from, LogWarning, "%s: cannot use %s=%s", SETTINGS_PATH, name,
 			value);

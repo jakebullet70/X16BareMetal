@@ -37,3 +37,13 @@ keyboard=ABC/X16
 # card, else the Ethernet port. The X16 then has a TexElec Serial & ESP32 network card at $9FE0, for programs that
 # use that card. Without this line it is off, and the X16 has no network card.
 # network=on
+
+# Your time zone: the hours that your winter time is ahead of universal time, such as +2, -5 or +5:30. With network=on
+# the Pi asks the time server pool.ntp.org once after each start and sets the X16's clock. Without this line it is +0.
+timezone=+0
+# timezone=-5
+
+# The hour of summer time: eu, us or off. eu runs from the last Sunday of March to the last Sunday of October, us from
+# the second Sunday of March to the first Sunday of November. Without this line it is off.
+summertime=off
+# summertime=eu

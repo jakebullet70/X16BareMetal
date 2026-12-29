@@ -91,6 +91,21 @@ rtc_get(struct tm *tm)
 	tm->tm_year = year + 100;
 }
 
+// X16BM: sets the clock from the host and starts it. It leaves rtc_changed as it is.
+void
+rtc_set(const struct tm *tm)
+{
+	running = true;
+	clocks = 0;
+	seconds = tm->tm_sec;
+	minutes = tm->tm_min;
+	hours = tm->tm_hour;
+	day_of_week = (tm->tm_wday == 0 ? 7 : tm->tm_wday);
+	day = tm->tm_mday;
+	month = tm->tm_mon + 1;
+	year = tm->tm_year - 100;
+}
+
 static uint8_t days_per_month[] = { 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 };
 
 bool
