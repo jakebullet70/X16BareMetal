@@ -905,12 +905,16 @@ for another ROM. `CKernel::Run` gives the name to `TitleRom` in `host/circle/log
   on the Pi 4, by the user's report.
 - `build/card-dos-0.1.6` has 6502DOS 0.1.6 Beta 6, commit `5319e1e` on GitHub: the ROM and the files of its release zip, on a 64 MB
   card with `PADTEST.COM` in the root. The 32 GB card got both over Wi-Fi on 2026-12-29, the image in 65.6 s. Beta 6 passes on
-  the Pi 4, by the user's report. Its ROM is the one there now.
+  the Pi 4, by the user's report.
 - `build/card-dos-2026-12-29-nettime` has the card of Beta 6 with `NETTIME`, `NETSTAT` and the help changed, the Pi 4 kernel that
   sets the clock from the network, and an `x16bm.txt` with `network=on`, `timezone=` and `summertime=`. The ROM stays the one of
-  Beta 6. The 32 GB card got the three files over Wi-Fi on 2026-12-29, the image in 65.3 s, and they are the ones there now. The
-  files from before are there with `.bak`. The clock, `NETTIME` and `NETSTAT` pass on the Pi 4, by
+  Beta 6. The 32 GB card got the three files over Wi-Fi on 2026-12-29, the image in 65.3 s. Its kernel
+  and its `x16bm.txt` are the ones there now. The clock, `NETTIME` and `NETSTAT` pass on the Pi 4, by
   the user's report.
+- `build/card-dos-2026-12-29-mouse` has 6502DOS commit `7d7ac60`: the card of the entry above with `-?` for the shell's statements, the cursor of overwrite mode,
+  `MOUSE` in MSBASIC and the sample `mmenu.prg`, and its ROM. The two go together. The 32 GB card got both
+  over Wi-Fi on 2026-12-29, the image in 57.1 s, and they are the ones there now. The files from before are there with `.bak`.
+  The user has not reported on them yet.
 - The Pi 4 ran 6502DOS 0.1.4 Beta 4: `VERSION`, `XBASE`, `SHUTDOWN` and `RESTART` pass, by the user's report.
 - The 32 GB card got `6502DOS.IMG` of 64 MB in 62.5 s, `x16bm.txt` and the Pi 4 kernel over Wi-Fi on 2026-12-26. They are in
   `build/card-dos-2026-12-26` and `build/circle`. Its `x16bm.txt` is `build/card-speed8/x16bm.txt` with the new name. `SD.IMG` on it is
