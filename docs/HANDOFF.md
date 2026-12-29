@@ -876,8 +876,16 @@ for another ROM. `CKernel::Run` gives the name to `TitleRom` in `host/circle/log
   `x16bm.txt` was not sent: the one there has `network=on`. On the Pi 4 the start-up text, `NETSTAT` and `JOY` pass, by the user's
   report.
 - `build/card-dos-2026-12-29-help` has that card with the BASIC help of 6502DOS commit `8186c73`, and the same ROM. No other file
-  differs. The 32 GB card got the image over Wi-Fi on 2026-12-29, in 114.9 s, and it is the one there now. The image from before is
-  there with `.bak` and is not needed. `HELPBAS` passes on the Pi 4, by the user's report.
+  differs. The 32 GB card got the image over Wi-Fi on 2026-12-29, in 114.9 s. `HELPBAS` passes on the Pi 4, by the user's
+  report.
+- `build/card-dos-2026-12-29-switch` has that card with the help switch of `SHUTDOWN` and `RESTART`, 6502DOS commit `01ceec0`, and
+  the same ROM. The 32 GB card got the image over Wi-Fi on 2026-12-29, in 130.3 s.
+- `build/card-dos-2026-12-29-kernel` has the ROM and the card of 6502DOS commit `996e9f8`: `CHKDSK` prints `Busy...`, and
+  `CHKDSK TO FILE` works on a card with a problem. The 32 GB card got both over Wi-Fi on 2026-12-29, the image in 92.0 s.
+- `build/card-dos-2026-12-29-redirect` has the ROM and the card of 6502DOS commit `3089c3f`: the shell takes `>`, `>>` and `<`, and
+  the kernel finds the clusters of a deleted file again. The 32 GB card got both over Wi-Fi on 2026-12-29, the image in 56.1 s, and
+  they are the ones there now. The files from before are there with `.bak`. The redirects, `HELP TO`,
+  `CHKDSK` and `SHUTDOWN -?` pass on the Pi 4, by the user's report.
 - The Pi 4 ran 6502DOS 0.1.4 Beta 4: `VERSION`, `XBASE`, `SHUTDOWN` and `RESTART` pass, by the user's report.
 - The 32 GB card got `6502DOS.IMG` of 64 MB in 62.5 s, `x16bm.txt` and the Pi 4 kernel over Wi-Fi on 2026-12-26. They are in
   `build/card-dos-2026-12-26` and `build/circle`. Its `x16bm.txt` is `build/card-speed8/x16bm.txt` with the new name. `SD.IMG` on it is
