@@ -1,5 +1,14 @@
 # X16BareMetal
 
+> **This project is parked since 2026-12-30.** New work goes to
+> [X16MetalCircle](https://github.com/shaeon/X16MetalCircle) by Fernando Mosquera and Shaeon (Carlos Palmero). It is a
+> bare metal Commander X16 emulator for the Raspberry Pi 3, 4 and 5, made from the same x16emu and Circle.
+>
+> 6502DOS starts on it. Copy `6502DOS.ROM` to the card as `x16/rom.bin`, copy `6502DOS.IMG` to the folder `x16`, and
+> choose the image with F12, Disks.
+>
+> 0.1.0 Beta 3 of X16BareMetal stays on the [releases page](https://github.com/jakebullet70/X16BareMetal/releases).
+
 A Commander X16 emulator for the Raspberry Pi with no operating system under it. The Pi powers on
 straight into the X16.
 
@@ -14,7 +23,7 @@ This is an independent project. It is not an official Commander X16 or X16 Commu
 
 ## Status
 
-The current beta, 0.1.0 Beta 3, is for the Raspberry Pi 4. "Install" says how to put it on a card.
+The last beta, 0.1.0 Beta 3, is for the Raspberry Pi 4. "Install" says how to put it on a card.
 
 | Board | State |
 |---|---|

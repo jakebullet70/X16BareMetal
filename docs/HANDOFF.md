@@ -661,6 +661,7 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
 | `sd-tools`, all 22 tests, some side by side | `python -B sd-tools/tests.py` | 48.3 s to 51.1 s, and 52.1 s to 57.9 s with `-exe`, or 72.3 s with an agent at work beside it |
 | `sd-tools`, `SDTOOLS.EXE` and the zip | `python -B sd-tools/mkzip.py 0.1.0-beta3` | 17.9 s to 21.4 s, 28.7 s to 34.7 s the first time after a start of the PC, 53.4 s with four emulators beside it, and 3.4 s when only the texts change |
 | `sd-tools`, a 512 MB card with everything, 5,125 files, with 4.2 MB of downloads | `sdtools.py FULL.IMG -card -veranda -xfmgr -gpc -tests` | 8.9 s |
+| X16MetalCircle `v104`, Pi 4, the first time, with newlib and Circle | `local/build4.sh` in the clone | 403 s |
 
 ## Open questions and to-do
 
@@ -766,6 +767,12 @@ The user has no serial adapter.
 
 ## Resume here
 
+X16BareMetal is parked since 2026-12-30, by the user's decision. `README.md` says so and points to X16MetalCircle,
+`github.com/shaeon/X16MetalCircle`. Beta 3 is the fallback.
+
+- The clone is `C:\dev\X16MetalCircle`. Its `local/HANDOFF.md` holds the state of the work there. It is not in git.
+- The 8 GB card has X16MetalCircle 1.0.3 with 6502DOS since 2026-12-30. What was on it before is in `build/card-backup-2026-12-30-8gb`.
+
 0.1.0 Beta 3 is released on 2026-12-30, at the tag `v0.1.0-beta3`. The zips are made from commit `df35ac5`. It passes on the
 Pi 4, by the user's test of the same day: `NETSTAT` and `NETTIME`, `X16BM\PADTEST`, and `GAMEPAD.PRG` with the stock ROM.
 
@@ -774,9 +781,7 @@ Pi 4, by the user's test of the same day: `NETSTAT` and `NETTIME`, `X16BM\PADTES
   the one in `shaeon/X16MetalCircle`. It is not in Beta 3. The Pi 4 kernel, 1,485,152 bytes, and `build/x16bm.exe` have it, and compile. It is not run.
   The other kernels do not have it. `README.md` credits that project.
 - `shaeon/X16MetalCircle` on GitHub is another port of x16-emulator `15ebcbb` over Circle, GPL-3.0, for the Pi 3, 4 and 5. Its `docs/PORTING.md`
-  says how it works. None of it has been run here.
-- Open: the user's screen on the Pi 4 goes off by itself on 2026-12-30. The cause is not known. No code here turns the HDMI signal off,
-  and `host/circle/video.cpp` is the one of Beta 2. The Pi answers a ping.
+  says how it works.
 - The four files of `build/card-beta3-test` are on the 32 GB card since 2026-12-30. The image took 71.5 s over Wi-Fi.
 - `docs/MANUAL.md` is the book for a new user, from an empty SD card on. It is not in the zips. Its file, clock, color
   and BASIC examples ran in x16emu R49. `TED`, `XT` and the steps on the Pi are from the help and the source. The three files that it
