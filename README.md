@@ -14,7 +14,7 @@ This is an independent project. It is not an official Commander X16 or X16 Commu
 
 ## Status
 
-The current beta, 0.1.0 Beta 2, is for the Raspberry Pi 4. "Install" says how to put it on a card.
+The current beta, 0.1.0 Beta 3, is for the Raspberry Pi 4. "Install" says how to put it on a card.
 
 | Board | State |
 |---|---|
@@ -30,7 +30,7 @@ What works on the Pi 4:
 - USB keyboard and mouse
 - The X16's SD card, as an image file on the Pi's card
 - The X16's NVRAM and clock, kept on the Pi's card. The Pi has no clock battery, so the clock stops while the
-  Pi is off. With the network on, the Pi sets the clock from a time server. 0.1.0 Beta 2 does not have that.
+  Pi is off. With the network on, the Pi sets the clock from a time server.
 - A boot menu that picks the ROM
 - Your own files on the X16's card, from a folder on the Pi's card
 - New files for the Pi's card over Wi-Fi
@@ -46,7 +46,7 @@ MIDI and the serial port.
 
 You need a Raspberry Pi 4, an SD card, a USB keyboard and an HDMI screen that takes 1920 x 1080 at 60 Hz.
 
-1. Download `X16BareMetal-0.1.0-beta2-pi4.zip` from the
+1. Download `X16BareMetal-0.1.0-beta3-pi4.zip` from the
    [releases page](https://github.com/jakebullet70/X16BareMetal/releases).
 2. Format the SD card as FAT32. **This erases everything on the card.** The
    [Raspberry Pi Imager](https://www.raspberrypi.com/software/) does this for a card of any size: pick "Erase" as
@@ -73,6 +73,18 @@ files of 6502DOS. `card.X16.ROM=` in "Settings" gives the stock ROM a card of it
 
 Copy only `kernel8-rpi4.img` and `6502DOS.ROM` from the new zip to the card. A new `6502DOS.IMG` would replace the X16's
 card and every file you saved on it. A new `x16bm.txt` would replace your settings.
+
+Your `6502DOS.IMG` then still has the programs and the help of the 6502DOS before. To bring them up to date, use
+[sd-tools](sd-tools) on a PC:
+
+1. Put the Pi's card in the PC and start `SDTOOLS.EXE`.
+2. Pick "6502DOS" and "An image that is there". Then pick `6502DOS.IMG` on the card.
+3. Tick "The files of 6502DOS" and click "Make the image".
+
+Your own files and settings stay. The image before it is kept as `6502DOS.IMG.bak`.
+
+From 0.1.0 Beta 2, add the lines `timezone=` and `summertime=` to your `x16bm.txt` when you use the network. "Settings"
+explains them.
 
 From 0.1.0 Beta 1, copy every file of the zip, and then put your settings back into `x16bm.txt`. The X16's card is now
 `6502DOS.IMG`. 7-Zip opens the old one, `SD.IMG`, on a PC, to get files that you saved.
@@ -123,8 +135,8 @@ name in the image. A file that the Pi cannot copy stays in the folder, and the s
 
 To get files out of an image, open it with 7-Zip on a PC.
 
-[sd-tools](sd-tools) is a PC program that makes new images. It adds Veranda, a file manager, a BASIC compiler and the X16's
-standard card when you tick them. Its zip is on the [releases page](https://github.com/jakebullet70/X16BareMetal/releases),
+[sd-tools](sd-tools) is a PC program that makes new images. It adds Veranda, a file manager, a BASIC compiler, test programs
+and the X16's standard card when you tick them. Its zip is on the [releases page](https://github.com/jakebullet70/X16BareMetal/releases),
 with `SDTOOLS.EXE` for Windows.
 
 For the folder, the image needs 64 MB or more, as the one in the zip has. sd-tools makes a smaller one bigger, with the same
@@ -198,8 +210,9 @@ With `network=on`, the X16 has a TexElec Serial & ESP32 network card at `$9FE0`,
 
 The Pi also asks the time server `pool.ntp.org` for the time, once after each start, and sets the X16's clock. Set
 `timezone=` and `summertime=` in `x16bm.txt` for your time zone. The clock keeps its old time until the Pi has joined the
-network. A program gets the time from the card with the modem command `ATI7`, as `NETTIME` in 6502DOS does. 0.1.0 Beta 2
-does not have the time server or the two settings.
+network. A program gets the time from the card with the modem command `ATI7`, as `NETTIME` in 6502DOS does.
+
+In 6502DOS, `NETSTAT` tells whether the network is on, and the Pi's address.
 
 These programs work with it on the Pi 4: Term, Gopher, Chat and FTP in Veranda, and the Gopher browser of
 [x16net](https://github.com/retrodores/x16net). Veranda File Share, and the MP3 and chip-music stations of Veranda Radio,

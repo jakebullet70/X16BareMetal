@@ -628,8 +628,8 @@ def refused():
     image.write(root, x16, 64, "X16")
     cases = (
         ("image of their own", "-6502dos", "-xfmgr"),
-        ("image of their own", "-6502dos", "-files", big, "-tests"),
-        ("is a card of 6502DOS", "-from", dos_card, "-tests"),
+        ("image of their own", "-6502dos", "-files", big, "-tests", "-gpc"),
+        ("is a card of 6502DOS", "-from", dos_card, "-xfmgr"),
         ("is not a card of 6502DOS", "-from", x16, "-6502dos"),
         ("256 MB is enough", "-files", big, "-size", 64),
         ("up to 11 letters", "-label", "TWELVE CHARS"),
@@ -850,9 +850,11 @@ def dos():
     save(os.path.join(folder, *LONG.split("/")), b"MY LONG FILE\r\n")
     save(os.path.join(folder, "MINE.CMD"), b'PRINT "FROM MY BATCH"\r\n')
     path = work("dos.img")
-    told = command(path, "-6502dos", "-files", folder)
+    told = command(path, "-6502dos", "-tests", "-files", folder)
     check("64 MB, all read back the same" in told, told)
     want = tree_of(DOS_IMAGE)
+    tests = {"X16BM/PADTEST.COM": file_digest(os.path.join(sources.FILES, "6502DOS-X16BM", "PADTEST.COM"))}
+    want.update(tests, X16BM=None)
     for name, data in ((LONG, b"MY LONG FILE\r\n"), ("MINE.CMD", b'PRINT "FROM MY BATCH"\r\n')):
         want[name] = digest_of([data])
     want[LONG.split("/")[0]] = None
@@ -861,24 +863,29 @@ def dos():
         check(made.label == "6502DOS", f"the label is {made.label!r}")
     shutil.copyfile(path, work("dosrun.img"))
     printed = lines(run(DOS_ROM, work("dosrun.img"), f'TYPE "\\{LONG}"\n'.replace("/", "\\")
-                        + "MINE\n" + CHKDSK + SAY_END))
-    for text in ("MY LONG FILE", "FROM MY BATCH"):
+                        + "MINE\nNETSTAT\n" + CHKDSK + SAY_END))
+    for text in ("MY LONG FILE", "FROM MY BATCH", "No network: no network card"):
         check(text in printed, f"6502DOS does not print {text}")
     no_error(printed, "dosrun.img")
+    # A card of 6502DOS that is there gets the test programs too.
+    card = work("dostests.img")
+    shutil.copyfile(DOS_IMAGE, card)
+    command(card, "-from", card, "-tests")
+    same_tree(tree_of(card), dict(tree_of(DOS_IMAGE), **tests, X16BM=None), "the card with the test programs")
 
     mine = {"6502DOS.INI": b"MY INI", "6502DOS.REG": b"MY REG", "startup.cmd": b"REM MINE"}
     with image.Image(path) as old:
         for name, data in mine.items():
             image.put(old.root, "", image.data_entry(name, data, WHEN))
             want[name] = digest_of([data])
-        del old.root.children["GOBUGS.CMD"]
+        del old.root.children["CMDSHELL.TXT"]
         card = make(old.root, "dosmine.img", 256, "MINE")
     told = command(card, "-from", card, "-6502dos")
     for name in mine:
         check(f"Kept the card's own: {name}" in told, f"it does not say that it kept {name}")
     check("256 MB, all read back the same" in told, told)
     same_tree(tree_of(card), want, "the card with a new 6502DOS")
-    return "the user's files, a batch file, CHKDSK, settings"
+    return "the user's files, a batch file, the test programs, CHKDSK, settings"
 
 
 
@@ -954,6 +961,9 @@ def in_window():
         told = make()
         check(not errors and "64 MB, all read back the same" in told, f"{errors} {told}")
         same_tree(tree_of(page.path.get()), tree_of(DOS_IMAGE), "the card of 6502DOS")
+        page.picked["tests"].set(True)
+        told = make()
+        check(not errors and "X16BM/PADTEST.COM" in tree_of(page.path.get()), f"PADTEST: {errors} {told}")
 
         # Stop, and a wrong folder
         before = file_digest(page.path.get())
@@ -965,7 +975,7 @@ def in_window():
         make()
         check("is not a folder" in errors[0], f"with a wrong folder: {errors}")
         check(file_digest(page.path.get()) == before, "the image before is not as it was")
-        check(sorted(os.listdir(folder)) == ["6502DOS.IMG", "X16.IMG", "X16.IMG.bak", "mine"],
+        check(sorted(os.listdir(folder)) == ["6502DOS.IMG", "6502DOS.IMG.bak", "X16.IMG", "X16.IMG.bak", "mine"],
               str(os.listdir(folder)))
         check(str(page.make_button.cget("state")) == "normal", "the button is grey")
 

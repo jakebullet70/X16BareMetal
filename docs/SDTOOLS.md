@@ -14,7 +14,7 @@ One window:
 | For | The X16's own ROM, or 6502DOS |
 | Start from | A new image, or an image that is there |
 | Put on it, for the X16's ROM | The X16's standard card, Veranda, XFMGR2, the GPC compiler, our test programs |
-| Put on it, for 6502DOS | The files of 6502DOS |
+| Put on it, for 6502DOS | The files of 6502DOS, our test programs |
 | My own files | A folder on the PC, for either |
 | Size | Automatic, 64 MB, 256 MB, 512 MB, 1 GB or 2 GB |
 | Label | Up to 11 characters. Empty stands for `X16 CARD`, `6502DOS`, or the label that the image has. |
@@ -43,8 +43,8 @@ sdtools.py IMAGE [-from IMAGE] [-card] [-veranda] [-xfmgr] [-gpc] [-tests] [-650
 | `-from IMAGE` | The files of an image that is there |
 | `-card` | The X16's standard card. It prints the license and asks for a yes. |
 | `-veranda`, `-xfmgr`, `-gpc` | Veranda, XFMGR2, GPC |
-| `-tests` | Our test programs, in `/X16BM` |
-| `-6502dos` | The files of 6502DOS. It does not go with the five above. |
+| `-tests` | Our test programs, in `/X16BM`. A card of 6502DOS gets the ones for 6502DOS. |
+| `-6502dos` | The files of 6502DOS. Of the five above, only `-tests` goes with them. |
 | `-files FOLDER` | The files of a folder on the PC |
 
 An example, a card with the X16's files, the file manager and the compiler:
@@ -62,13 +62,17 @@ sdtools.py X16.IMG -card -xfmgr -gpc -size 512
 | XFMGR2 | Download, 70 KB, its newest release. Build 197 or later. | MIT |
 | GPC, the BASIC compiler | Download, 1.6 MB, the newest release of `github.com/jakebullet70/x16-blitz-compiler` | MIT. Its BASLOAD-GPC has its own license, in the zip. |
 | 6502DOS | In our zip, as `6502DOS.IMG`. It has no release on GitHub. | Its `LICENSE` and `NOTICE` go in the zip |
-| Our test programs | In our zip, as `.PRG` files | GPL-3.0 |
+| Our test programs | In our zip, as `.PRG` files for the X16's ROM and `.COM` files for 6502DOS | GPL-3.0 |
 
 The standard card's license names three places to use it: an X16, the official emulator and authorized clones. A Pi with
 X16BareMetal is not in that list. The window shows the license before the download, and the user says yes or no.
 
 GPC's zip holds one folder, `GPC`. It goes in the top folder of the image, where GPC looks for its files. GPC 1.2.0 is
 for the X16's ROM R49. XFMGR2 goes in as its installer does it: the folder `/XFMGR` and the launcher `/XT`.
+
+The test programs are the ones of `samples/`: `.BAS` for the X16's ROM, and `.UXB`, which is UXCBASIC, for 6502DOS.
+`mkfiles.py` compiles the `.UXB` ones with the compiler in the folder `6502DOS` beside this project. The network test is
+`NETSTAT`, which is a part of 6502DOS. There is no network test for the X16's ROM.
 
 A download stays in the folder `downloads` beside the program. It is used again while it is the newest one, and also when
 GitHub cannot be reached. The license of the standard card is shown before each download of it.
@@ -127,7 +131,7 @@ so each test runs on its own image or a copy. `-exe` runs the tests with the exe
 | `xfmgr`, `veranda` | They start and leave a picture in `build/sdpics/`, for someone to look at |
 | `programs` | All programs of `samples/` are in `/X16BM`, and one starts |
 | `from` | An image that is there gets more files and keeps its settings, its size, its label and a `.bak` |
-| `6502dos` | A card of 6502DOS with the user's files runs a batch file of theirs, and a new 6502DOS keeps the settings |
+| `6502dos` | A card of 6502DOS with the user's files and the test programs runs a batch file of theirs and `NETSTAT`, and a new 6502DOS keeps the settings |
 | `refused`, `stopped` | An error or a stop leaves the image that was there as it was |
 | `downloads` | A new release, no network, GitHub's limit, a cut or wrong download, and a no to the license |
 | `window` | The window makes images for both systems, adds files to one, stops and says what is missing |

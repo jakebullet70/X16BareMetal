@@ -1,4 +1,4 @@
-X16BareMetal 0.1.0 Beta 2, for the Raspberry Pi 4
+X16BareMetal 0.1.0 Beta 3, for the Raspberry Pi 4
 =================================================
 
 A Commander X16 emulator with no operating system under it. The Pi
@@ -94,6 +94,9 @@ The Pi also asks a time server for the time, once after each start, and
 sets the X16's clock. The lines timezone= and summertime= in x16bm.txt
 set your time zone.
 
+In 6502DOS, type NETSTAT to see whether the network is on, and the Pi's
+address.
+
 The card makes plain connections only. It has no TLS and no SSH, so a
 password that you type in Term or FTP goes over the network as plain
 text.
@@ -177,6 +180,22 @@ Copy only kernel8-rpi4.img and 6502DOS.ROM to the card. A new
 6502DOS.IMG would replace the X16's card and every file you saved on
 it. A new x16bm.txt would replace your settings.
 
+Your 6502DOS.IMG then still has the programs and the help of the
+6502DOS before. To bring them up to date, use sd-tools on a PC. It is
+at https://github.com/jakebullet70/X16BareMetal/releases
+
+1. Put the Pi's card in the PC and start SDTOOLS.EXE.
+2. Pick "6502DOS" and "An image that is there". Then pick 6502DOS.IMG
+   on the card.
+3. Tick "The files of 6502DOS" and click "Make the image".
+
+Your own files and settings stay. The image before it is kept as
+6502DOS.IMG.bak.
+
+From 0.1.0 Beta 2, add the lines timezone= and summertime= to your
+x16bm.txt when you use the network. The x16bm.txt in this zip explains
+them.
+
 From 0.1.0 Beta 1, copy every file of the zip to the card. The X16's
 card is now 6502DOS.IMG. The one of Beta 1, SD.IMG, is not used any
 more. 7-Zip opens it on the PC, to get files that you saved.
@@ -204,7 +223,7 @@ X16BareMetal is under the GNU General Public License, version 3, in
 the file LICENSE. It comes with no warranty.
 
 The source code is at https://github.com/jakebullet70/X16BareMetal,
-under the tag v0.1.0-beta2. Its README names the libraries, where they
+under the tag v0.1.0-beta3. Its README names the libraries, where they
 come from, and how to build the kernel.
 
 The emulator is x16emu, by Michael Steil, Frank van den Hoef, Stephen

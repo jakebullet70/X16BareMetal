@@ -30,6 +30,7 @@ CHOICES = (
     ("gpc", "GPC", "A BASIC compiler. A download of 1.6 MB."),
     ("tests", "Test programs", "Keys, mouse, gamepad, sound, sprites and clock."),
 )
+DOS_TESTS = "PADTEST, for gamepads. NETSTAT, for the network, is in 6502DOS."
 
 
 class Window:
@@ -58,7 +59,8 @@ class Window:
         self.picked = {name: tk.BooleanVar() for name, _, _ in CHOICES}
         self.x16_choices = self.boxes(both, [(self.picked[name], *texts) for name, *texts in CHOICES])
         self.dos = tk.BooleanVar(value=True)
-        self.dos_choices = self.boxes(both, [(self.dos, "The files of 6502DOS", "Its shell, programs and help.")])
+        self.dos_choices = self.boxes(both, [(self.dos, "The files of 6502DOS", "Its shell, programs and help."),
+                                             (self.picked["tests"], "Test programs", DOS_TESTS)])
         self.line("Put on it", both)
 
         self.files = tk.StringVar()
@@ -180,7 +182,7 @@ class Window:
         """Return the Job for what is picked, or None after telling the user what is missing."""
         job = cards.Job(self.path.get().strip())
         if self.system.get() == DOS:
-            job.dos = self.dos.get()
+            job.dos, job.tests = self.dos.get(), self.picked["tests"].get()
         else:
             for name, variable in self.picked.items():
                 setattr(job, name, variable.get())
@@ -191,7 +193,7 @@ class Window:
             job.start = self.start.get().strip()
             if not job.start:
                 return self.error("Pick the image to start from, or a new image.")
-        if not (job.for_x16 or job.dos or job.files):
+        if not (job.for_x16 or job.dos or job.tests or job.files):
             return self.error("Pick what goes on the image, or a folder with your own files.")
         return job
 

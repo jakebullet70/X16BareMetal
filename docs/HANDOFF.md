@@ -9,20 +9,21 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
 - The folder is a git repo. `git log` gives the last commit. `.gitignore` names `upstream/` and `build/`.
 - `upstream/Maverick-Shark_bmc64` is a shallow clone, read for PLAN section 7. It is 151 MB,
   checked out at branch `3.6`, commit `9820e93`.
-- `payload/` holds 6502DOS 0.1.5 Beta 5: `6502DOS.ROM`, `6502DOS.IMG`, `LICENSE` and `NOTICE`, from its release zip
-  `6502DOS-0.1.5-beta5-win.zip`. The ROM and `6502DOS.IMG` go together.
+- `payload/` holds 6502DOS 0.1.7 Beta 7: `6502DOS.ROM`, `6502DOS.IMG`, `LICENSE` and `NOTICE`, from its release zip
+  `6502DOS-0.1.7-beta7-win.zip`. The ROM and `6502DOS.IMG` go together. On the PC, the ROM also starts with the `6502DOS.IMG` of 0.1.0
+  Beta 2, which has no `NETSTAT` and `NETTIME`.
 - `CARD.BAT` makes or updates the Pi's SD card with `tools/mkcard.py`: `CARD M:` for the Pi 4,
   `CARD M: -pi3` for the Pi 3B. `-timing` adds the `TIMING=1` kernel and boots it. It takes a
   removable FAT32 drive or a folder. It never writes a `6502DOS.IMG` that is on the card, and it reads
   every file back past the cache. The card's own screen mode, `hdmi_group` and `hdmi_mode`, goes into the
   new `config.txt`. It keeps a `config.txt` that differs as `config.bak`.
-- `tools/mkrelease.py VERSION` makes the zip for the Pi 4. 0.1.0 Beta 2 is
-  `build/release/X16BareMetal-0.1.0-beta2-pi4.zip`, 2,627,225 bytes. Its files go in the root of a FAT32 card. It holds 25 files: the Pi 4's boot files, the kernel,
+- `tools/mkrelease.py VERSION` makes the zip for the Pi 4. 0.1.0 Beta 3 is
+  `build/release/X16BareMetal-0.1.0-beta3-pi4.zip`, 2,630,922 bytes. Its files go in the root of a FAT32 card. It holds 25 files: the Pi 4's boot files, the kernel,
   `config.txt`, `x16bm.txt`, 6502DOS, `INSTALL.TXT`, `LICENSE` and the folder `licenses`. The stock ROM and the
   Wi-Fi chip's files are not in it. The kernel is the one that runs on the Pi 4. The script
   stops when a file in `core/`, `host/` or `stub/` is newer than the kernel or not committed. `release/` holds
-  `INSTALL.TXT`, the Plan 9 notice and the notice of the X16's network card. The release is at the tag `v0.1.0-beta2`, as a
-  pre-release on GitHub, with this zip and `sd-tools-0.1.0-beta2.zip`. Beta 1 is at the tag `v0.1.0-beta1`.
+  `INSTALL.TXT`, the Plan 9 notice and the notice of the X16's network card. Beta 3 is not released yet.
+  Beta 2 is at the tag `v0.1.0-beta2`, as a pre-release on GitHub, and Beta 1 at the tag `v0.1.0-beta1`.
   `INSTALL.TXT` and `sd-tools/SDTOOLS.TXT` name the version and the tag, so a new version needs both changed. The two scripts stop
   for a version that the texts do not name.
 - The 8 GB card is the beta's test card: the zip's files and the stock ROM as `X16.ROM`. Its `config.txt` holds
@@ -33,7 +34,7 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
   6502DOS, Shift+Ctrl+Escape and the sound of `/X16BM/SOUND.PRG` pass too. The beta has no test left on the Pi 4.
 - `tools/mkx16card.py` makes `build/X16.IMG`, the X16's own card. It downloads the standard card from GitHub and
   adds the nine programs of `samples/` in `/X16BM`. `-xfmgr ZIP` adds XFMGR2.
-- The project is under the GPL-3.0, in `LICENSE`. `README.md` says how to install 0.1.0 Beta 2 from the releases page on
+- The project is under the GPL-3.0, in `LICENSE`. `README.md` says how to install 0.1.0 Beta 3 from the releases page on
   GitHub.
 - `tools/mksd.py` is a copy from `C:\dev\6502DOS\tools`. It differs in one thing: `make` takes the volume's `label`,
   `6502DOS` by default. `tools/mkx16card.py` gives `X16 CARD`. `VERANDA.IMG` has the default.
@@ -655,8 +656,8 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
 | `build/X16.IMG`, 4,610 files, without the download | `tools/mkx16card.py -xfmgr ZIP -zip build/sdcard-main.zip` | 37.4 s |
 | `X16.IMG` copied to the 8 GB card and read back | A Python copy in 4 MB pieces | 27.7 s and 16.6 s |
 | An X16 card with Veranda, 4,766 files, with a download of 2.5 MB | `tools/mkx16card.py IMAGE -xfmgr ZIP -zip ZIP`, answer y | 43.3 s |
-| `sd-tools`, all 22 tests, some side by side | `python -B sd-tools/tests.py` | 48.3 s to 51.1 s, and 52.1 s with `-exe`, or 72.3 s with an agent at work beside it |
-| `sd-tools`, `SDTOOLS.EXE` and the zip | `python -B sd-tools/mkzip.py 0.1.0-beta2` | 17.9 s to 21.4 s, 28.7 s to 34.7 s the first time after a start of the PC, 53.4 s with four emulators beside it, and 3.4 s when only the texts change |
+| `sd-tools`, all 22 tests, some side by side | `python -B sd-tools/tests.py` | 48.3 s to 51.1 s, and 52.1 s to 57.9 s with `-exe`, or 72.3 s with an agent at work beside it |
+| `sd-tools`, `SDTOOLS.EXE` and the zip | `python -B sd-tools/mkzip.py 0.1.0-beta3` | 17.9 s to 21.4 s, 28.7 s to 34.7 s the first time after a start of the PC, 53.4 s with four emulators beside it, and 3.4 s when only the texts change |
 | `sd-tools`, a 512 MB card with everything, 5,125 files, with 4.2 MB of downloads | `sdtools.py FULL.IMG -card -veranda -xfmgr -gpc -tests` | 8.9 s |
 
 ## Open questions and to-do
@@ -762,6 +763,20 @@ builds. Both ROMs are in scope.
 The user has no serial adapter.
 
 ## Resume here
+
+0.1.0 Beta 3 is built and not released. Its test on the Pi 4 is open.
+
+- Both zips are in `build/release`: `X16BareMetal-0.1.0-beta3-pi4.zip` and `sd-tools-0.1.0-beta3.zip`, 12,545,687 bytes. New since
+  Beta 2: 6502DOS 0.1.7 Beta 7, the clock from a time server, and the test programs of sd-tools for 6502DOS.
+- The kernel is the one of `build/card-dos-2026-12-29-nettime`, byte for byte, which passes on the Pi 4.
+- In sd-tools, "Test programs" and `-tests` work for 6502DOS too. A card of 6502DOS gets `PADTEST.COM` in `\X16BM`. The network test is
+  `NETSTAT`, a part of 6502DOS. `sd-tools/mkfiles.py` compiles `samples/*.UXB` with the compiler in `C:\dev\6502DOS`.
+- All 22 tests of `sd-tools/tests.py` pass with the exe of the zip. `6502DOS.IMG` of 0.1.0 Beta 2 takes the new files of 6502DOS with
+  `-from` and `-6502dos`, and keeps the user's files. The zip for the Pi starts in x16emu R49, and `CHKDSK` finds no error.
+- `build/sdtools-beta3` has the sd-tools zip, unpacked, with the downloads in place.
+- `build/card-beta3-test` is for the Pi: the kernel and the ROM of the zip, `BETA3.IMG` made by the exe with `-6502dos -tests`, and the
+  user's settings with `card=BETA3.IMG` and `card.X16.ROM=SDTX16.IMG`, which is there since the Beta 2 test and has `/X16BM`. The settings from before are `build/card-dos-2026-12-29-nettime/x16bm.txt`.
+- Not run on a Pi: `GAMEPAD.PRG`, the test for the X16's ROM, and the wait for R with one ROM.
 
 `main` has the network and the X16's network card. The branch `network`, in the folder `C:\dev\X16BareMetal-network`, has the same
 code. The `build` folder there has the files of the network's tests: `NET.IMG`, `nettest`, `nettest3` and `card-net-2026-12-26`.
@@ -1597,10 +1612,10 @@ in the colors of `GAMEPAD.BAS`. Esc ends it. The Pi has ports 1 and 2, so pads 3
 - It is UXCBASIC, so `tools/mkbas.py` leaves it out, and it is not in `payload/6502DOS.IMG`. This makes `PADTEST.PRG`, which is
   `PADTEST.COM` under its other name:
   `python C:\dev\6502DOS\UXCBASIC\pyuxc\pyuxc.py -I C:\dev\6502DOS\lib -o build\samples samples\PADTEST.UXB`
-- `build/samples/PADTEST.COM` is made, 2,307 bytes. `sd-tools\sdtools.py` with `-files` puts it on a card, or the drop folder
-  `6502DOS` of the Pi.
+- `build/samples/PADTEST.COM` is made, 2,307 bytes. `sd-tools\sdtools.py` with `-6502dos -tests` puts the same file on a card, in
+  `\X16BM`.
 - It passes on the PC with pads made up in a build of the core: held, released, unplugged, plugged in again, an NES pad, and all 12
-  buttons on pads 1 and 4. It is not yet run on the Pi or with a real pad.
+  buttons on pads 1 and 4. On the Pi 4 it works with the USB joystick of THEC64 Mini, by the user's report.
 
 `CARD.BAT` keeps the card's own screen mode. On scratch folders the user's `config.txt` stays as it is byte for
 byte, and `-timing` changes only its `kernel=` line. Without both mode lines the card gets the project's

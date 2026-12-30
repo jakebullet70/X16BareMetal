@@ -1,4 +1,4 @@
-sd-tools 0.1.0 Beta 2
+sd-tools 0.1.0 Beta 3
 =====================
 
 A PC program that makes SD card images for the Commander X16. You pick
@@ -47,7 +47,7 @@ Make an image
 
 1. Pick what the image is for. The X16's own ROM and 6502DOS each need
    an image of their own.
-2. Tick what goes on it:
+2. Tick what goes on it. For the X16's own ROM:
 
    The X16's standard card   Games, demos and tools
    Veranda                   A graphical desktop
@@ -56,14 +56,20 @@ Make an image
    Test programs             For the keyboard, mouse, gamepad, sound,
                              sprites and clock
 
+   For 6502DOS:
+
+   The files of 6502DOS      Its shell, programs and help
+   Test programs             PADTEST, for gamepads
+
 3. Under "My own files", pick a folder on your PC if you want your own
    programs on the card. Everything in it goes in the top folder of
    the card.
 4. Click "Make the image".
 
-The first four come from GitHub. sd-tools keeps each download in the
-folder downloads and uses it again. The standard card has a license of
-its own, which sd-tools shows before it downloads the card.
+The first four for the X16's ROM come from GitHub. sd-tools keeps each
+download in the folder downloads and uses it again. The standard card
+has a license of its own, which sd-tools shows before it downloads the
+card.
 
 The size "Automatic" is the smallest one that leaves a quarter of the
 image free.
@@ -81,7 +87,8 @@ name, and sd-tools names each one. The image before it is kept, with
 .bak after its name.
 
 Tick Veranda, XFMGR2 or GPC to put its newest version on the image.
-Your settings and your files in DOCUMENTS stay.
+Your settings and your files in DOCUMENTS stay. On an image for 6502DOS,
+tick "The files of 6502DOS" for the version that comes with sd-tools.
 
 Close the emulator first. It writes to the image while it runs.
 
@@ -118,7 +125,7 @@ it. To keep them, start from that 6502DOS.IMG.
 Start the programs
 ------------------
 
-On the X16, type:
+With the X16's own ROM, type:
 
   Veranda   DOS"CD:VERANDA"
             BOOT
@@ -137,6 +144,15 @@ That lists the test programs. Start one with its name:
 
   LOAD"KEYS.PRG"
   RUN
+
+In 6502DOS, type:
+
+  Gamepads  X16BM\PADTEST
+
+  Network   NETSTAT
+
+NETSTAT comes with the files of 6502DOS. It tells whether the X16 has a
+network, and its address.
 
 
 In a command window
@@ -172,7 +188,7 @@ sd-tools and its test programs are under the GNU General Public
 License, version 3, in the file LICENSE. They come with no warranty.
 
 The source code is at https://github.com/jakebullet70/X16BareMetal, in
-the folders sd-tools, samples and tools, under the tag v0.1.0-beta2.
+the folders sd-tools, samples and tools, under the tag v0.1.0-beta3.
 
 6502DOS has its license and its notice in the folder files. SDTOOLS.EXE
 holds Python and Tcl/Tk. Their licenses are in the folder licenses.

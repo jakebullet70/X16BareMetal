@@ -332,9 +332,10 @@ def beside(name):
     return path
 
 
-def test_programs(root):
+def test_programs(root, for_dos):
+    """Add the test programs for 6502DOS or for the X16's ROM. Neither system runs the ones of the other."""
     report = Report("The test programs")
-    folder = beside("X16BM")
+    folder = beside("6502DOS-X16BM" if for_dos else "X16BM")
     for name in sorted(os.listdir(folder)):
         add(root, report, "X16BM", image.file_entry(name, os.path.join(folder, name)))
     return report

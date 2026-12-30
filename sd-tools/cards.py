@@ -35,7 +35,7 @@ class Job:
 
     @property
     def for_x16(self):
-        return self.card or self.veranda or self.xfmgr or self.gpc or self.tests
+        return self.card or self.veranda or self.xfmgr or self.gpc
 
 
 def build(job, say, progress, ask):
@@ -122,7 +122,7 @@ def add_sources(job, root, path, opened, say, progress, ask):
             reports.append(source(root, site))
             tell(reports[-1], say)
     if job.tests:
-        tell(sources.test_programs(root), say)
+        tell(sources.test_programs(root, job.dos or sources.is_dos(root)), say)
     if job.dos:
         tell(sources.dos(root, opened), say)
     if job.files:

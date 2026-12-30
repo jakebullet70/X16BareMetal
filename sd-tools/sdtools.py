@@ -33,7 +33,7 @@ def switches(arguments):
     parser.add_argument("-gpc", action="store_true", help="GPC, a BASIC compiler")
     parser.add_argument("-tests", action="store_true", help="test programs, in /X16BM")
     parser.add_argument("-6502dos", dest="dos", action="store_true",
-                        help="the files of 6502DOS, without the five above")
+                        help="the files of 6502DOS. Of the five above, only -tests goes with them.")
     parser.add_argument("-files", metavar="FOLDER", help="the files of a folder on the PC")
     parser.add_argument("-size", type=int, metavar="MB", choices=image.SIZES,
                         help=f"{', '.join(map(str, image.SIZES))}; the default fits the files")
