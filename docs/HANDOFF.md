@@ -647,6 +647,7 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
 | Kernels of the branch `network`, side by side: Pi 4 in a new folder, and Pi 4 `TIMING=1`, Pi 3B and the one for `tools/qemunet.py`, partial, `net_socket.cpp`, with a video conversion at 100% CPU load beside them | All four at once, each `make` with `-j4`, and `tools/qemunet.py build` | 69.4 s for all |
 | The same four kernels and `build/x16bm.exe`, with `main` merged in, 5 builds side by side with `-j3` | The commands above, side by side | 33.3 s for all, with emulator tests at 100% CPU load beside them |
 | `main` with the network, side by side: the kernels Pi 4, Pi 4 `TIMING=1`, Pi 3B and QEMU, and `build/x16bm.exe` | All five at once, each `make` with `-j3` | 31.0 s for all |
+| X16BareMetal kernel, Pi 4, and `build/x16bm.exe`, side by side, `via.c` only | Both at once, each `make` with `-j8` | 11.6 s and 15.9 s |
 | The kernel for the network test in QEMU | `python tools/qemunet.py build` | 11.3 s the first time, 1.7 s after |
 | The network test in QEMU, its three runs side by side | `python tools/qemunet.py test` | 53.7 s |
 | The drop folders' 17 tests in QEMU, eight side by side | `python -B build/drop-test/drop2_test.py` | 70.6 s |
@@ -768,6 +769,12 @@ The user has no serial adapter.
 0.1.0 Beta 3 is released on 2026-12-30, at the tag `v0.1.0-beta3`. The zips are made from commit `df35ac5`. It passes on the
 Pi 4, by the user's test of the same day: `NETSTAT` and `NETTIME`, `X16BM\PADTEST`, and `GAMEPAD.PRG` with the stock ROM.
 
+- `via_step` in `core/via.c` has a fix in one line, marked `X16BM`. When a step ends at the clock after timer 1 passes 0, the clocks down
+  to 0 counted twice, so a timer 1 that runs freely was a few clocks ahead from then on. x16-emulator has this fault at `15ebcbb`. The fix is
+  the one in `shaeon/X16MetalCircle`. It is not in Beta 3. The Pi 4 kernel, 1,485,152 bytes, and `build/x16bm.exe` have it, and compile. It is not run.
+  The other kernels do not have it. `README.md` credits that project.
+- `shaeon/X16MetalCircle` on GitHub is another port of x16-emulator `15ebcbb` over Circle, GPL-3.0, for the Pi 3, 4 and 5. Its `docs/PORTING.md`
+  says how it works. None of it has been run here.
 - Open: the user's screen on the Pi 4 goes off by itself on 2026-12-30. The cause is not known. No code here turns the HDMI signal off,
   and `host/circle/video.cpp` is the one of Beta 2. The Pi answers a ping.
 - The four files of `build/card-beta3-test` are on the 32 GB card since 2026-12-30. The image took 71.5 s over Wi-Fi.

@@ -292,11 +292,14 @@ X16BareMetal stands on the work of others. Thank you to all of them.
 | [BMC64](https://github.com/randyrossi/bmc64) | Randy Rossi | The model for this project | GPL-3.0 |
 | [ymfm](https://github.com/aaronsgiles/ymfm) | Aaron Giles | The YM2151, in `core/extern/ymfm/` | BSD 3-clause |
 | [x16-emulator, branch serial-network](https://github.com/oodler577/x16-emulator) | The retrodores contributors | The serial and network card, `core/netcard.c`, and its sockets on the PC | BSD 2-clause |
+| [X16MetalCircle](https://github.com/shaeon/X16MetalCircle) | Fernando Mosquera and Shaeon (Carlos Palmero) | The fix for VIA timer 1, one line in `core/via.c` | GPL-3.0 |
 | Fake6502 | Mike Chambers | The CPU, in `core/cpu/`, as changed by the x16-emulator authors | Public domain |
 | [FatFs](https://elm-chan.org/fsw/ff/) | ChaN | The Pi's SD card, through Circle | BSD-style |
 | [wpa_supplicant](https://w1.fi/wpa_supplicant/) | Jouni Malinen and contributors | Wi-Fi, through Circle | BSD |
 
 The Commander X16 is the computer that David Murray, The 8-Bit Guy, started.
+
+This project's own code and documentation are written with the help of Claude, an AI model from Anthropic.
 
 ## License
 

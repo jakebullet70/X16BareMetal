@@ -175,7 +175,7 @@ via_step(via_t *via, unsigned clocks)
 				// special, -1 state
 				cnt = 0xffff;
 				via->timer1_m1 = true;
-				tclk_s = 1;
+				tclk_s = tclk; // X16BM: all the clocks are used. With 1, the ones down to 0 count twice.
 			} else {
 				reload = (((uint32_t)via->registers[7] << 8) | via->registers[6]);
 				tclk_s = cnt + reload + 2;
