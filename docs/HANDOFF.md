@@ -914,7 +914,9 @@ for another ROM. `CKernel::Run` gives the name to `TitleRom` in `host/circle/log
 - `build/card-dos-2026-12-29-mouse` has 6502DOS commit `7d7ac60`: the card of the entry above with `-?` for the shell's statements, the cursor of overwrite mode,
   `MOUSE` in MSBASIC and the sample `mmenu.prg`, and its ROM. The two go together. The 32 GB card got both
   over Wi-Fi on 2026-12-29, the image in 57.1 s, and they are the ones there now. The files from before are there with `.bak`.
-  The user has not reported on them yet.
+  `-?`, the cursor, `MOUSE` and `mmenu.prg` pass on the Pi 4, by the user's report.
+- `build/card-dos-0.1.7` has 6502DOS 0.1.7 Beta 7: the ROM and the files of its release zip, on the card of the entry above. The ROM
+  differs in the version only. It is not on the 32 GB card yet.
 - The Pi 4 ran 6502DOS 0.1.4 Beta 4: `VERSION`, `XBASE`, `SHUTDOWN` and `RESTART` pass, by the user's report.
 - The 32 GB card got `6502DOS.IMG` of 64 MB in 62.5 s, `x16bm.txt` and the Pi 4 kernel over Wi-Fi on 2026-12-26. They are in
   `build/card-dos-2026-12-26` and `build/circle`. Its `x16bm.txt` is `build/card-speed8/x16bm.txt` with the new name. `SD.IMG` on it is
