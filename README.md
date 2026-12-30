@@ -45,6 +45,8 @@ MIDI and the serial port.
 ## Install
 
 New here? [Getting Started](docs/MANUAL.md) goes step by step from an empty SD card to files, a joystick and the network.
+The [6502DOS User's Guide](https://github.com/jakebullet70/6502DOS/blob/main/docs/GUIDE.md) is about the DOS,
+its BASIC and its database.
 
 You need a Raspberry Pi 4, an SD card, a USB keyboard and an HDMI screen that takes 1920 x 1080 at 60 Hz.
 

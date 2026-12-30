@@ -22,8 +22,9 @@ The plan is `docs/PLAN.md`. This file holds the current state only.
   `config.txt`, `x16bm.txt`, 6502DOS, `INSTALL.TXT`, `LICENSE` and the folder `licenses`. The stock ROM and the
   Wi-Fi chip's files are not in it. The kernel is the one that runs on the Pi 4. The script
   stops when a file in `core/`, `host/` or `stub/` is newer than the kernel or not committed. `release/` holds
-  `INSTALL.TXT`, the Plan 9 notice and the notice of the X16's network card. Beta 3 is not released yet.
-  Beta 2 is at the tag `v0.1.0-beta2`, as a pre-release on GitHub, and Beta 1 at the tag `v0.1.0-beta1`.
+  `INSTALL.TXT`, the Plan 9 notice and the notice of the X16's network card. The release is at the
+  tag `v0.1.0-beta3`, as a pre-release on GitHub, with this zip and `sd-tools-0.1.0-beta3.zip`. Beta 2 is at the tag
+  `v0.1.0-beta2`, and Beta 1 at the tag `v0.1.0-beta1`.
   `INSTALL.TXT` and `sd-tools/SDTOOLS.TXT` name the version and the tag, so a new version needs both changed. The two scripts stop
   for a version that the texts do not name.
 - The 8 GB card is the beta's test card: the zip's files and the stock ROM as `X16.ROM`. Its `config.txt` holds
@@ -764,12 +765,17 @@ The user has no serial adapter.
 
 ## Resume here
 
-0.1.0 Beta 3 is built and not released. Its test on the Pi 4 is open. Commit `df35ac5` holds it and is not pushed.
+0.1.0 Beta 3 is released on 2026-12-30, at the tag `v0.1.0-beta3`. The zips are made from commit `df35ac5`. It passes on the
+Pi 4, by the user's test of the same day: `NETSTAT` and `NETTIME`, `X16BM\PADTEST`, and `GAMEPAD.PRG` with the stock ROM.
 
+- Open: the user's screen on the Pi 4 goes off by itself on 2026-12-30. The cause is not known. No code here turns the HDMI signal off,
+  and `host/circle/video.cpp` is the one of Beta 2. The Pi answers a ping.
 - The four files of `build/card-beta3-test` are on the 32 GB card since 2026-12-30. The image took 71.5 s over Wi-Fi.
 - `docs/MANUAL.md` is the book for a new user, from an empty SD card on. It is not in the zips. Its file, clock, color
   and BASIC examples ran in x16emu R49. `TED`, `XT` and the steps on the Pi are from the help and the source. The three files that it
   links for the Wi-Fi are the ones of `build/wlan`, byte for byte.
+- The second book, the 6502DOS User's Guide, is `docs/GUIDE.md` in `C:\dev\6502DOS`, with `docs/REFERENCE.md`. `README.md` and
+  `docs/MANUAL.md` link to it on GitHub.
 - Both zips are in `build/release`: `X16BareMetal-0.1.0-beta3-pi4.zip` and `sd-tools-0.1.0-beta3.zip`, 12,545,687 bytes. New since
   Beta 2: 6502DOS 0.1.7 Beta 7, the clock from a time server, and the test programs of sd-tools for 6502DOS.
 - The kernel is the one of `build/card-dos-2026-12-29-nettime`, byte for byte, which passes on the Pi 4.
@@ -780,7 +786,7 @@ The user has no serial adapter.
 - `build/sdtools-beta3` has the sd-tools zip, unpacked, with the downloads in place.
 - `build/card-beta3-test` is for the Pi: the kernel and the ROM of the zip, `BETA3.IMG` made by the exe with `-6502dos -tests`, and the
   user's settings with `card=BETA3.IMG` and `card.X16.ROM=SDTX16.IMG`, which is there since the Beta 2 test and has `/X16BM`. The settings from before are `build/card-dos-2026-12-29-nettime/x16bm.txt`.
-- Not run on a Pi: `GAMEPAD.PRG`, the test for the X16's ROM, and the wait for R with one ROM.
+- Not run on a Pi: the wait for R with one ROM.
 
 `main` has the network and the X16's network card. The branch `network`, in the folder `C:\dev\X16BareMetal-network`, has the same
 code. The `build` folder there has the files of the network's tests: `NET.IMG`, `nettest`, `nettest3` and `card-net-2026-12-26`.

@@ -1,7 +1,8 @@
 # X16BareMetal: Getting Started
 
-This book starts with an empty SD card and ends with a Commander X16 on your screen, with sound, a joystick, your own
-files and the network. Do chapters 1 to 4 in order. After that, read the chapters you need.
+This book starts with an empty SD card and ends with 6502DOS, the Commander X16's own BASIC, or both on your screen,
+with sound, a joystick, your own files and the network. (A beta of the Veranda GUI can also be added.) Do chapters 1 to
+4 in order. After that, read the chapters you need.
 
 | Chapter | |
 |---|---|
@@ -159,7 +160,9 @@ BASIC HELLO.BAS
 
 After that you are in BASIC. `QUIT` leaves it.
 
-For more, `HELPBAS` is the help of BASIC, and `HELPXBASE` is the help of the database `XBASE`.
+For more, `HELPBAS` is the help of BASIC, and `HELPXBASE` is the help of the database `XBASE`. The
+[6502DOS User's Guide](https://github.com/jakebullet70/6502DOS/blob/main/docs/GUIDE.md) shows all of
+it step by step: the DOS, BASIC, XBASE and your own settings.
 
 ### Change the colors
 
@@ -332,8 +335,8 @@ TI$="183000"
 
 ## 10. Veranda
 
-[Veranda](https://github.com/veranda-x16/veranda) is a desktop for the X16's own ROM. You need `X16.ROM` from chapter
-9 and a USB mouse.
+[Veranda](https://github.com/veranda-x16/veranda) is a desktop for the X16's own ROM. It is a beta, and sd-tools
+downloads the latest release. You need `X16.ROM` from chapter 9 and a USB mouse.
 
 1. Make `X16.IMG` as in chapter 9, and tick "Veranda" too. To add it to the `X16.IMG` that you have, pick "An image
    that is there".
