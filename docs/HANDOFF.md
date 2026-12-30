@@ -764,8 +764,12 @@ The user has no serial adapter.
 
 ## Resume here
 
-0.1.0 Beta 3 is built and not released. Its test on the Pi 4 is open.
+0.1.0 Beta 3 is built and not released. Its test on the Pi 4 is open. Commit `df35ac5` holds it and is not pushed.
 
+- The four files of `build/card-beta3-test` are on the 32 GB card since 2026-12-30. The image took 71.5 s over Wi-Fi.
+- `docs/MANUAL.md` is the book for a new user, from an empty SD card on. It is not in the zips. Its file, clock, color
+  and BASIC examples ran in x16emu R49. `TED`, `XT` and the steps on the Pi are from the help and the source. The three files that it
+  links for the Wi-Fi are the ones of `build/wlan`, byte for byte.
 - Both zips are in `build/release`: `X16BareMetal-0.1.0-beta3-pi4.zip` and `sd-tools-0.1.0-beta3.zip`, 12,545,687 bytes. New since
   Beta 2: 6502DOS 0.1.7 Beta 7, the clock from a time server, and the test programs of sd-tools for 6502DOS.
 - The kernel is the one of `build/card-dos-2026-12-29-nettime`, byte for byte, which passes on the Pi 4.

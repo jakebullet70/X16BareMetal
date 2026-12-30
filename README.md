@@ -44,6 +44,8 @@ MIDI and the serial port.
 
 ## Install
 
+New here? [Getting Started](docs/MANUAL.md) goes step by step from an empty SD card to files, a joystick and the network.
+
 You need a Raspberry Pi 4, an SD card, a USB keyboard and an HDMI screen that takes 1920 x 1080 at 60 Hz.
 
 1. Download `X16BareMetal-0.1.0-beta3-pi4.zip` from the
